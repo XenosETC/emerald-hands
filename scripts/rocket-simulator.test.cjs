@@ -10,6 +10,96 @@ function game(saved) {
  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../etc-rocket-simulator.js'),'utf8'),context);
  return {saves,nodes,read:expression=>vm.runInContext(expression,context)};
 }
+
+test('rocket stale hangars buy from the newest balance and retain another tab upgrades',()=>{
+ const h=game();
+ const other=game();other.read('buyUpgrade("engine")');
+ h.saves.set('etc-rocket-simulator-v1',other.saves.get('etc-rocket-simulator-v1'));
+ h.read('buyUpgrade("fuel")');
+ const saved=JSON.parse(h.saves.get('etc-rocket-simulator-v1'));
+ assert.equal(saved.shards,15);assert.equal(saved.upgrades.engine,2);assert.equal(saved.upgrades.fuel,2);
+ assert.equal(h.read('readBackup().value.shards'),90);
+});
+
+test('rocket natural flight adds salvage to newer progress rather than replacing another tab economy',()=>{
+ const h=game();h.read('launch();updateFlight(1)');
+ const other=game();other.read('buyUpgrade("engine");save.runs=3;save.bestDistance=50000;persist()');
+ h.saves.set('etc-rocket-simulator-v1',other.saves.get('etc-rocket-simulator-v1'));
+ h.read('for(let step=0;step<10000 && state.mode==="flying";step++)updateFlight(1/120)');
+ const saved=JSON.parse(h.saves.get('etc-rocket-simulator-v1'));
+ const reward=h.read('Math.max(25,Math.round((35+Math.sqrt(state.distance)*3.5)*(1+save.upgrades.magnet*.13)))');
+ assert.equal(saved.shards,90+reward);assert.equal(saved.runs,4);
+ assert.equal(saved.bestDistance,50000);assert.equal(saved.upgrades.engine,2);
+ assert.equal(game(saved).read('save.shards'),90+reward);
+});
+
+test('rocket unsaved salvage survives rebasing onto another tab save before a purchase',()=>{
+ const h=game();h.read('launch();window.originalWrite=localStorage.setItem;localStorage.setItem=()=>{throw new Error("quota")};for(let step=0;step<10000 && state.mode==="flying";step++)updateFlight(1/120)');
+ const pending=h.read('save.shards-180'),distance=h.read('save.bestDistance');
+ const other=game();other.read('buyUpgrade("engine")');
+ h.saves.set('etc-rocket-simulator-v1',other.saves.get('etc-rocket-simulator-v1'));
+ h.read('localStorage.setItem=window.originalWrite;buyUpgrade("fuel")');
+ const saved=JSON.parse(h.saves.get('etc-rocket-simulator-v1'));
+ assert.equal(saved.shards,90+pending-75);assert.equal(saved.runs,1);
+ assert.equal(saved.bestDistance,distance);assert.equal(saved.upgrades.engine,2);assert.equal(saved.upgrades.fuel,2);
+ h.read('buyUpgrade("fuel")');
+ const retried=JSON.parse(h.saves.get('etc-rocket-simulator-v1'));
+ assert.equal(retried.shards,saved.shards-92);assert.equal(retried.runs,1);
+ assert.equal(retried.upgrades.fuel,3);
+});
+
+test('rocket stale purchases recheck the new cost and cannot spend an insufficient balance',()=>{
+ const h=game(),other=game();other.read('buyUpgrade("engine")');
+ const raw=other.saves.get('etc-rocket-simulator-v1');h.saves.set('etc-rocket-simulator-v1',raw);
+ h.read('buyUpgrade("engine")');
+ assert.equal(h.saves.get('etc-rocket-simulator-v1'),raw);
+ assert.equal(h.read('save.shards'),90);assert.equal(h.read('save.upgrades.engine'),2);
+ assert.equal(h.nodes.get('#shardBalance').textContent,'90');
+});
+
+test('rocket current flight keeps its launch build while another tab upgrades it',()=>{
+ const h=game(),control=game(),other=game();h.read('launch();updateFlight(1)');control.read('launch();updateFlight(1)');
+ other.read('buyUpgrade("engine")');h.saves.set('etc-rocket-simulator-v1',other.saves.get('etc-rocket-simulator-v1'));
+ h.read('renderHangar();canUseSave();buyUpgrade("fuel");launch()');
+ assert.equal(h.read('save.upgrades.engine'),1);
+ assert.equal(h.read('persist()'),false);
+ for(const g of [h,control])g.read('for(let step=0;step<10000 && state.mode==="flying";step++)updateFlight(1/120)');
+ assert.equal(h.read('state.distance'),control.read('state.distance'));
+ assert.equal(h.read('state.failureReason'),control.read('state.failureReason'));
+ assert.equal(h.read('save.upgrades.engine'),2);
+ h.read('launch()');assert.equal(h.read('rocketSystems().topSpeed'),141);
+});
+
+test('rocket another tab reset does not resurrect an old best or upgrades',()=>{
+ const h=game({shards:500,bestDistance:50000,runs:10,upgrades:{engine:5}});
+ h.saves.delete('etc-rocket-simulator-v1');h.read('buyUpgrade("fuel")');
+ const saved=JSON.parse(h.saves.get('etc-rocket-simulator-v1'));
+ assert.equal(saved.shards,105);assert.equal(saved.runs,0);assert.equal(saved.bestDistance,0);assert.equal(saved.upgrades.engine,1);
+});
+
+test('rocket restoring after another tab update keeps the accepted backup and cannot rebase it away',()=>{
+ const h=game(),other=game();other.read('buyUpgrade("engine")');
+ h.saves.set('etc-rocket-simulator-v1',other.saves.get('etc-rocket-simulator-v1'));
+ h.read('buyUpgrade("fuel")');
+ const before=h.saves.get('etc-rocket-simulator-v1'),backup=h.saves.get('etc-rocket-simulator-v1-previous');
+ assert.equal(JSON.parse(backup).shards,90);assert.equal(JSON.parse(backup).upgrades.engine,2);
+ h.read('restoreBackup()');
+ assert.equal(h.read('canUseSave()'),false);assert.equal(h.read('persist()'),false);
+ assert.equal(h.saves.get('etc-rocket-simulator-v1'),backup);
+ assert.equal(h.saves.get('etc-rocket-simulator-v1-previous'),backup);
+ assert.equal(h.saves.get('etc-rocket-simulator-v1-before-restore'),before);
+ const restored=game(JSON.parse(backup));assert.equal(restored.read('save.shards'),90);
+ assert.equal(restored.read('save.upgrades.engine'),2);assert.equal(restored.read('save.upgrades.fuel'),1);
+});
+
+test('rocket an unreadable second storage read stops a rebase without replacing the in-memory economy',()=>{
+ const h=game({shards:500,bestDistance:3000}),other=game();other.read('buyUpgrade("engine")');
+ const raw=other.saves.get('etc-rocket-simulator-v1');h.saves.set('etc-rocket-simulator-v1',raw);
+ h.read('window.originalRead=localStorage.getItem;window.reads=0;localStorage.getItem=key=>key===SAVE_KEY&&++window.reads===2?"{bad":window.originalRead(key)');
+ assert.equal(h.read('canUseSave()'),false);assert.equal(h.read('save.shards'),500);
+ assert.equal(h.read('save.bestDistance'),3000);assert.equal(h.saves.get('etc-rocket-simulator-v1'),raw);
+ assert.equal(h.read('persist()'),false);
+});
 test('rocket spending to zero survives reload without restoring starter currency',()=>{
  const h=game({shards:90});
  assert.doesNotThrow(()=>h.read('buyUpgrade("engine")'));

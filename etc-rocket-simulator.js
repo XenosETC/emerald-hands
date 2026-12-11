@@ -74,6 +74,8 @@ const explosion = new Image();
 explosion.src = "assets/etc-unstable-launch/emerald-explosion-sheet.png";
 
 let recoveryRequired = false;
+let knownSaveRaw;
+let knownSaveSnapshot;
 const save = loadSave();
 const stars = Array.from({ length: 60 }, () => makeStar(true));
 const rewardDrops = [];
@@ -117,12 +119,15 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY);
     const saved = raw === null ? null : JSON.parse(raw);
     if (raw !== null && (!saved || typeof saved !== "object" || Array.isArray(saved))) throw new Error("Invalid rocket save shape");
-    return {
+    const normalized = {
       shards: savedNumber(saved?.shards, 180),
       bestDistance: savedNumber(saved?.bestDistance, 0),
       runs: Math.floor(savedNumber(saved?.runs, 0)),
       upgrades: Object.fromEntries(Object.keys(upgradeDefs).map((key) => [key, Math.floor(savedNumber(saved?.upgrades?.[key], 1, 1))])),
     };
+    knownSaveRaw = raw;
+    knownSaveSnapshot = { ...normalized, upgrades: { ...normalized.upgrades } };
+    return normalized;
   } catch {
     recoveryRequired = true;
     return { shards: 180, bestDistance: 0, runs: 0, upgrades: Object.fromEntries(Object.keys(upgradeDefs).map((key) => [key, 1])) };
@@ -136,6 +141,20 @@ function canUseSave() {
       const value = JSON.parse(raw);
       if (!value || typeof value !== "object" || Array.isArray(value)) recoveryRequired = true;
     }
+    if (!recoveryRequired && state.mode !== "flying" && raw !== knownSaveRaw) {
+      // Another hangar may have bought an upgrade or banked a flight. Rebase
+      // onto that save while retaining only this tab's still-unsaved earnings.
+      const pendingShards = Math.max(0, save.shards - knownSaveSnapshot.shards);
+      const pendingRuns = Math.max(0, save.runs - knownSaveSnapshot.runs);
+      const pendingBest = save.bestDistance > knownSaveSnapshot.bestDistance ? save.bestDistance : 0;
+      const latest = loadSave();
+      if (recoveryRequired) return false;
+      Object.assign(save, latest, {
+        shards: Math.min(Number.MAX_SAFE_INTEGER, latest.shards + pendingShards),
+        runs: Math.min(Number.MAX_SAFE_INTEGER, latest.runs + pendingRuns),
+        bestDistance: Math.max(latest.bestDistance, pendingBest),
+      });
+    }
   } catch { recoveryRequired = true; }
   return !recoveryRequired;
 }
@@ -146,10 +165,13 @@ function showRecoveryNotice() {
 }
 
 function persist() {
-  if (!canUseSave()) return false;
+  if (state.mode === "flying" || !canUseSave()) return false;
   try {
-    localStorage.setItem(BACKUP_KEY, JSON.stringify(loadSave()));
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    const nextRaw = JSON.stringify(save);
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(knownSaveSnapshot));
+    localStorage.setItem(SAVE_KEY, nextRaw);
+    knownSaveRaw = nextRaw;
+    knownSaveSnapshot = { ...save, upgrades: { ...save.upgrades } };
     return true;
   }
   catch { return false; }
@@ -188,7 +210,7 @@ function buyUpgrade(key) {
   if (!canUseSave()) { showRecoveryNotice(); renderHangar(); return; }
   if (state.mode === "flying" || !Object.hasOwn(upgradeDefs, key)) return;
   const cost = upgradeCost(key);
-  if (save.shards < cost) return;
+  if (save.shards < cost) { renderHangar(); return; }
   save.shards -= cost;
   save.upgrades[key] += 1;
   if (!persist()) {
@@ -349,6 +371,8 @@ function endFlight(reason) {
   state.mode = "destroyed";
   state.failureReason = reason;
   state.failureTime = 0;
+  const flightMagnetLevel = save.upgrades.magnet;
+  canUseSave();
   const campaignComplete = state.distance >= zones[zones.length - 1].at;
   const newRecord = state.distance > save.bestDistance;
   save.bestDistance = Math.max(save.bestDistance, state.distance);
@@ -356,7 +380,7 @@ function endFlight(reason) {
   const base = 35 + Math.sqrt(state.distance) * 3.5;
   const petBonus = window.ArcadePet?.activeBonus("rocketSimulator");
   const petMultiplier = Number(petBonus?.salvageMultiplier || 1);
-  const reward = Math.max(25, Math.round(base * (1 + save.upgrades.magnet * 0.13) * petMultiplier));
+  const reward = Math.max(25, Math.round(base * (1 + flightMagnetLevel * 0.13) * petMultiplier));
   save.shards += reward;
   const saved = persist();
   for (let i = 0; i < Math.min(42, 12 + Math.floor(Math.sqrt(reward))); i += 1) rewardDrops.push(makeRewardDrop(i));

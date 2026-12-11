@@ -75,3 +75,73 @@ test('touch actions use the real jump, kick, block and charge mechanics',()=>{
  g.run('resetRound();fighters[0].energy=0;pressTouchCode("KeyH");update(.016)');assert.equal(g.run('fighters[0].block'),true);
  g.run('resetRound();fighters[0].energy=0;pressTouchCode("KeyS");update(.1)');assert.ok(g.run('fighters[0].energy')>0);
 });
+
+test('render rates keep the same real-time travel, jump and round clock',()=>{
+ function sample(hz,jump=false){
+  const g=game();
+  g.run('showRosterStep("pvp");launchSelectedFight();fighters[0].x=200;fighters[1].x=1100;lastTime=0;lastRenderTime=0');
+  g.window.emit('keydown',{code:jump?'KeyW':'KeyD'});
+  g.run(`for(let frame=1;frame<=${hz*.3};frame++)loop(frame*1000/${hz})`);
+  return JSON.parse(g.run('JSON.stringify({x:fighters[0].x,y:fighters[0].y,vy:fighters[0].vy,time:roundTime})'));
+ }
+ for(const jump of [false,true]){
+  const baseline=sample(60,jump);
+  assert.ok(Math.abs(baseline.time-59.7)<.001,'0.3 seconds means eighteen original combat ticks');
+  for(const hz of [30,20,120]){
+   const actual=sample(hz,jump);
+   for(const property of ['x','y','vy','time'])assert.ok(Math.abs(actual[property]-baseline[property])<.001,`${jump?'jump':'movement'} ${property} differs at ${hz}Hz: ${actual[property]} vs ${baseline[property]}`);
+  }
+ }
+});
+
+test('an attack input survives a sub-tick frame and a long render gap has bounded catch-up',()=>{
+ const g=game();g.run('showRosterStep("pvp");launchSelectedFight();lastTime=0;lastRenderTime=0');
+ g.window.emit('keydown',{code:'KeyG'});
+ g.run('loop(8)');assert.equal(g.run('fighters[0].action'),null);
+ g.run('loop(17)');assert.equal(g.run('fighters[0].action'),'kick');
+ const time=g.run('roundTime');g.run('loop(5017)');
+ assert.ok(time-g.run('roundTime')<=.051,'returning from a long stall cannot simulate seconds of unseen fighting');
+ g.run('combatAccumulator=.016;startFight()');
+ assert.equal(g.run('combatAccumulator'),0,'a fresh fight never inherits a partial tick');
+});
+
+test('punch damage, knockback and recovery agree at low and high render rates',()=>{
+ const samples=[];
+ for(const hz of [60,30,20,120]){
+  const g=game();g.run('showRosterStep("pvp");launchSelectedFight();fighters[0].x=500;fighters[1].x=630;lastTime=0;lastRenderTime=0');
+  g.window.emit('keydown',{code:'KeyF'});
+  g.run(`for(let frame=1;frame<=${hz*.4};frame++)loop(frame*1000/${hz})`);
+  samples.push(g.run('JSON.stringify({health:fighters[1].health,x:fighters[1].x,y:fighters[1].y,action:fighters[0].action,time:roundTime})'));
+ }
+ assert.equal(JSON.parse(samples[0]).health,90,'the real punch lands once for existing damage');
+ assert.equal(JSON.parse(samples[0]).action,null,'the punch completes recovery');
+ for(const sample of samples)assert.equal(sample,samples[0]);
+});
+
+test('paused combat never advances simulation or accumulates a hidden burst',()=>{
+ const g=game();g.run('showRosterStep("pvp");launchSelectedFight();lastTime=0;lastRenderTime=0');
+ g.window.emit('keydown',{code:'KeyD'});g.run('loop(16)');
+ g.window.EmeraldArcade.isPaused=()=>true;g.window.emit('emeraldarcade:pause');
+ const before=g.run('JSON.stringify({x:fighters[0].x,y:fighters[0].y,time:roundTime})');
+ g.run('loop(5000)');assert.equal(g.run('JSON.stringify({x:fighters[0].x,y:fighters[0].y,time:roundTime})'),before);
+ g.window.EmeraldArcade.isPaused=()=>false;g.run('loop(5017)');
+ assert.equal(g.run('fighters[0].x'),JSON.parse(before).x);
+ assert.ok(JSON.parse(before).time-g.run('roundTime')<.02);
+});
+
+test('round and domain transitions keep the same elapsed duration at 20, 30 and 60Hz',()=>{
+ const rounds=[],intros=[];
+ for(const hz of [60,30,20]){
+  const g=game();g.run('showRosterStep("pvp");launchSelectedFight();endRound(fighters[0]);lastTime=0;lastRenderTime=0');
+  g.run(`for(let frame=1;frame<=${hz*2.3};frame++)loop(frame*1000/${hz})`);
+  rounds.push(g.run('JSON.stringify({round,time:roundTime,state:gameState,wins:fighters[0].wins})'));
+  g.run('activateKekDomainFinal()');g.nodes.get('#domainCeremonyButton').emit('click');
+  g.run('lastTime=0;lastRenderTime=0;combatAccumulator=0');
+  g.run(`for(let frame=1;frame<=${hz*3.5};frame++)loop(frame*1000/${hz})`);
+  intros.push(g.run('JSON.stringify({state:gameState,time:roundTime,intro:kekDomainIntroTime})'));
+ }
+ for(const result of rounds)assert.equal(result,rounds[0]);
+ assert.equal(JSON.parse(rounds[0]).round,2);
+ for(const result of intros)assert.equal(result,intros[0]);
+ assert.equal(JSON.parse(intros[0]).state,'playing');
+});

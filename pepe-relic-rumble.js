@@ -63,6 +63,8 @@
   const pressed = new Set();
   let lastTime = performance.now();
   let lastRenderTime = performance.now();
+  const combatStep = 1 / 60;
+  let combatAccumulator = 0;
   let perfFrames = 0;
   let perfSince = performance.now();
   let perfFps = 0;
@@ -855,6 +857,7 @@
 
   function startFight() {
     resetInput();
+    combatAccumulator = 0;
     deactivateKekDomain();
     round = 1;
     fighters.forEach((f) => {
@@ -2531,21 +2534,32 @@
   }
 
   function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+    lastTime = now;
+    if (window.EmeraldArcade?.isPaused?.()) {
+      combatAccumulator = 0;
+      requestAnimationFrame(loop);
+      return;
+    }
+    // Movement, gravity and knockback are authored per 60Hz combat tick.
+    // Advance those ticks independently of rendering so slow phones keep the
+    // same jump arcs and hit windows; retain presses until a tick consumes them.
+    combatAccumulator += dt;
+    while (combatAccumulator + 1e-9 >= combatStep) {
+      combatAccumulator = Math.max(0, combatAccumulator - combatStep);
+      update(combatStep);
+    }
     if (now - lastRenderTime < 1000 / 60) {
       requestAnimationFrame(loop);
       return;
     }
-    // Preserve real combat speed when a device cannot sustain the 60 FPS render target.
-    const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
     lastRenderTime = now;
-    lastTime = now;
     perfFrames += 1;
     if (now - perfSince >= 1000) {
       perfFps = Math.round(perfFrames * 1000 / (now - perfSince));
       perfFrames = 0;
       perfSince = now;
     }
-    update(dt);
     render();
     syncHud();
     requestAnimationFrame(loop);
@@ -2557,7 +2571,7 @@
     fighters.forEach(f=>{if(f.inputBuffer) f.inputBuffer={action:null,ttl:0};});
   }
   window.addEventListener('blur',resetInput);
-  window.addEventListener('emeraldarcade:pause',resetInput);
+  window.addEventListener('emeraldarcade:pause',()=>{resetInput();combatAccumulator=0;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput();});
   function pressTouchCode(code) {
     if (selectedMode !== 'tournament' || gameState !== 'playing' || window.EmeraldArcade?.isPaused?.()) return;

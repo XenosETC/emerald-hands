@@ -296,7 +296,8 @@ function update(dt) {
   player.fireClock -= dt;
   if (player.fireClock <= 0) {
     fire();
-    player.fireClock = Math.max(0.09, 0.18 - state.wave * 0.006);
+    // Retain fractional frame time so low-FPS flights keep the same firepower.
+    player.fireClock += Math.max(0.09, 0.18 - state.wave * 0.006);
   }
 
   state.spawnClock -= dt;

@@ -534,6 +534,11 @@ function loop(now) {
 }
 
 els.button.addEventListener("click", handleAction);
+// Native Enter repeats click a focused button. One held press must not lock
+// a flight and immediately spend the next repeat launching another one.
+els.button.addEventListener("keydown", event => {
+  if (event.repeat && (event.code === "Enter" || event.code === "Space")) event.preventDefault();
+});
 window.addEventListener("keydown", (event) => {
   if (event.code === "Space" && !event.repeat && !event.target?.closest?.("button, a, input, select, textarea, [contenteditable]")) {
     event.preventDefault();

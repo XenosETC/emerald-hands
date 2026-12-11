@@ -202,5 +202,18 @@ canvas { display: block; width: 100%; height: 100%; }
 #wingmanButton { min-height: 52px; padding: 12px 18px; border: 1px solid #79eaff; border-radius: 14px; background: #163d3c; color: #e5ffff; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
 #wingmanButton:disabled { opacity: .5; cursor: default; }
 #wingmanButton:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+
+/* A column would interpret shared 100px flex bases as button heights. */
+.canvas-screen[data-game="space"] .flight-controls { flex-direction: row; align-items: stretch; }
+.canvas-screen[data-game="space"] .flight-controls :is(#burstButton,#repairButton,#finishButton) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+}
+@media (max-width: 420px) {
+  .canvas-screen[data-game="space"] .wingman-upgrade > img { display: none; }
+}
 @media (max-width: 1000px) { .wingman-upgrade { grid-template-columns: 80px 1fr; } .wingman-upgrade img { width: 80px; height: 80px; } #wingmanButton { grid-column: 1 / -1; width: 100%; } }
 @media (max-width: 420px) { .wingman-upgrade { margin: 0 10px 18px; padding: 14px; gap: 10px; grid-template-columns: 62px 1fr; } .wingman-upgrade img { width: 62px; height: 62px; } }

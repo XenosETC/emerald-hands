@@ -133,3 +133,33 @@ test('an unavailable arcade profile still shows the finished flight and allows r
   g.nodes.get('#startButton').emit('click');
   assert.equal(g.run('state.mode'), 'playing');
 });
+
+test('main gun keeps its firing rate across 30, 60 and 120 FPS during survival', () => {
+  const volleys=[],damage=[];
+  for(const fps of [30,60,120]) {
+    const g=game();
+    g.run('startGame(); state.spawnClock=1000; let fired=0; const nativeFire=fire; fire=()=>{fired++;nativeFire()}; enemies.push({x:800,y:360,hp:1000,maxHp:1000,speed:0,amp:0,t:0,shoot:1000,boss:false})');
+    for(let frame=0;frame<fps*10;frame++)g.run(`update(${1/fps})`);
+    volleys.push(g.run('fired'));
+    damage.push(g.run('1000-enemies[0].hp'));
+    assert.equal(g.run('state.mode'),'playing');
+  }
+  assert.ok(Math.max(...volleys)-Math.min(...volleys)<=1, `main-gun volleys vary by frame rate: ${volleys}`);
+  assert.ok(damage.every(value=>value>=100), `native projectiles must reach and damage the target: ${damage}`);
+  assert.ok(Math.max(...damage)-Math.min(...damage)<=2, `main-gun damage varies by frame rate: ${damage}`);
+});
+
+test('main gun uses current wave interval, expires spent shots and resets its remainder on retry',()=>{
+  const g=game();
+  g.run('startGame();state.spawnClock=1000;let fired=0;const nativeFire=fire;fire=()=>{fired++;nativeFire()};for(let i=0;i<60;i++)update(1/60)');
+  const opening=g.run('fired');
+  g.run('state.wave=7;for(let i=0;i<60;i++)update(1/60)');
+  assert.ok(g.run('fired')-opening>opening,'existing wave interval accelerates the gun');
+  g.run('bullets.length=0;bullets.push({x:800,y:360,vx:0,vy:0,life:.001,damage:100});enemies.push({x:800,y:360,hp:6,maxHp:6,speed:0,amp:0,t:0,shoot:1000,boss:false});updateBullets(.01);updateEnemies(0)');
+  assert.equal(g.run('enemies[0].hp'),6,'expired projectiles cannot hit');
+  g.run('endGame("bank");startGame();state.spawnClock=1000;fired=0;update(0)');
+  assert.equal(g.run('fired'),1,'restart launches one opening volley without a queued catch-up burst');
+  assert.equal(g.run('bullets.length'),2);
+  assert.equal(g.run('state.wave'),1);
+  assert.equal(g.run('player.fireClock'),.174);
+});
