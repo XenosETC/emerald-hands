@@ -157,6 +157,10 @@
 
   function endGame(win) {
     if (!state.playing) return;
+    // A base can fall later in the same combat pass as a unit kill. Settle
+    // those already-earned rewards before freezing and recording the score.
+    cleanupUnits(friendlies);
+    cleanupUnits(enemies);
     state.playing = false;
     state.ended = true;
     const score = Math.floor(state.score + (win ? 2500 : 0) + Math.max(0, state.playerBase));

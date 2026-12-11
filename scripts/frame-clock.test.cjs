@@ -1670,6 +1670,23 @@ test('Pepe Wars enemy forecast matches actual AI roster boundaries', () => {
   assert.match(g.nodes.get('#threatReport').textContent,/runners and brutes/);
 });
 
+for(const win of [false,true]) test(`Pepe Wars settles a kill before the same-frame ${win?'victory':'defeat'} record`,()=>{
+  const g=game('pepe-wars.js');g.start();
+  g.read(`window.__warsRead(\`
+    spawnUnit('archer');friendlies[0].x=500;friendlies[0].cooldown=0;
+    spawnUnit('crawler','enemy');enemies[0].x=520;enemies[0].hp=1;
+    ${win?"spawnUnit('brawler');friendlies[1].x=1170;friendlies[1].cooldown=0;state.enemyBase=1;":"spawnUnit('crawler','enemy');enemies[1].x=85;enemies[1].cooldown=0;state.playerBase=1;"}
+    updateUnits(0);
+  \`)`);
+  assert.equal(g.read('window.__warsRead("state.playing")'),false);
+  assert.equal(g.read('window.__warsRead("state.shards")'),138,'the already-killed crawler pays its normal 18 shards');
+  const score=win?3878:324;
+  assert.equal(g.records.length,1);assert.equal(g.records[0][1].score,score);
+  assert.equal(g.read('window.__warsRead("state.finalScore")'),score);
+  g.read('window.__warsRead("cleanupUnits(enemies);endGame(false)")');
+  assert.equal(g.records.length,1);assert.equal(g.read('window.__warsRead("state.shards")'),138);
+});
+
 
 test('Paradox blocked audio cannot prevent launch and active launch cannot reset progress', () => {
   const g=game('pepes-paradox.js');g.start();

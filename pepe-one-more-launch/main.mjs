@@ -5,6 +5,7 @@ import {Director,clamp,smooth,lerp,rigPose} from './presentation.mjs';
 import {Effects} from './effects.mjs';
 import {createActor} from './actor.mjs';
 import {Soundscape} from './audio.mjs';
+import {FlightInput} from './input.mjs';
 
 const $=id=>document.getElementById(id);
 const canvas=$('flight'),ctx=canvas.getContext('2d'),stage=$('stage');
@@ -19,6 +20,7 @@ let reward=0,death={x:0,y:0},returnAlt=0,zone='lily',zoneAge=10,paused=false,ass
 let gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let bannerTimer=0,lastCount=-1,lastHud=0,wasPowered=false;
 let hangarOpener;
+const input=new FlightInput();
 const pauseOverlay=$('pauseOverlay');
 
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch{$('save').textContent='Save unavailable — this session only.';}}
@@ -62,10 +64,16 @@ function controls(){
 }
 function start(){
   if(paused||director.phase!=='pad'||!assetsReady)return;
-  flight=createFlight(save);boostHeld=false;boost=0;fear=0;steer=0;drift=0;viewAlt=0;wasPowered=false;zone='lily';zoneAge=10;lastCount=-1;
+  flight=createFlight(save);stop();boost=0;fear=0;drift=0;viewAlt=0;wasPowered=false;zone='lily';zoneAge=10;lastCount=-1;
   fx.particles=[];fx.rings=[];$('result').hidden=true;hangar(false);director.enter('countdown');controls();updateShop();
 }
-function stop(){boostHeld=false;steer=0;}
+function syncInput(){
+  boostHeld=input.boost;steer=input.steer;
+  $('boost').setAttribute('aria-pressed',String(boostHeld));
+  $('left').setAttribute('aria-pressed',String(steer<0));
+  $('right').setAttribute('aria-pressed',String(steer>0));
+}
+function stop(){input.clear();syncInput();}
 function pause(value){
   if(paused===value)return;
   paused=value;
@@ -81,10 +89,13 @@ pauseOverlay.oncancel=e=>{e.preventDefault();pause(false);};
 $('sound').onclick=()=>{$('sound').textContent=audio.toggle()?'SOUND ON':'SOUND OFF';};
 $('motion').onclick=()=>{gentle=!gentle;$('motion').textContent=gentle?'FX: GENTLE':'FX: FULL';};
 $('hangarToggle').onclick=()=>hangar($('hangar').hidden);$('closeHangar').onclick=()=>hangar(false);
-function holdButton(id,down,up){const b=$(id);b.onpointerdown=e=>{if(!paused&&e.button===0&&director.phase==='flight'){b.setPointerCapture(e.pointerId);down();}};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up;}
-holdButton('boost',()=>boostHeld=true,()=>boostHeld=false);
-holdButton('left',()=>steer=-1,()=>steer=0);
-holdButton('right',()=>steer=1,()=>steer=0);
+function holdButton(id){
+  const b=$(id);
+  b.onpointerdown=e=>{if(!paused&&e.button===0&&director.phase==='flight'){b.setPointerCapture(e.pointerId);input.pointer(e.pointerId,id,true);syncInput();}};
+  const release=e=>{input.pointer(e.pointerId,id,false);syncInput();};
+  b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
+}
+holdButton('boost');holdButton('left');holdButton('right');
 window.addEventListener('blur',stop);
 document.addEventListener('visibilitychange',()=>{stop();last=0;if(document.hidden&&['countdown','flight','boom','return','rebuild'].includes(director.phase))pause(true);});
 window.addEventListener('keydown',e=>{
@@ -99,14 +110,14 @@ window.addEventListener('keydown',e=>{
   const control=e.target?.closest?.('input,select,textarea,[contenteditable],button,a');
   if(paused||(control&&!['boost','left','right'].includes(control.id)))return;
   if(['Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-  if(e.code==='Space'&&!e.repeat){if(director.phase==='pad')start();else if(director.phase==='flight')boostHeld=true;}
-  if(['KeyA','ArrowLeft'].includes(e.code))steer=-1;if(['KeyD','ArrowRight'].includes(e.code))steer=1;
+  if(e.code==='Space'&&!e.repeat){if(director.phase==='pad')start();else if(director.phase==='flight'){input.key(e.code,true);syncInput();}}
+  if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)){input.key(e.code,true);syncInput();}
 });
-window.addEventListener('keyup',e=>{if(e.code==='Space')boostHeld=false;if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))steer=0;});
+window.addEventListener('keyup',e=>{input.key(e.code,false);syncInput();});
 
 function explode(pose){
   death={x:pose.x,y:pose.y};reward=settle(save,flight);persist();director.enter('boom');
-  fx.explode(death.x,death.y,worldAt(flight.alt).color);boostHeld=false;audio.cue(55,1.2);announce('FLIGHT STATUS / TECHNICALLY STILL SCIENCE','KEK-ABOOM.','THE CROWN HAS DECLINED TO PARTICIPATE.',2.4);updateShop();controls();
+  fx.explode(death.x,death.y,worldAt(flight.alt).color);stop();audio.cue(55,1.2);announce('FLIGHT STATUS / TECHNICALLY STILL SCIENCE','KEK-ABOOM.','THE CROWN HAS DECLINED TO PARTICIPATE.',2.4);updateShop();controls();
 }
 function report(){
   $('result').hidden=false;

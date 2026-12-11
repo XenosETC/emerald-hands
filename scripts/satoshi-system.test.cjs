@@ -11,6 +11,28 @@ function game(blocked=false,raw=null){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../satoshi-system.js'),'utf8'),context);
  return {saves,nodes,window,keyHandlers,unblock(){blocked=false;},read:expression=>vm.runInContext(expression,context)};
 }
+
+test('a stale Satoshi tab cannot overwrite newer turns or purchases',()=>{
+ const stale=game(),other=game();
+ other.read('for(let i=0;i<8;i++)advanceTick();buy("relay")');
+ const latest=other.saves.get('satoshi-system-save-v1');
+ stale.saves.set('satoshi-system-save-v1',latest);
+ stale.read('advanceTick();buy("routing");saveState()');
+ assert.equal(stale.saves.get('satoshi-system-save-v1'),latest);
+ assert.equal(stale.read('state.ticks'),0);
+ assert.match(stale.nodes.get('#saveStatus').textContent,/Another tab/);
+ assert.equal(game(false,latest).read('state.worlds.relay'),1);
+});
+
+test('Satoshi preserves pending local turns when another tab saves or resets',()=>{
+ const h=game(true);h.read('advanceTick();advanceTick()');
+ const other=game();other.read('advanceTick();advanceTick();advanceTick()');
+ const latest=other.saves.get('satoshi-system-save-v1');h.saves.set('satoshi-system-save-v1',latest);
+ h.unblock();assert.equal(h.read('saveState()'),false);
+ assert.equal(h.read('state.ticks'),2);assert.equal(h.saves.get('satoshi-system-save-v1'),latest);
+ const reset=game();reset.read('advanceTick()');reset.saves.delete('satoshi-system-save-v1');
+ assert.equal(reset.read('saveState()'),false);assert.equal(reset.saves.has('satoshi-system-save-v1'),false);
+});
 test('Satoshi blocked writes and unavailable audio leave a balanced playable tab and warning',()=>{
  const h=game(true);
  assert.match(h.nodes.get('#saveStatus').textContent,/held only in this tab/);

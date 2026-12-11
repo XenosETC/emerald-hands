@@ -3,6 +3,8 @@ const BACKUP_KEY = `${SAVE_KEY}-previous`;
 const REPLACED_KEY = `${SAVE_KEY}-before-restore`;
 const STATE_VERSION = 2;
 let recoveryRequired = false;
+let lastSavedRaw = null;
+let saveConflict = false;
 const MAX_SUPPLY = 2_100_000_000_000_000;
 const START_ISSUED = 1_500_000_000_000_000;
 const PRICE_ANCHOR = 40_000;
@@ -103,6 +105,7 @@ const els = {
   buyButtons: [...document.querySelectorAll("[data-buy]")],
   resetButton: document.querySelector("#resetButton"),
   saveStatus: document.querySelector("#saveStatus"),
+  reloadLatest: document.querySelector("#reloadSatoshiSave"),
   restoreBackup: document.querySelector("#restoreSatoshiBackup"),
   backupStatus: document.querySelector("#satoshiBackupStatus"),
 };
@@ -149,6 +152,7 @@ function whole(value, fallback = 0) {
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
+    lastSavedRaw = raw;
     if (raw === null) return defaultState();
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Unreadable simulation save");
@@ -214,6 +218,7 @@ function readableSavedState() {
       const saved = JSON.parse(raw);
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) recoveryRequired = true;
     }
+    if (!recoveryRequired && raw !== lastSavedRaw) saveConflict = true;
   } catch { recoveryRequired = true; }
   return !recoveryRequired;
 }
@@ -224,6 +229,12 @@ function saveState() {
     els.saveStatus.classList.add("is-warning");
     return false;
   }
+  if (saveConflict) {
+    els.saveStatus.textContent = "Another tab changed this save. Reload to continue; unsaved local turns are lost on reload.";
+    els.saveStatus.classList.add("is-warning");
+    els.reloadLatest.hidden = false;
+    return false;
+  }
   state.version = STATE_VERSION;
   state.circulation = state.globalIssued - state.treasury;
   try {
@@ -231,6 +242,7 @@ function saveState() {
     const previous = localStorage.getItem(SAVE_KEY);
     if (previous !== null && previous !== serialized) localStorage.setItem(BACKUP_KEY, previous);
     localStorage.setItem(SAVE_KEY, serialized);
+    lastSavedRaw = serialized;
     if (els.saveStatus.textContent !== "Saved on this device.") els.saveStatus.textContent = "Saved on this device.";
     els.saveStatus.classList.remove("is-warning");
     return true;
@@ -498,6 +510,7 @@ function beginSession() {
 
 function advanceTick(event) {
   readableSavedState();
+  if (saveConflict) { saveState(); render(); return; }
   if (window.EmeraldArcade?.isPaused()) return;
   beginSession();
   const priorEpoch = epochForTick().index;
@@ -571,6 +584,7 @@ function isCompleteBuild(key) {
 
 function buy(key) {
   readableSavedState();
+  if (saveConflict) { saveState(); render(); return; }
   if (window.EmeraldArcade?.isPaused()) return;
   const unlock = unlockState(key);
   const cost = costFor(key);
@@ -678,7 +692,7 @@ function checkGoal() {
 }
 
 function recordCompletion(played = false) {
-  if (!state.goalComplete || state.arcadeRecorded || recoveryRequired || window.EmeraldArcade?.isPaused() || !window.EmeraldArcade?.recordAndNotify) return false;
+  if (!state.goalComplete || state.arcadeRecorded || recoveryRequired || saveConflict || window.EmeraldArcade?.isPaused() || !window.EmeraldArcade?.recordAndNotify) return false;
   try {
     window.EmeraldArcade.recordAndNotify("satoshiSystem", arcadePayload(played));
     state.arcadeRecorded = true;
@@ -814,7 +828,7 @@ function renderBuilds() {
       const action = key === "expansion" ? "Open" : state.worlds[key] > 0 ? `Upgrade L${state.worlds[key] + 1}` : "Build";
       button.textContent = `${action} · ${formatWhole(cost)} sats${discounted ? " · maturity" : ""}`;
     }
-    button.disabled = complete || !unlock.unlocked || state.treasury < cost;
+    button.disabled = saveConflict || complete || !unlock.unlocked || state.treasury < cost;
   }
 
   for (const [key, level] of Object.entries(state.worlds)) {
@@ -858,6 +872,8 @@ function renderStatus() {
 }
 
 function render() {
+  els.reloadLatest.hidden = !saveConflict;
+  els.genesisStar.disabled = saveConflict;
   const backup = readBackup();
   els.restoreBackup.disabled = !backup;
   els.backupStatus.textContent = backup ? `Previous checkpoint: ${formatWhole(backup.value.ticks)} ${backup.value.ticks === 1 ? "tick" : "ticks"} · ${formatWhole(backup.value.treasury)} fictional sats. Restore rolls back to this snapshot and preserves replaced data.` : "A previous checkpoint is kept after progress changes and saves successfully.";
@@ -957,6 +973,7 @@ els.retryArcadeRecord.addEventListener("click", () => {
   render();
 });
 els.genesisStar.addEventListener("click", advanceTick);
+els.reloadLatest.addEventListener("click", () => location.reload());
 for (const button of els.buyButtons) button.addEventListener("click", () => buy(button.dataset.buy));
 
 document.addEventListener("keydown", (event) => {
@@ -976,6 +993,8 @@ els.resetButton.addEventListener("click", () => {
   localStorage.removeItem(BACKUP_KEY);
   localStorage.removeItem(REPLACED_KEY);
   recoveryRequired = false;
+  saveConflict = false;
+  lastSavedRaw = null;
   state = defaultState();
   sessionStarted = false;
   saveState();

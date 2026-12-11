@@ -1,6 +1,18 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const E=require('./engine.js');
 function run(s,seconds,input={}){for(let i=0;i<seconds*120;i++)E.update(s,1/120,input);}
 function playing(){const s=E.create();s.mode='playing';return s;}
+
+test('lethal damage cannot collect health or equipment later in the same tick',()=>{
+ for(const type of ['H','S','P']){
+  const s=playing();s.enemies=[];s.player.hp=1;
+  s.pickups=[{x:s.player.x,y:s.player.y,w:24,h:24,type}];
+  s.bullets=[{x:s.player.x,y:s.player.y,w:26,h:44,vx:0,vy:0,owner:'enemy',life:1}];
+  E.update(s,1/120,{});
+  assert.equal(s.mode,'dead');assert.equal(s.player.hp,0,'a dead operative cannot gain armor');
+  assert.equal(s.pickups[0].used,undefined,'the terminal frame cannot consume a pickup');
+  assert.equal(s.score,0);assert.equal(s.player.weapon,'RIFLE');
+ }
+});
 test('movement, jump, landing and platform collision',()=>{const s=playing();run(s,.5,{right:true});assert.ok(s.player.x>170);run(s,.2,{jump:true});assert.ok(s.player.y<340);run(s,1);assert.equal(s.player.y,354);s.player.x=450;s.player.y=230;s.player.vy=180;run(s,.4);assert.equal(s.player.y,276);assert.ok(s.player.grounded);});
 test('pause freezes every combat field',()=>{const s=playing();run(s,.2,{fire:true});s.mode='paused';const before=JSON.stringify(s);run(s,5,{right:true,fire:true});assert.equal(JSON.stringify(s),before);});
 test('real projectiles kill enemies and earn score',()=>{const s=playing();s.player.x=330;run(s,1.5,{fire:true});assert.ok(s.enemies[0].hp<=0);assert.ok(s.score>=150);});

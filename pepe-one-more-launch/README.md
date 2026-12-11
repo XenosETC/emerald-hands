@@ -2,6 +2,8 @@
 
 Play at http://127.0.0.1:4173/pepe-one-more-launch/index.html while the arcade dev server runs. Space starts the countdown, then hold Space or the boost button for thrust; release to cool. A/D, arrows or the touch steering buttons bank the ship. Escape / pause holds the flight. The hangar opens on the launchpad. Existing saves stay in `pepe-one-more-launch-v1`.
 
+Keyboard keys and touch fingers remain independent: releasing one source leaves other held controls active. Opposing steering holds cancel to neutral, then the remaining direction resumes when either side releases. Pause, blur, explosion and a new flight clear held input.
+
 ## Integrated loop
 
 The fullscreen scene contains telemetry, an altitude route, fuel/heat instruments, controls and an upgrade hangar. Crown Pepe and his leather harness, saddle, handles, footholds and emerald rocket are one generated pixel drawing per pose. Separate flames use the rig's transformed nozzle anchors. Calm/panic expressions change with boost and heat; the same ship sprite supplies wreck fragments. Launch clamps retract, reeds and water react to ignition, debris slows during the blast, the crown survives, Pepe returns under a lily-leaf parachute, and the rig rebuilds before upgrades reopen. Sound is opt-in and follows engine power. Gentle effects remove shake and the brief flash. Switching away during a flight pauses it.
@@ -26,6 +28,7 @@ Ship upgrades now support 60 levels. Levels 0–20 keep their previous prices. L
 ## Files
 
 - `main.mjs`: input, HUD, shop, phase orchestration and persistence.
+- `input.mjs`: independent held keyboard/pointer sources for boost and steering.
 - `presentation.mjs`: flight director, rig transforms and continuous camera coordinate.
 - `realms.mjs`: expandable altitude and panel registry.
 - `worlds.mjs`: viewport panel composition, parallax and world effects.
@@ -39,7 +42,7 @@ Ship upgrades now support 60 levels. Levels 0–20 keep their previous prices. L
 
 ## Verification
 
-Run `node --test pepe-one-more-launch/sim.test.mjs pepe-one-more-launch/worlds.test.mjs pepe-one-more-launch/presentation.test.mjs pepe-one-more-launch/realms.test.mjs pepe-one-more-launch/runtime.test.mjs` (17 focused tests), then root `npm test`. Tests cover one-time rewards, frame rates, save validation, real flight reachability, recovery events, attachment transforms, continuous realm joins, very high camera coordinates, and insertion of multi-panel realms. Browser checks cover the visible composition and actual flight/recovery loop separately from these tests. At 390×844 the page and viewport were both 390 px wide and all touch controls fit; the temporary viewport was restored. The runtime orchestration test also checks enabled boost/steering after countdown, pause/resume, return/rebuild, and save isolation. The arcade-wide suite passed 358 tests in the latest recorded run (arcade-check.log).
+Run `node --test pepe-one-more-launch/input.test.mjs pepe-one-more-launch/sim.test.mjs pepe-one-more-launch/worlds.test.mjs pepe-one-more-launch/presentation.test.mjs pepe-one-more-launch/realms.test.mjs pepe-one-more-launch/runtime.test.mjs` (20 focused tests), then root `npm test`. Tests cover independent held inputs, one-time rewards, frame rates, save validation, real flight reachability, recovery events, attachment transforms, continuous realm joins, very high camera coordinates, and insertion of multi-panel realms. Browser checks cover the visible composition and actual flight/recovery loop separately from these tests. At 390×844 the page and viewport were both 390 px wide and all touch controls fit; the temporary viewport was restored. The runtime orchestration test also checks enabled boost/steering after countdown, pause/resume, return/rebuild, and save isolation. The earlier arcade-wide suite passed 358 tests (arcade-check.log); current input/mobile evidence is in `../docs/one-more-launch-depth-pass.md`.
 
 Remaining limits: calm/panic are discrete integrated sprite poses rather than a full frame-by-frame animation set. Tall panels have procedural animated overlays rather than fully separated painted depth layers. Endless sectors reuse authored art. Registered in the arcade catalog with dedicated generated key art, favorites/search/touch discovery and a navigation-only recent-play hook. This game has its own economy and does not award shared Arcade Shards.
 

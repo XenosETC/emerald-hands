@@ -4,6 +4,7 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media(max-width:600px){.world-title{top:168px;bottom:auto;max-width:180px}.world-title h1{font-size:25px}.flight-report{top:260px;width:190px}.flight-report b{font-size:22px}.flight-report p{font-size:8px}.flight-report .payout{font-size:26px}}
 .stage:has(#result:not([hidden])) .world-title{opacity:0;pointer-events:none}
+.stage:has(#result:not([hidden])) .instruments{display:none}
 .ascent-progress{width:160px;height:2px;background:#c9e0bc33;margin:12px 0 8px}.ascent-progress i{display:block;height:100%;width:0;background:#dcf5aa;box-shadow:0 0 8px #dcf5aa55}.world-title #nextRealm{display:block;font-size:6px;letter-spacing:1px;color:#b4c8a6}.world-route{gap:17px}.world-route b{font-size:7px}@media(max-width:600px){.ascent-progress{width:125px;margin:8px 0 6px}.world-route{gap:16px;top:88px}.world-title #nextRealm{font-size:5px}}
 
 #pauseOverlay {
@@ -39,8 +40,19 @@
   .instruments { width: min(180px, 30vw); right: 16px; bottom: 118px; }
   .pilot-status { margin-bottom: 5px; }
   .flight-deck { min-height: 0; }
-  .flight-report { top: 113px; left: 16px; max-height: calc(100dvh - 220px); padding: 12px; }
-  .flight-report b { font-size: 21px; }
-  .flight-report .payout { font-size: 22px; }
+  .flight-report { top: 113px; left: 16px; max-height: calc(100dvh - 240px); padding: 10px; width: min(430px, calc(100% - 32px)); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px 12px; }
+  .flight-report small { grid-column: 1 / -1; }
+  .flight-report b { grid-column: 1; grid-row: 2 / 4; font-size: 21px; margin: 0; }
+  .flight-report p { grid-column: 2; grid-row: 2; font-size: 8px; line-height: 1.3; margin: 0; }
+  .flight-report .payout { grid-column: 2; grid-row: 3; font-size: 22px; line-height: 1; }
+  .flight-report button { grid-column: 1 / -1; min-height: 44px; margin: 0; }
   #hangar { top: 49px; bottom: 104px; }
+}
+
+/* Give the recovered-flight report its own space above the launch deck. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .flight-report { top: 225px; width: calc(100% - 34px); }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 620px) {
+  .flight-report { max-height: calc(100dvh - 340px); }
 }

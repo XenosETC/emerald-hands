@@ -206,7 +206,13 @@ try {
   check(game.evaluate("state.goalComplete && state.arcadeRecorded && connectedWorlds() === 3") && validLedger(), "The playable first orbit must complete with three worlds and supported expansion");
   check(game.evaluate("window.EmeraldArcade.load().best.satoshiSystem.connectedPlanets === 3 && window.EmeraldArcade.load().lastPlayed.path === 'satoshi-system.html'"), "Guest completion must record its best result and continue destination");
   check(game.evaluate("window.EmeraldArcade.load().wallet.arcadeShards === 60 && window.EmeraldArcade.load().xp === 0 && window.EmeraldArcade.load().badges.length === 0"), "Guest completion must not create shared currency, XP, or ETC badges");
-  const resumed = simulationHarness({ storage: game.storage });
+  // Compare two independent continuations of one checkpoint. Sharing the same
+  // live store models competing tabs, which must now reject stale writes.
+  const reloadSnapshot = Object.fromEntries(Array.from({ length: game.storage.length }, (_, index) => {
+    const key = game.storage.key(index);
+    return [key, game.storage.getItem(key)];
+  }));
+  const resumed = simulationHarness({ storage: memoryStorage(reloadSnapshot) });
   resumed.startGame();
   game.evaluate("advanceTick();");
   resumed.evaluate("advanceTick();");
