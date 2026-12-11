@@ -3,6 +3,7 @@ import { AVATARS, DEFAULT_AVATAR_ID } from "./avatar-catalog.mjs";
 import { act, evaluate, handCategory, labels, livePotBreakdown, log, options, ranks, startHand } from "./holdem.mjs";
 import { DEFAULT_TABLE, TABLE_PRESETS, TIME_BANK_SECONDS } from "./table-settings.mjs";
 import { REACTIONS, REACTION_COOLDOWN, REACTION_DURATION } from "./reaction-catalog.mjs";
+import { riverDecision } from "./bot-river.mjs";
 
 const rooms = new Map();
 const id = () => randomBytes(18).toString("base64url");
@@ -61,7 +62,12 @@ function advanceClock(room) {
     const strong = room.board.length ? handCategory(evaluate([...player.cards, ...room.board])) >= 2 :
       (pair && ranks.indexOf(first) >= 6) || (ranks.indexOf(first) >= 9 && ranks.indexOf(second) >= 9);
     const blind = room.settings.bigBlind;
-    if (strong && allowed.canRaise && allowed.min - player.bet <= Math.min(4 * blind, player.stack)) {
+    if (room.board.length === 5) {
+      const opponent = room.players.find(other => other !== player && !other.folded);
+      const pot = room.players.reduce((sum, other) => sum + other.total, 0);
+      const decision = riverDecision(player.cards, room.board, allowed, pot, player.bet, opponent.bet, blind);
+      act(room, room.turn, decision, decision === 'raise' ? allowed.min : undefined);
+    } else if (strong && allowed.canRaise && allowed.min - player.bet <= Math.min(4 * blind, player.stack)) {
       act(room, room.turn, "raise", allowed.min);
     } else {
       act(room, room.turn, !strong && allowed.call > (pair ? 5 : 3) * blind ? "fold" : "call");

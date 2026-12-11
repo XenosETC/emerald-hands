@@ -372,8 +372,15 @@ function buildCourse() {
     // At 570 units/s, the 690 / 1750 jump takes ~450 units to land.
     // Reserve another 100 units for a fresh tap before the next spike.
     if (courseRandom() < .68 && worldX - lastHazardX >= actTwo.hazardGap(worldX) && !pickupApproach(worldX, statueClearances) && !pickupApproach(worldX, crownClearances) && !pickupApproach(worldX, rushClearances) && !pickupApproach(worldX, route.actTwo.bells)) {
+      const hazard = { x: worldX, width: 42 + courseRandom() * 26, height: 52 + courseRandom() * 34, hit: false };
+      // Reserve the candidate's gap even if it is unsafe. Rejection must not
+      // change later RNG calls, emerald trails or other spike candidates.
       lastHazardX = worldX;
-      hazards.push({ x: worldX, width: 42 + courseRandom() * 26, height: 52 + courseRandom() * 34, hit: false });
+      // Chart peaks can rise farther than a jump. Do not add a spike unless
+      // the jump physics can clear it at low, middle and capped normal speed.
+      if (hasJumpApproach(hazard)) {
+        hazards.push(hazard);
+      }
     }
     const count = 1 + Math.floor(courseRandom() * 3);
     for (let i = 0; i < count; i += 1) {
@@ -384,6 +391,31 @@ function buildCourse() {
   while (statueClearances.length && statueClearances[0] < courseEnd - 210) statueClearances.shift();
   while (crownClearances.length && crownClearances[0] < courseEnd - 210) crownClearances.shift();
   while (rushClearances.length && rushClearances[0] < courseEnd - 210) rushClearances.shift();
+}
+
+function hasJumpApproach(hazard) {
+  const base = terrainAt(hazard.x);
+  const radius = player.radius;
+  return [310, 440, 570].every(speed => {
+    // Search a bounded set of takeoff times, all within the reserved hazard gap.
+    for (let lead = .12; lead <= .7; lead += .02) {
+      let x = hazard.x - speed * lead;
+      let y = terrainAt(x) - radius;
+      let vy = actTwo.isLunar(x) ? -580 : -690;
+      let gravity = actTwo.isLunar(x) ? 1250 : 1750;
+      let hit = false;
+      while (x <= hazard.x + hazard.width / 2 + radius) {
+        x += speed / 60;
+        vy += gravity / 60;
+        y += vy / 60;
+        const ground = terrainAt(x) - radius;
+        if (y >= ground) { y = ground; vy = 0; gravity = 1750; }
+        if (circleTriangleCollision(x, y, radius * .72, hazard.x, base, hazard.width, hazard.height)) { hit = true; break; }
+      }
+      if (!hit) return true;
+    }
+    return false;
+  });
 }
 
 function pickupApproach(worldX, reservations) {

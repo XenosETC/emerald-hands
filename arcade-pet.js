@@ -194,6 +194,7 @@
       }
       .arcade-pet-companion.is-walking .arcade-pet-sprite { animation:arcade-pet-walk .38s ease-in-out infinite; }
       .arcade-pet-companion.is-excited .arcade-pet-sprite { animation:arcade-pet-hop .48s ease-in-out infinite; }
+      .arcade-pet-companion.is-dragging .arcade-pet-sprite { animation:arcade-pet-carry .36s ease-in-out infinite; }
       .arcade-pet-name { position:absolute; left:50%; bottom:4px; width:max-content; max-width:130px; transform:translateX(-50%); color:#dffff1; font:800 9px/1.1 Inter,system-ui,sans-serif; letter-spacing:.04em; text-shadow:0 2px 4px #000; }
       .arcade-pet-picker {
         position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(58px,calc(env(safe-area-inset-bottom) + 46px)); z-index:2147483003; display:none; width:min(340px,calc(100vw - 24px));
@@ -240,11 +241,13 @@
       @keyframes arcade-pet-idle { 0%,100% { transform:scaleX(var(--pet-facing)) scaleY(1); } 50% { transform:scaleX(var(--pet-facing)) scaleY(1.025); } }
       @keyframes arcade-pet-walk { 0%,100% { transform:scaleX(var(--pet-facing)) translateY(0) rotate(-2deg); } 50% { transform:scaleX(var(--pet-facing)) translateY(-3px) rotate(2deg); } }
       @keyframes arcade-pet-hop { 0%,100% { transform:scaleX(var(--pet-facing)) translateY(0); } 45% { transform:scaleX(var(--pet-facing)) translateY(-9px) rotate(3deg); } }
+      @keyframes arcade-pet-carry { 0%,100% { transform:scaleX(var(--pet-facing)) translateY(-5px) rotate(-7deg); } 50% { transform:scaleX(var(--pet-facing)) translateY(-11px) rotate(7deg); } }
       @media(prefers-reduced-motion:reduce){
         .arcade-pet-companion{transition:none}
         .arcade-pet-companion .arcade-pet-sprite,
         .arcade-pet-companion.is-walking .arcade-pet-sprite,
-        .arcade-pet-companion.is-excited .arcade-pet-sprite{animation:none;transform:scaleX(var(--pet-facing))}
+        .arcade-pet-companion.is-excited .arcade-pet-sprite,
+        .arcade-pet-companion.is-dragging .arcade-pet-sprite{animation:none;transform:scaleX(var(--pet-facing))}
       }
       @media(max-width:680px){
         .arcade-pet-companion{left:clamp(40px,var(--pet-x,60%),calc(100vw - 110px));bottom:max(10px,env(safe-area-inset-bottom));width:60px;height:76px}
@@ -369,6 +372,7 @@
       dragging = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
       companion.setPointerCapture(event.pointerId);
       companion.style.cursor = "grabbing";
+      companion.classList.add("is-dragging");
     });
     companion.addEventListener("pointermove", event => {
       if (dragging?.id !== event.pointerId) return;
@@ -376,11 +380,19 @@
     });
     function release(event) {
       if (dragging?.id !== event.pointerId) return;
+      const pointerId = dragging.id;
       dragging = null;
       placedUntil = Date.now() + 15000;
       companion.style.cursor = "grab";
+      companion.classList.remove("is-dragging");
+      if (companion.hasPointerCapture(pointerId)) companion.releasePointerCapture(pointerId);
+      if (event.type === "pointerup") celebrate();
     }
     for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) companion.addEventListener(name, release);
+    function cancelCarry() {
+      if (dragging) release({ pointerId: dragging.id, type: "cancel" });
+    }
+    window.addEventListener("blur", cancelCarry);
     companion.addEventListener("keydown", event => {
       const directions = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
       if (!directions[event.key]) return;
@@ -398,7 +410,7 @@
     });
     motionPreference.addEventListener("change", stopWalking);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopWalking();
+      if (document.hidden) { cancelCarry(); stopWalking(); }
     });
     window.addEventListener("resize", stopWalking);
     window.addEventListener("emeraldarcade:pause", event => {

@@ -110,6 +110,45 @@ function towerGame() {
   return g;
 }
 
+test('Live target preview matches actual armor, acid and Ballista direct hits without changing combat',()=>{
+  for(const type of ['pepe','shard','relic','mage','archer','alchemist','hero','ballista']) {
+    const g=towerGame();
+    g.act(`state.shards=1000;selectTower('${type}');buildOrUpgrade(pads[0]);startWave();enemies.length=0;enemies.push({...enemyTypes.shieldbearer,kind:'shieldbearer',hp:1000,maxHp:1000,x:towers[0].x+10,y:towers[0].y,pathIndex:1,slowTimer:0,acidTimer:2,armorBreak:.15,spin:0});`);
+    const before=g.act('JSON.stringify([state,towers,enemies])'),saves=JSON.stringify([...g.saves]);
+    const readout=g.act('targetReadout(towers[0])');
+    assert.match(readout,/Goblin shieldbearer: 1000 HP/);
+    assert.equal(g.act('JSON.stringify([state,towers,enemies])'),before);
+    assert.equal(JSON.stringify([...g.saves]),saves);
+    g.act('updateTowers(0)');
+    const actual=g.act('1000-enemies[0].hp');
+    assert.match(readout,new RegExp('direct hit now '+actual.toFixed(1).replace('.','\\.')));
+    g.act('enemies[0].hp=1;updateTowerPanel()');
+    assert.match(g.nodes.get('#towerTargetReadout').textContent,/direct hit now 1\.0/);
+    g.act('enemies[0].hp=0;updateTowerPanel()');
+    assert.equal(g.nodes.get('#towerTargetReadout').textContent,'No living foe in range.');
+  }
+});
+
+test('Live target preview follows all four modes, pause and active road-trap charges',()=>{
+  const g=towerGame();
+  g.act(`buildOrUpgrade(pads[0]);startWave();enemies.length=0;enemies.push(...[
+    {kind:'grunt',hp:100,maxHp:100,pathIndex:2,x:240,y:260},
+    {kind:'brute',hp:300,maxHp:300,pathIndex:1,x:235,y:260},
+    {kind:'goblin',hp:80,maxHp:80,pathIndex:1,x:250,y:260}
+  ]);`);
+  for(const [mode,name] of [['first','Crawler'],['strong','Goblin brute'],['last','Goblin raider'],['close','Goblin brute']]){
+    g.act(`towers[0].targetMode='${mode}';updateTowerPanel()`);
+    assert.ok(g.nodes.get('#towerTargetReadout').textContent.startsWith(name+':'),mode);
+  }
+  g.read('window.EmeraldArcade.isPaused=()=>true');g.act('updateTowerPanel()');
+  assert.match(g.nodes.get('#towerTargetReadout').textContent,/paused$/);
+  g.read('window.EmeraldArcade.isPaused=()=>false');
+  g.act(`state.waveActive=false;state.shards=1000;selectTower('druid');buildOrUpgrade(pads[1]);startWave();thornPatches.push({owner:towers[1],life:3,charges:7},{owner:towers[1],life:0,charges:4},{owner:towers[0],life:3,charges:5});updateTowerPanel()`);
+  assert.equal(g.nodes.get('#towerTargetReadout').textContent,'Road traps: 1 active · 7 charges left');
+  g.act('state.waveActive=false;updateTowerPanel()');
+  assert.equal(g.nodes.get('#towerTargetReadout').textContent,'Target preview appears during waves.');
+});
+
 test('Placement planning: circle coverage clips segments exactly without counting tangencies or zero-length points',()=>{
   const {coverage}=require('../pepe-tower-maps.js');
   const map={routes:[[{x:-100,y:0},{x:100,y:0}],[{x:-100,y:50},{x:100,y:50}]]};

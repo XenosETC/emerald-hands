@@ -8,6 +8,22 @@ import { formatHandExport } from "./hand-export.mjs";
 import { pokerRequest } from "./rooms.mjs";
 import { DEFAULT_TABLE, TABLE_PRESETS, TIME_BANK_SECONDS, TURN_SECONDS } from "./table-settings.mjs";
 import { REACTIONS, REACTION_DURATION, REACTION_COOLDOWN } from "./reaction-catalog.mjs";
+import { riverDecision, riverShare } from "./bot-river.mjs";
+
+test('river practice decisions distinguish board-only strength, pot odds and guaranteed ties', () => {
+  const board = ['7c', '7d', '9h', '9s', '2h'], cards = ['3c', '4d'];
+  // The previous category-only strategy labeled this shared two-pair board strong.
+  assert.equal(handCategory(evaluate([...cards, ...board])), 2);
+  assert.ok(riverShare(cards, board) < .03);
+  assert.equal(riverDecision(cards, board, {call:1000,canRaise:false}, 1040, 0, 1000, 20), 'fold');
+  assert.equal(riverDecision(cards, board, {call:0,canRaise:true,min:20}, 40, 0, 0, 20), 'call');
+  // A royal on the board guarantees half the pot; never fold it to an overbet.
+  const royal = ['Ts','Js','Qs','Ks','As'];
+  assert.equal(riverShare(cards, royal), .5);
+  assert.equal(riverDecision(cards, royal, {call:1000,canRaise:false}, 1040, 0, 1000, 20), 'call');
+  // A private royal still value-raises within the existing sizing limit.
+  assert.equal(riverDecision(['As','Ks'], ['Ts','Js','Qs','2d','3h'], {call:20,canRaise:true,min:40}, 60, 0, 20, 20), 'raise');
+});
 
 const base = "/api/pepe-poker";
 

@@ -93,6 +93,7 @@
   const towerPanel = document.querySelector("#towerPanel");
   const towerDetails = document.querySelector("#towerDetails");
   const towerCombatRecord = document.querySelector("#towerCombatRecord");
+  const towerTargetReadout = document.querySelector("#towerTargetReadout");
   const pathButtons = [...document.querySelectorAll("[data-upgrade-path]")];
   const moveButton = document.querySelector("#moveTowerButton");
   const sellButton = document.querySelector("#sellTowerButton");
@@ -1065,11 +1066,30 @@
     if(tower.type === "druid") return " Patch: " + tower.patchCharges + " charges / " + tower.patchLife + "s / max " + tower.patchCap + "; one hit per enemy per patch. Move/sell clears traps.";
     return "";
   }
+  function targetReadout(tower) {
+    if (!state.playing || !state.waveActive) return "Target preview appears during waves.";
+    if (tower.type === "druid") {
+      const patches = thornPatches.filter(patch => patch.owner === tower && patch.life > 0 && patch.charges > 0);
+      return `Road traps: ${patches.length} active · ${patches.reduce((sum, patch) => sum + patch.charges, 0)} charges left`;
+    }
+    const target = targetFor(tower);
+    if (!target) return "No living foe in range.";
+    // Alchemist coats before its direct hit. Preview that hit without changing combat.
+    const coating = tower.type === "alchemist"
+      ? Math.max(target.acidTimer > 0 ? target.armorBreak || 0 : 0, target.boss || target.kind === "boss" || target.kind === "warboss" ? tower.bossArmorBreak : tower.armorBreak)
+      : null;
+    const previewTarget = coating === null ? target : { ...target, acidTimer: 1, armorBreak: coating };
+    const hit = Math.min(target.hp, healthDamageAfterArmor(previewTarget, tower.damage, tower.type === "ballista" ? .5 : 0));
+    const name = enemyTypes[target.kind]?.name || "Foe";
+    return `${name}: ${Math.ceil(target.hp)} HP · direct hit now ${hit.toFixed(1)}${window.EmeraldArcade?.isPaused?.() ? " · paused" : ""}`;
+  }
   function updateTowerPanel() {
     towerPanel.hidden = !inspectedTower;
     manageEmpty.hidden = Boolean(inspectedTower);
     if (!inspectedTower) return;
     const tower = inspectedTower;
+    const targetText = targetReadout(tower);
+    if (towerTargetReadout.textContent !== targetText) towerTargetReadout.textContent = targetText;
     towerCoverage.textContent=coverageText(tower,tower.range)+(tower.type==="druid"?" · planting reach; nearest road gets traps":" · road length, not damage");
     const recordedDamage = tower.combatDamage || 0, defeats = tower.combatKills || 0;
     towerCombatRecord.textContent = `Total: ${recordedDamage > 0 && recordedDamage < 1 ? "<1" : format(Math.round(recordedDamage))} damage · ${defeats} ${defeats === 1 ? "defeat" : "defeats"}`;
@@ -1299,6 +1319,9 @@
   function effectiveArmor(enemy) {
     return Math.max(0, (enemy.armor || 0) - (enemy.acidTimer > 0 ? enemy.armorBreak || 0 : 0));
   }
+  function healthDamageAfterArmor(enemy, damage, armorPierce = 0) {
+    return damage * (1 - effectiveArmor(enemy) * (1 - armorPierce));
+  }
   function applyAcid(enemy, tower) {
     const strength = enemy.boss || enemy.kind === "boss" || enemy.kind === "warboss" ? tower.bossArmorBreak : tower.armorBreak;
     // Preserve the strongest active coating; never add strengths together.
@@ -1317,7 +1340,7 @@
   }
 
   function damageEnemy(enemy, damage, slow, splash, armorPierce = 0, owner = null) {
-    const dealt = damage * (1 - effectiveArmor(enemy) * (1 - armorPierce));
+    const dealt = healthDamageAfterArmor(enemy, damage, armorPierce);
     applyHealthDamage(enemy, dealt, owner);
     enemy.hitFlash = 1;
     floaters.push({

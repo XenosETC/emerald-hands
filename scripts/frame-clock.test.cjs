@@ -309,6 +309,41 @@ for (const random of [0, .5]) test(`Emerald Run sustains five minutes of timed j
 });
 
 
+test('Emerald Run rejects an unjumpable chart-peak spike without reshuffling the seeded course', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20.1,20.2,20.1],false,"steep valid chart")');
+  g.start();
+  const guarded = g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))');
+  const shards = g.read('JSON.stringify(emeralds)');
+  assert.equal(g.read('hazards.some(h=>h.x===760)'),false,'170px rise plus 84px spike exceeds the native jump');
+  assert.ok(g.read('hazards.length')>0,'ordinary passable candidates remain');
+  g.read('for(let tick=0;tick<360&&state.mode==="running";tick++)update(1/60)');
+  assert.equal(g.read('state.mode'),'running');
+  assert.equal(g.read('state.statuesCaught'),1,'the first gold reward stays reachable');
+  g.read('state.mode="gameover";startGame({sameRoad:true})');
+  assert.equal(g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))'),guarded);
+  assert.equal(g.read('JSON.stringify(emeralds)'),shards);
+  g.read('const nativeApproachGuard=hasJumpApproach;hasJumpApproach=()=>true;state.mode="gameover";startGame({sameRoad:true})');
+  const original = JSON.parse(g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))'));
+  assert.equal(original[0].x,760,'unguarded generator reproduces the impossible obstacle');
+  for(const hazard of JSON.parse(guarded))assert.ok(original.some(old=>JSON.stringify(old)===JSON.stringify(hazard)));
+  assert.equal(g.read('JSON.stringify(emeralds)'),shards,'rejection never changes later random draws or emerald trails');
+});
+
+test('Emerald Run keeps normal sloped-chart challenge through lunar transitions and the Grand Tour', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries(Array.from({length:96},(_,i)=>20+Math.sin(i/12)*.2),false,"smooth sloped chart")');
+  g.start();
+  g.read('for(let distance=4500;distance<180000;distance+=4500){state.distance=distance;buildCourse()}');
+  const guarded = g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))');
+  const shards = g.read('JSON.stringify(emeralds)');
+  assert.ok(g.read('hazards.length')>100);
+  assert.ok(g.read('hazards.some(h=>h.x>150000)'));
+  g.read('hasJumpApproach=()=>true;state.mode="gameover";startGame({sameRoad:true});for(let distance=4500;distance<180000;distance+=4500){state.distance=distance;buildCourse()}');
+  assert.equal(g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))'),guarded);
+  assert.equal(g.read('JSON.stringify(emeralds)'),shards);
+});
+
 test('Emerald Run gold statue boosts speed, shatters a spike once, then restores danger after protected slowdown', () => {
   const g = game('pepecoin-run.js');
   g.read('applyMarketSeries([20,20], false, "flat fixture")');

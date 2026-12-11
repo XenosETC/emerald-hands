@@ -113,6 +113,7 @@
 <p class="tower-dock__hint">Choose a defender, then tap a glowing pad or its number on the battlefield.</p></section>
           <section class="command-view" id="manageView" aria-label="Manage selected defender" hidden><p id="manageEmpty">Tap a placed tower or its pad number to inspect, upgrade, move or sell it.</p><section class="tower-panel" id="towerPanel" aria-labelledby="towerPanelTitle" hidden>
         <header class="selected-heading"><img id="selectedPortrait" src="assets/pepe-tower-defense/pepe-blaster-sprite.png" width="56" height="56" alt=""><div><h2 id="towerPanelTitle">Selected defender</h2><small id="towerFormLabel">Base defender</small><small id="towerCombatRecord" title="Actual health removed after armor, capped at remaining health; display is rounded. Slow and armor-weakening support are not counted as damage.">Total: 0 damage · 0 defeats</small></div></header>
+        <p id="towerTargetReadout" title="Current targeting preview after armor, capped at remaining health. Includes the Alchemist's own coating and Ballista armor piercing; excludes splash, chains and Nova.">Target preview appears during waves.</p>
         <p id="towerDetails"></p><small id="towerCoverage"></small>
         <div class="tower-actions"><button type="button" id="targetModeButton" aria-describedby="targetModeHint">Target: First</button><small id="targetModeHint"></small><button type="button" id="moveTowerButton">Move tower - free</button><button type="button" id="cancelMoveButton" hidden>Cancel move</button><button type="button" id="sellTowerButton">Sell tower</button></div>
         <div class="tower-paths" aria-label="Upgrade paths"><button type="button" data-upgrade-path="power"><span class="path-text"></span><span class="path-pips" aria-hidden="true"><i data-tier="1"></i><i data-tier="2"></i><i data-tier="3"></i><i data-tier="4"></i><i data-tier="5"></i></span></button><button type="button" data-upgrade-path="special"><span class="path-text"></span><span class="path-pips" aria-hidden="true"><i data-tier="1"></i><i data-tier="2"></i><i data-tier="3"></i><i data-tier="4"></i><i data-tier="5"></i></span></button><button type="button" data-upgrade-path="utility"><span class="path-text"></span><span class="path-pips" aria-hidden="true"><i data-tier="1"></i><i data-tier="2"></i><i data-tier="3"></i><i data-tier="4"></i><i data-tier="5"></i></span></button></div>
@@ -138,7 +139,7 @@
 
     <script src="arcade.js?v=sanctuary-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
-    <script src="pepe-tower-maps.js?v=boss-polish-1"></script><script src="pepe-tower-checkpoint.js?v=maps-1"></script><script src="pepe-tower-defense.js?v=sale-focus-3"></script>
+    <script src="pepe-tower-maps.js?v=boss-polish-1"></script><script src="pepe-tower-checkpoint.js?v=maps-1"></script><script src="pepe-tower-defense.js?v=target-readout-4"></script>
   <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
 <script src="strategy-screen.js?v=shop-2"></script>
 </body>
