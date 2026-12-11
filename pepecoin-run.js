@@ -7,6 +7,7 @@ const route = window.EmeraldRoute;
 const rush = window.EmeraldRush;
 const actTwo = window.EmeraldActTwo;
 const worldTour = window.EmeraldWorldTour.create(route.odyssey.worlds);
+let galleryRegion = -2;
 
 const ui = {
   score: document.querySelector("#scoreLabel"),
@@ -1525,20 +1526,35 @@ function updateHud() {
   const chapter = route.chapterAt(state.distance + player.x);
   const inActTwo = state.distance + player.x >= route.actTwo.start;
   const inTour = state.distance + player.x >= route.odyssey.start;
+  const tourIndex = inTour ? Math.min(route.odyssey.worlds.length - 1, Math.floor((state.distance + player.x - route.odyssey.start) / route.odyssey.span)) : -1;
+  const tourScene = worldTour.snapshot();
+  const nextWorld = chapter.next ? `${chapter.next.name} · ${Math.ceil(Math.max(0, chapter.next.start - state.distance - player.x) / 10)}m ahead` : "Endless road";
   const inFrontier = state.distance + player.x >= route.frontier.start;
   ui.route.hidden = state.mode !== "running";
   ui.routeProgress.value = inTour ? route.odysseyProgress(state.distance + player.x) : inFrontier ? route.frontierProgress(state.distance + player.x) : inActTwo ? route.actTwoProgress(state.distance + player.x) : route.progressAt(state.distance + player.x);
   ui.routeProgress.setAttribute("aria-label", inTour ? "Grand tour progress" : inFrontier ? "Frontier route progress" : inActTwo ? "Act Two route progress" : "Opening route progress");
-  ui.routeTitle.textContent = `${inTour ? "GRAND TOUR" : inFrontier ? "FRONTIER" : inActTwo ? "ACT II" : chapter.index + 1} · ${chapter.name.toUpperCase()}`;
+  ui.routeTitle.textContent = `${inTour ? `GRAND TOUR ${tourIndex + 1}/${route.odyssey.worlds.length}` : inFrontier ? "FRONTIER" : inActTwo ? "ACT II" : chapter.index + 1} · ${chapter.name.toUpperCase()}`;
   ui.routeDetail.textContent = chapter.id === "tempest" ? "Rain · blue-aura spikes"
     : chapter.id === "lunar" ? "Low gravity · longer jumps"
     : chapter.id === "eclipse" ? `Bells ${state.bellsRung}/3 · ${state.slingshots ? "slingshot awakened" : "jump to ring"}`
     : chapter.id === "corrupt" ? "Act Two complete · violet crystal kingdom"
     : chapter.id === "volcanic" ? "Molten forge · next region ahead"
     : chapter.id === "endless" ? "Grand tour complete · endless road"
-    : chapter.detail ? `${chapter.detail} · next ${Math.ceil(Math.max(0, chapter.next.start - state.distance - player.x) / 10)}m`
+    : inTour && tourScene.status !== "ready" ? `${tourScene.status === "unavailable" ? "Scenery unavailable" : "Scenery arriving"} · showing ${route.odyssey.worlds[tourScene.shown]?.name || "Volcanic Forge"}`
+    : chapter.detail ? `Next: ${nextWorld}`
     : chapter.next ? `Next region · ${Math.ceil(Math.max(0, chapter.next.start - state.distance - player.x) / 10)}m`
     : "Opening route complete · endless road";
+  if (galleryRegion !== tourIndex) {
+    galleryRegion = tourIndex;
+    const current = route.odyssey.worlds[tourIndex];
+    document.querySelector("#worldTourPosition").textContent = current
+      ? `Current region: ${current.name} · ${tourIndex + 1} of ${route.odyssey.worlds.length}. Previews do not skip the road.`
+      : "Ahead: 12 worlds beyond Volcanic Forge. Each region spans 840m of road.";
+    document.querySelectorAll(".world-tour-grid figure").forEach((figure, index) => {
+      figure.setAttribute("aria-current", index === tourIndex ? "location" : "false");
+      figure.querySelector("small").textContent = `Tour +${(index * route.odyssey.span / 10).toLocaleString()}m${index === tourIndex ? " · Current region" : ""}`;
+    });
+  }
   const royalPowered = state.mode === "running" && royal.active(state);
   const rushPowered = state.mode === "running" && state.rushTime > 0;
   const powered = cosmicPowered || royalPowered || rushPowered || cometPowered;

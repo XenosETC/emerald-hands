@@ -13,3 +13,18 @@ test('legacy completion migrates without minting journey money and broken saves 
   assert.equal(api.load({getItem:()=>'{bad'}).current,'1-1');assert.equal(api.save({setItem(){throw Error('full');}},state),false);
   assert.equal(api.normalize({version:1,current:'3-1',owned:['bad'],shards:-1}).current,'1-1');
 });
+
+test('sentinel windup and charge motion remain continuous at each phase boundary',()=>{
+  for(const at of [2.1,2.7,3.6]){
+    const before=api.sentinelAt(2000,100,at-.00001),after=api.sentinelAt(2000,100,at+.00001);
+    assert.ok(Math.abs(before.x-after.x)<.02,'enemy must not teleport at '+at);
+  }
+  assert.equal(api.sentinelAt(2000,100,2.4).phase,'warning');
+  assert.equal(api.sentinelAt(2000,100,2.4).x,2000);
+  assert.equal(api.sentinelAt(2000,100,3.15,0,-1).x,1900);
+});
+
+test('surge telegraph precedes damage and every implemented trail has specific guidance',()=>{
+  assert.equal(api.surgeAt(1).phase,'quiet');assert.equal(api.surgeAt(3).phase,'warning');assert.equal(api.surgeAt(4).phase,'active');assert.equal(api.surgeAt(5).phase,'quiet');
+  for(const stage of api.stages.filter(s=>!s.base&&!s.planned))assert.ok(api.trailAdvice[stage.id]);
+});

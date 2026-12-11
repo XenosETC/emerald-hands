@@ -178,3 +178,31 @@ test('firing warnings follow the real muzzle lane without changing shot cadence'
  assert.equal(g.run('shotWarning({type:"meteor",hp:2,y:200,size:70,shotTimer:.1})'),0);
  assert.equal(g.rewards.length,0);
 });
+
+test('loot from drifting fighters stays reachable at both horizontal edges',()=>{
+  for (const [enemyX, heroX] of [[-100,70],[1380,1210]]) {
+    const g=game();
+    // Force the real fighter utility-drop path, then collect its shield cell.
+    g.run(`startGame(); Math.random=()=>0.05; state.allyTimer=10;
+      destroyEnemy({type:'fighter',x:${enemyX},y:620});`);
+    assert.equal(g.run('pickups.length'),1);
+    assert.equal(g.run('pickups[0].x'),heroX);
+    assert.equal(g.run('pickups[0].type'),'shield');
+    g.run(`state.hero.x=${heroX}; state.hero.y=pickups[0].y; updatePickups(0)`);
+    assert.equal(g.run('pickups.length'),0);
+    assert.equal(g.run('state.pickupsCollected'),1);
+    assert.equal(g.run('state.kills'),1);
+    assert.equal(g.run('state.score'),850);
+  }
+});
+
+test('reachable loot preserves its horizontal position and drop cooldowns',()=>{
+  const g=game();
+  g.run('startGame(); Math.random=()=>0.05; maybeDropPickup({type:"fighter",x:300,y:250})');
+  assert.equal(g.run('pickups[0].x'),300);
+  assert.equal(g.run('pickups[0].type'),'wingmen');
+  assert.equal(g.run('state.pickupDropCooldown'),8);
+  assert.equal(g.run('state.wingmenDropCooldown'),22);
+  g.run('maybeDropPickup({type:"fighter",x:400,y:250})');
+  assert.equal(g.run('pickups.length'),1);
+});

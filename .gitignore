@@ -10,3 +10,17 @@ Thumbs.db
 # Playwright browser regression artifacts.
 test-results/
 playwright-report/
+
+# Local verification captures and packaged release snapshots.
+/output/
+/test-results-standalone/
+/releases/
+
+# Rebuildable native-project caches and editor backups.
+**/Binaries/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+__pycache__/
+*.pyc
+*.blend1

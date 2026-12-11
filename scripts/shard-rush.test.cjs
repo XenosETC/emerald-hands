@@ -76,6 +76,24 @@ function game({ reducedMotion = false, mode = "classic", storageBlocked = false,
   return { run, window, document, canvas, nodes, rendered, sessions, rewards, saves, setDate: value => { today = value; }, setWallTime: value => { wallTime = value; } };
 }
 
+test('unavailable sprite art leaves every reward, hazard and collector visible without changing scoring', () => {
+  const g = game();
+  g.rendered.length = 0;
+  g.run('startGame(); drops.length = 0; for (const type of ["shard", "liquidity", "candle", "deadlp", "combo", "fud", "bot"]) drops.push({type, x: 640, y: 200, size: 62, spin: 0}); draw()');
+  const labels = g.rendered.filter(call => call.method === 'fillText').map(call => call.args[0]);
+  for (const label of ['VAULT', '+120', '+360', '+520', '+440', '+250', 'FUD', 'BOT']) {
+    assert.ok(labels.includes(label), `${label} must remain visible without the sprite sheet`);
+  }
+  assert.ok(g.rendered.some(call => call.method === 'rect'), 'collector retains a distinct rectangular shape');
+  assert.equal(g.run('state.score'), 0);
+  g.run('collect({type: "shard", x: 640}); collect({type: "candle", x: 640})');
+  assert.equal(g.run('state.score'), 640);
+  assert.equal(g.run('state.combo'), 2);
+  g.run('collect({type: "bot", x: 640})');
+  assert.equal(g.run('state.score'), 0);
+  assert.equal(g.run('state.combo'), 1);
+});
+
 test('replaying after a pause starts a full sprint on the shared animation clock', () => {
   const g = game();
   g.run('startGame(); loop(1000); loop(1016)');

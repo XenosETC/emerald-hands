@@ -14,6 +14,26 @@
     {id:"leap",name:"Frogstep Soles",cost:16,base:2,art:0,benefit:"Stronger jump: launch speed 780 instead of 740."},
     {id:"lens",name:"Lantern Lens",cost:12,base:2,art:1,benefit:"Adds 18 units of journey collectible reach."},
   ].map(Object.freeze));
+  const trailAdvice=Object.freeze({
+    '1-1':'Follow Fallen’s signal through the bamboo peaks.',
+    '1-2':'Read moving ledges; keep Dash ready for long crossings.',
+    '1-3':'Use Realm to expose spectral stepping stones.',
+    '1-4':'Cross the blight in Echo, then reach Frogspire Outpost.',
+    '2-1':'Stone sentinels guard this trail. Jump charges or Dash through.',
+    '2-2':'Watch the amber charge warning, then jump or Dash.',
+    '2-3':'Explore the upper archive for Origin Relics.',
+    '2-4':'Time the violet surge and reach Lantern Refuge.',
+  });
+  function surgeAt(time){const cycle=((time%5)+5)%5;return {cycle,phase:cycle>3.8?'active':cycle>2.8?'warning':'quiet'};}
+  function sentinelAt(home,range,time,offset=0,direction=1){
+    const cycle=(((time+offset)%3.6)+3.6)%3.6;
+    const phase=cycle>2.1&&cycle<2.7?'warning':cycle>=2.7?'charge':'patrol';
+    // A stationary windup precedes a continuous out-and-back lunge. Changing
+    // sine frequency mid-patrol used to teleport the enemy when charge began.
+    const travel=phase==='patrol'?Math.sin(cycle*Math.PI/2.1)*range*.45
+      :phase==='charge'?Math.sin((cycle-2.7)/.9*Math.PI)*range*direction:0;
+    return {x:home+travel,phase,cycle};
+  }
   function fresh(){return {version:1,current:"1-1",completed:[],claimed:{},shards:0,owned:[],inProgress:null,legacyImported:false};}
   function normalize(value){
     const state=fresh();if(!value||value.version!==1)return state;
@@ -76,5 +96,5 @@
       shrines:platforms.map((p,i)=>({x:i===0?180:p.x+70,y:p.y,lit:i===0})),
       signs:[{x:400,y:610,title:stage.name.toUpperCase(),hint:marsh?"Sentinels charge · jump or dash":"Follow Pepina's lantern trail"},{x:1980,y:onGround(1980),title:stage.event==="surge"?"CORRUPTION SURGE":"PEPINA'S SIGNAL",hint:stage.event==="surge"?"Violet pulse: Echo realm is safe":"A clue waits beyond the crossing"},{x:4520,y:610,title:"THE NEXT WAYGATE",hint:"Stage progress saves at lanterns"}]};
   }
-  root.ParadoxCampaign=Object.freeze({key,levels,stages,upgrades,fresh,normalize,load,save,unlocked,complete,purchase,layout});
+  root.ParadoxCampaign=Object.freeze({key,levels,stages,upgrades,trailAdvice,surgeAt,sentinelAt,fresh,normalize,load,save,unlocked,complete,purchase,layout});
 })(typeof window==="undefined"?globalThis:window);

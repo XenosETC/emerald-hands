@@ -286,3 +286,9 @@ canvas {
 #timeStatus.is-final-sprint { background:#4a351dc9; box-shadow:inset 0 0 0 1px #edcd79; }
 #timeStatus.is-final-sprint :is(span,small) { color:#ffdf88; }
 .rush-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.rush-live-cue{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 12px;margin:0 6px 5px;padding:6px 10px;border:1px solid #b0daa74d;border-radius:8px;background:#06190fdf;pointer-events:none;color:#d9efc9}
+body.canvas-screen[data-game="rush"][data-rush-running="true"] .rush-topbar #startButton:disabled{display:none}
+.rush-live-cue p{margin:0;font:600 .72rem/1.4 system-ui,sans-serif}
+.rush-live-cue p+p{color:#e6d2a0;font-size:.67rem}
+.rush-live-cue [data-pace="ahead"]{color:#b9f0c7}.rush-live-cue [data-pace="behind"]{color:#ffcf9b}
+@media(max-height:480px) and (min-width:600px){.rush-live-cue{padding:4px 7px}.rush-live-cue p{font-size:.65rem}.rush-live-cue p+p{font-size:.62rem}}

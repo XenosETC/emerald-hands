@@ -145,6 +145,8 @@
 
   let data = load();
   let companion;
+  let dragging = null;
+  let placedUntil = 0;
   let sprite;
   let picker;
   let dockToggle;
@@ -180,9 +182,9 @@
     style.textContent = `
       .arcade-pet-companion {
         position:fixed; left:clamp(60px,var(--pet-x,76%),calc(100vw - 140px)); bottom:max(12px,env(safe-area-inset-bottom)); z-index:80;
-        width: 96px; height: 118px; transform: translateX(-50%);
+        width: 96px; height: 118px;
         border:0; background:none; box-shadow:none;
-        pointer-events:none; transition:left var(--pet-walk-time,3s) linear; overflow:visible;
+        pointer-events:auto; touch-action:none; user-select:none; cursor:grab; transition:left var(--pet-walk-time,3s) linear; overflow:visible;
       }
       .arcade-pet-sprite {
         position:absolute; left:5px; top:5px; width:86px; height:86px; background-image:url("${SPRITES}");
@@ -290,7 +292,10 @@
     if (document.body.dataset.noArcadePet === "true" || companion) return;
     companion = document.createElement("div");
     companion.className = "arcade-pet-companion";
-    companion.setAttribute("aria-hidden", "true");
+    companion.setAttribute("role", "img");
+    companion.setAttribute("aria-label", "Arcade pet. Drag to move, or use arrow keys when focused.");
+    companion.tabIndex = 0;
+    companion.title = "Drag to move; arrow keys to move";
     companion.innerHTML = `<i class="arcade-pet-sprite"></i><span class="arcade-pet-name"></span>`;
     sprite = companion.querySelector(".arcade-pet-sprite");
     picker = document.createElement("section");
@@ -338,13 +343,59 @@
     motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     function stopWalking() {
       clearTimeout(walkTimer);
-      const x = companion.getBoundingClientRect().left + companion.offsetWidth / 2;
+      const x = companion.getBoundingClientRect().left;
       companion.style.transition = "none";
       petX = x / window.innerWidth * 100;
       companion.style.setProperty("--pet-x", `${petX}%`);
       companion.classList.remove("is-walking");
       requestAnimationFrame(() => { companion.style.transition = ""; });
     }
+    function place(left, top) {
+      const x = clamp(left, 0, Math.max(0, innerWidth - companion.offsetWidth));
+      const y = clamp(top, 0, Math.max(0, innerHeight - companion.offsetHeight));
+      petX = x / innerWidth * 100;
+      companion.style.transition = "none";
+      companion.style.left = `${x}px`;
+      companion.style.top = `${y}px`;
+      companion.style.bottom = "auto";
+      placedUntil = Date.now() + 15000;
+    }
+    companion.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopWalking();
+      const rect = companion.getBoundingClientRect();
+      dragging = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
+      companion.setPointerCapture(event.pointerId);
+      companion.style.cursor = "grabbing";
+    });
+    companion.addEventListener("pointermove", event => {
+      if (dragging?.id !== event.pointerId) return;
+      place(event.clientX - dragging.x, event.clientY - dragging.y);
+    });
+    function release(event) {
+      if (dragging?.id !== event.pointerId) return;
+      dragging = null;
+      placedUntil = Date.now() + 15000;
+      companion.style.cursor = "grab";
+    }
+    for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) companion.addEventListener(name, release);
+    companion.addEventListener("keydown", event => {
+      const directions = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
+      if (!directions[event.key]) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopWalking();
+      const rect = companion.getBoundingClientRect();
+      const [dx, dy] = directions[event.key];
+      place(rect.left + dx, rect.top + dy);
+    });
+    window.addEventListener("resize", () => {
+      if (!companion.style.top) return;
+      const rect = companion.getBoundingClientRect();
+      place(rect.left, rect.top);
+    });
     motionPreference.addEventListener("change", stopWalking);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) stopWalking();
@@ -380,7 +431,7 @@
 
   function wander() {
     if (!companion) return;
-    if (motionPreference?.matches || document.hidden || companion.classList?.contains("is-walking") ||
+    if (dragging || Date.now() < placedUntil || motionPreference?.matches || document.hidden || companion.classList?.contains("is-walking") ||
         picker?.classList.contains("is-open") || window.EmeraldArcade?.isPaused?.()) return;
     data = load();
     const current = petX ?? data.x;
@@ -394,6 +445,8 @@
     const duration = Math.abs(destination - origin) / 28;
     petX = destination / window.innerWidth * 100;
     if (sprite) sprite.style.setProperty("--pet-facing", destination < origin ? "-1" : "1");
+    companion.style.left = "";
+    companion.style.transition = "";
     companion.style.setProperty("--pet-walk-time", `${duration}s`);
     // Cosmetic wandering must never write a cached inventory across tabs.
     companion.style.setProperty("--pet-x", `${petX}%`);

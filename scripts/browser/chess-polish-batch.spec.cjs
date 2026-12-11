@@ -91,7 +91,15 @@ test('Chess imports completed PGNs as terminal boards without duplicating moves 
   await expect(page.locator('#import-note')).toContainText('Loaded 4 half-moves');
   await page.locator('#close-match-options').click();await expect(page.locator('#match-status')).toHaveText('Checkmate. Black wins.');
   await expect(square(page,'h4')).toHaveAttribute('aria-disabled','true');
-  await options(page);page.once('dialog',dialog=>dialog.accept());await upload(page,'1. f3 e5 2. g4 Qh4# 0-1');
+  await options(page);
+  const replacementAccepted=page.waitForEvent('dialog').then(async dialog=>{
+    expect(dialog.type()).toBe('confirm');
+    await dialog.accept();
+  });
+  await upload(page,'1. f3 e5 2. g4 Qh4# 0-1');
+  await replacementAccepted;
+  await expect(page.locator('#import')).toBeEnabled();
+  await expect(page.locator('#import-note')).toContainText('Loaded 4 half-moves');
   await expect(page.locator('#move-list [data-ply]')).toHaveCount(4);
   expect(await page.evaluate(()=>localStorage.getItem('emerald-arcade-v1'))).toBe('keep-existing-profile');
   await page.reload();await expect(page.locator('#match-status')).toHaveText('Checkmate. Black wins.');

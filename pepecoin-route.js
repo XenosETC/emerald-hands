@@ -3,9 +3,9 @@
   // Authored world coordinates. Pickup spacing/RNG remain independent of
   // presentation, so adding a chapter cannot silently reshuffle a saved road.
   const opening = Object.freeze({ statue: 1600, crown: 5200, rush: 13200 });
-  // Four rewards in every 16,800-unit cycle, with at least 3,200 units between
-  // types. Authored spacing avoids random clusters of consecutive powers.
-  const pickupSpacing = Object.freeze({ statue: 8400, crown: 16800, rush: 16800 });
+  // One of each power in every 16,800-unit cycle. Disco's recurring gold
+  // statues are half as frequent, leaving normal rolling between celebrations.
+  const pickupSpacing = Object.freeze({ statue: 16800, crown: 16800, rush: 16800 });
   const tempest = Object.freeze({ start: 7200, riseEnd: 8000, fallStart: 10400, end: 11600,
     strikes: Object.freeze([7950, 9100, 10450]) });
   const actTwo = Object.freeze({ start: 16800, rail: 17800, lunar: 22400, eclipse: 27600, eclipseEvent: 28400,

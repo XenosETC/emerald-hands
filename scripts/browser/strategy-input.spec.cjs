@@ -5,7 +5,9 @@ test.describe("Paradox keyboard access to touch controls", () => {
 
   test("Space activates a focused game button and still jumps from the playfield", async ({ page }) => {
     await page.goto("/pepes-paradox.html");
-    await page.getByRole("button", { name: "Begin the Pursuit" }).tap();
+    // Campaign and checkpoint starts share the same primary control while its
+    // accessible label changes between Begin, Resume and Enter base.
+    await page.locator("#startButton").tap();
 
     const sound = page.getByRole("button", { name: "Sound: on" });
     await sound.press("Space");

@@ -30,6 +30,9 @@ const els = {
   dailyResult: document.querySelector("#dailyResult"),
   ghostToggle: document.querySelector("#ghostToggle"),
   ghostPace: document.querySelector("#ghostPace"),
+  liveCue: document.querySelector("#rushLiveCue"),
+  liveCombo: document.querySelector("#liveCombo"),
+  liveGhostPace: document.querySelector("#liveGhostPace"),
 };
 
 const challenges = window.ShardRushChallenges;
@@ -479,7 +482,11 @@ function drawLaneGlow() {
 }
 
 function drawSprite(type, x, y, size, rotation) {
-  if (!sprites.complete || sprites.naturalWidth === 0) return;
+  // Loading or unavailable art must never hide objects that still collide.
+  if (!sprites.complete || sprites.naturalWidth === 0) {
+    drawFallbackSprite(type, x, y, size);
+    return;
+  }
   const cellW = sprites.naturalWidth / 4;
   const cellH = sprites.naturalHeight / 2;
   const sprite = spriteMap[type];
@@ -487,6 +494,40 @@ function drawSprite(type, x, y, size, rotation) {
   ctx.translate(x, y);
   ctx.rotate(motionPreference.matches ? 0 : rotation * 0.08);
   ctx.drawImage(sprites, sprite.col * cellW, sprite.row * cellH, cellW, cellH, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+
+function drawFallbackSprite(type, x, y, size) {
+  const hazard = isHazard(type);
+  const collector = type === "collector";
+  const labels = { collector: "VAULT", shard: "+120", liquidity: "+360", candle: "+520", deadlp: "+440", combo: "+250", fud: "FUD", bot: "BOT" };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = collector ? "#153e30" : hazard ? "#4d151d" : "#12462d";
+  ctx.strokeStyle = hazard ? "#ff8b91" : "#97ffd0";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (collector) {
+    ctx.rect(-size * 0.46, -size * 0.34, size * 0.92, size * 0.68);
+  } else if (hazard) {
+    ctx.moveTo(0, -size / 2);
+    ctx.lineTo(size / 2, size * 0.42);
+    ctx.lineTo(-size / 2, size * 0.42);
+    ctx.closePath();
+  } else {
+    ctx.moveTo(0, -size / 2);
+    ctx.lineTo(size / 2, 0);
+    ctx.lineTo(0, size / 2);
+    ctx.lineTo(-size / 2, 0);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = hazard ? "#ffe3e5" : "#d2ffe7";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${collector ? 24 : 16}px system-ui, sans-serif`;
+  ctx.fillText(labels[type] || "+", 0, hazard ? size * 0.13 : 0);
   ctx.restore();
 }
 
@@ -524,6 +565,11 @@ function updateHud() {
   els.rankProgress.value = Math.min(state.score, target.at);
   els.rankProgress.setAttribute("aria-label", `Score toward ${target.label}`);
   updateGhostHud();
+  els.liveCue.hidden = !state.running;
+  const liveCombo = state.combo >= 8 ? 'Combo x8 · Maximum multiplier'
+    : `Combo x${state.combo} · ${6 - state.streak % 6} clean catches to next`;
+  if (els.liveCombo.textContent !== liveCombo) els.liveCombo.textContent = liveCombo;
+  els.liveGhostPace.hidden = !daily;
 }
 
 function loop(now) {
@@ -595,6 +641,8 @@ function updateGhostHud() {
   }
   if (els.ghostPace.textContent !== text) els.ghostPace.textContent = text;
   els.ghostPace.setAttribute("data-pace", pace);
+  if (els.liveGhostPace.textContent !== text) els.liveGhostPace.textContent = text;
+  els.liveGhostPace.setAttribute("data-pace", pace);
 }
 
 els.ghostToggle.addEventListener("click", () => {

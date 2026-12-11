@@ -481,3 +481,14 @@ canvas {
 .goblin-guide h3 { margin: 0; font-size: .95rem; color: #d8e99f; }
 .goblin-guide p { margin: 6px 0 0; font-size: .83rem; }
 @media(max-width:700px) { .goblin-guide { grid-template-columns: 1fr; } .wave-brief { margin: 16px 10px; padding: 14px; } }
+/* Keep the small-phone battlefield legible instead of spending two rows on navigation. */
+@media(max-width:600px){
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar{
+    display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px 44px;gap:4px;padding:4px;
+  }
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar .brand span{display:none}
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar .brand strong{font-size:.72rem;line-height:1.2;text-align:center;white-space:normal}
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar :is(.back,.sound-toggle){min-width:0;min-height:44px;padding:4px;font-size:.65rem;white-space:normal}
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar [data-arcade-inline-menu]{min-width:0}
+  body[data-game="tower"][data-strategy-screen="tower"] .topbar [data-arcade-inline-menu] button{min-width:0;width:44px;padding:4px;font-size:.65rem}
+}

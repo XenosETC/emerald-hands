@@ -834,6 +834,10 @@ function showConnection(message, warning = false) {
   const status = $("table-connection");
   if (status.textContent !== message) status.textContent = message;
   status.dataset.tone = warning ? "warning" : "normal";
+  $("connection-actions").hidden = !recovering && !missingRoom;
+  $("retry-connection").hidden = missingRoom;
+  document.querySelector(".room").classList.toggle("is-recovering", recovering);
+  document.querySelector(".room").classList.toggle("is-unavailable", missingRoom);
 }
 
 function startRecovery(message) {
@@ -865,6 +869,8 @@ async function poll() {
 
       const needsRender = recovering || JSON.stringify(update) !== JSON.stringify(state);
       recovering = false;
+      $("connection-actions").hidden = true;
+      document.querySelector(".room").classList.remove("is-recovering");
       $("actions").inert = false;
       if (needsRender) {
         state = update;
@@ -877,7 +883,13 @@ async function poll() {
         missingRoom = true;
         recovering = false;
         $("actions").inert = false;
-        try { localStorage.removeItem("pepe-poker:seat:" + room); } catch { /* Optional reconnect storage. */ }
+        // Watch is explicitly token-free. It must never delete another tab's
+        // saved identity, even when a private practice table forbids watching.
+        if (!watching) {
+          try { localStorage.removeItem("pepe-poker:seat:" + room); } catch { /* Optional reconnect storage. */ }
+          try { sessionStorage.removeItem("pepe-poker:" + room); } catch { /* Optional reconnect storage. */ }
+          token = null;
+        }
         state = undefined;
         showConnection(error.message, true);
         render();
@@ -970,6 +982,8 @@ $("new-table").onclick = () => {
   render();
   $("name").focus();
 };
+$("connection-new-table").onclick = () => $("new-table").click();
+$("retry-connection").onclick = () => { if (!polling && !busy) void poll(); };
 $("amount").addEventListener("input", updateRaiseLabel);
 for (const preset of ["min", "half", "pot", "max"]) {
   $("raise-" + preset).onclick = () => {

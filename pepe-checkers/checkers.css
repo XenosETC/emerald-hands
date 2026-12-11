@@ -514,3 +514,5 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   font: 800 clamp(.5rem, 2vw, .76rem)/1 system-ui, sans-serif;
   pointer-events: none;
 }
+.practice-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid #799468;border-radius:8px;background:#243c2c;color:#e8edc9;text-decoration:none;font-size:.8rem}
+.practice-link:hover{background:#34543b}

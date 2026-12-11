@@ -991,6 +991,18 @@ test('Emerald Run authored power pickups stay regularly spaced across the fronti
   assert.ok(g.read('rushStatues.every(p=>(p.x-route.opening.rush)%route.pickupSpacing.rush===0)'));
 });
 
+test('Emerald Run disco recurs half as often while first encounters and other powers stay put', () => {
+  const g=game('pepecoin-run.js');g.start();
+  assert.equal(g.read('route.opening.statue'),1600);
+  assert.equal(g.read('route.pickupSpacing.statue'),16800);
+  assert.equal(g.read('route.pickupSpacing.crown'),16800);
+  assert.equal(g.read('route.pickupSpacing.rush'),16800);
+  g.read('for(const at of [0,8000,16000,24000,32000,40000]){state.distance=at;buildCourse()}');
+  assert.equal(g.read('JSON.stringify(statues.map(p=>p.x))'),JSON.stringify([1600,18400,35200]));
+  assert.equal(g.read('JSON.stringify(crowns.map(p=>p.x))'),JSON.stringify([5200,22000,38800]));
+  assert.equal(g.read('JSON.stringify(rushStatues.map(p=>p.x))'),JSON.stringify([13200,30000,46800]));
+});
+
 test('Emerald Run disco feedback uses colored facets and orbs instead of the old straight streaks', () => {
   const g=game('pepecoin-run.js');g.start();g.read('state.elapsed=1;drawDiscoMotes()');
   assert.ok(g.drawingCalls.some(c=>c.method==='arc'));

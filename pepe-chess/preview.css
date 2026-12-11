@@ -474,3 +474,4 @@ p {
   }
 }
 #import-note { margin: .6rem 0; font-size: .78rem; line-height: 1.45; color: #c7ccb8; }
+.practice-entry{display:inline-flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid #b29866;border-radius:8px;background:#263c2d;color:#f3e2ba;text-decoration:none;font-size:.8rem}

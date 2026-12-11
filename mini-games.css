@@ -499,9 +499,9 @@ h1 em { font-weight: 600; color: #d2efa7; font-style: normal; }
 #favoriteCount { color: var(--emerald); }
 .sort-games { margin-left: auto; }
 .sort-games select { min-height: 44px; max-width: 180px; border: 1px solid var(--line); border-radius: 5px; padding: 8px; color: var(--text); background: var(--surface); font: inherit; }
-#pickGame { min-height: 44px; border: 1px solid #c9f59650; border-radius: 5px; padding: 10px 15px; color: var(--emerald); background: #c9f59612; font-size: .75rem; }
-#pickGame:hover { background: #c9f59625; }
-#pickGame:disabled { opacity: .45; cursor: default; }
+#pickGame, #retryFavorites, #clearLibraryFilters { min-height: 44px; border: 1px solid #c9f59650; border-radius: 5px; padding: 10px 15px; color: var(--emerald); background: #c9f59612; font-size: .75rem; }
+#pickGame:hover, #retryFavorites:hover, #clearLibraryFilters:hover { background: #c9f59625; }
+#pickGame:disabled, #retryFavorites:disabled { opacity: .45; cursor: default; }
 .library-notice { margin: 12px 0 5px; color: var(--muted); font-size: .69rem; line-height: 1.5; }
 .filter-result { margin: 0 0 18px; color: var(--muted); font-size: .69rem; }
 .favorite-game { position: absolute; z-index: 2; top: 13px; right: 13px; min-height: 44px; padding: 9px 13px; color: #f1f6e8; background: #0b1717ed; border: 1px solid #d2e7bf66; border-radius: 6px; font: inherit; font-size: .72rem; }
@@ -640,6 +640,8 @@ body { background: radial-gradient(ellipse at 80% 0, #23362b66, transparent 42re
 .recent-games [data-continue-id="feudalism"] .continue-art { background: linear-gradient(90deg, #10241a22, #10241a99), url("pepe-feudalism/assets/crownhaven-v2.png") center 42% / cover; }
 .recent-games [data-continue-id="templeRun"] .continue-art { background: url("pepe-temple-run/assets/emerald-frog-temple-v1.png") center 38% / cover; }
 .recent-games [data-continue-id="rush"] .continue-art { background: url("assets/shard-rush/arena-background.png") center 55% / cover; }
+.recent-games [data-continue-id="paradox"] .continue-art { background: linear-gradient(90deg, #14221822, #14221888), url("assets/pepes-paradox/corrupt-marsh-v1.webp") center 36% / cover; }
+.recent-games [data-continue-id="pepeCheckers"] .continue-art { background: linear-gradient(90deg, #14221822, #14221888), url("assets/arcade-cabinets/pepeCheckers-base-v1.webp") center 22% / cover; }
 .recent-games .continue-kind { color: #d8c98e; font-size: .62rem; letter-spacing: .05em; text-transform: uppercase; }
 .recent-games .continue-summary { margin: 0; color: #d9e8ca; font-size: .76rem; line-height: 1.6; }
 .recent-games .continue-goal { margin: 0 0 12px; color: #adbdaf; font-size: .72rem; line-height: 1.65; }
@@ -856,71 +858,5 @@ body { background: radial-gradient(ellipse at 80% 0, #23362b66, transparent 42re
 
 .game-card .cabinet-entry::after { content: none; }
 
-.marquee-window {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  text-align: center;
-}
-
-.marquee-track {
-  display: inline-flex;
-  gap: 2rem;
-  width: max-content;
-  max-width: none;
-  vertical-align: middle;
-}
-
-.marquee-track > span {
-  flex: none;
-  white-space: nowrap;
-}
-
-.marquee-track > span + span { display: none; }
-.is-scrolling .marquee-window { text-align: left; }
-.is-scrolling .marquee-track {
-  padding-inline-end: 2rem;
-  animation: cabinet-title-scroll var(--marquee-duration, 10s) linear infinite;
-  animation-play-state: paused;
-}
-.is-scrolling.is-visible .marquee-track { animation-play-state: running; }
-.is-scrolling .marquee-track > span + span { display: block; }
-
-@keyframes cabinet-title-scroll {
-  0%, 12% { transform: translateX(0); }
-  100% { transform: translateX(calc(-1 * var(--marquee-distance))); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cabinet-marquee .marquee-window { text-align: center; }
-  .cabinet-marquee .marquee-track {
-    display: block;
-    width: auto;
-    padding: 0;
-    animation: none;
-    transform: none;
-  }
-  .cabinet-marquee .marquee-track > span { white-space: normal; }
-  .cabinet-marquee .marquee-track > span + span { display: none; }
-}
-
-.marquee-motion-toggle {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: #d6e8cc;
-  background: #16251c;
-  font: inherit;
-  font-size: .75rem;
-  cursor: pointer;
-}
-
-.marquees-paused .is-scrolling .marquee-track,
-.marquees-hidden .is-scrolling .marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-motion-toggle { display: none; }
-}
+/* Cabinet names remain stationary at every screen size. */
+.cabinet-marquee { overflow-wrap: anywhere; white-space: normal; }

@@ -11,6 +11,7 @@
     report: document.querySelector("#completionReport"),
     trail: document.querySelector("#trailProgress"),
     goal: document.querySelector("#trailGoal"),
+    encounter:document.querySelector('#journeyEncounter'),encounterTitle:document.querySelector('#journeyEncounter strong'),encounterDetail:document.querySelector('#journeyEncounter p'),
     shards: document.querySelector("#shardCount"), relics: document.querySelector("#relicCount"), frogs: document.querySelector("#frogCount"),
   };
   const loadImage = (src) => { const image = new Image(); image.src = src; return image; };
@@ -206,7 +207,7 @@
   function burst(x,y,color,count){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*260,vy:-Math.random()*260,life:.45+Math.random()*.5,color});}
   function syncHud(){ui.trail.value=state.mode==="won"?1:Math.max(0,Math.min(1,(player.x-180)/(5100-180)));ui.trail.setAttribute("aria-valuetext",`${Math.round(ui.trail.value*100)}% along the Bamboo Mountains trail`);const goal=state.mode==="ready"?"Begin the pursuit to explore Bamboo Mountains.":state.mode==="cutscene"?`Fallen’s taunt · line ${state.cutsceneStep+1} of ${dialogue.length}. Choose Continue or press Enter.`:state.mode==="escape"?"Fallen is escaping. Move now to pursue him!":state.mode==="won"?"Bamboo Mountains cleared. Replay to find missed collectibles.":state.tauntDone?"Reach the temple gate. Collectibles are optional score bonuses.":"Follow the trail to Fallen, then reach the temple gate. Collectibles are optional score bonuses.";if(ui.goal.textContent!==goal)ui.goal.textContent=goal;ui.shards.textContent=`${player.shards} / ${shards.length}`;ui.relics.textContent=`${player.relics} / ${relics.length}`;ui.frogs.textContent=`${player.frogs} / ${frogs.length}`;canvas.dataset.debugState=JSON.stringify({mode:state.mode,realm:ability.realm,dashCooldown:ability.dashCooldown,shiftCooldown:ability.shiftCooldown,grounded:player.grounded,touches:[...touchPointers.values()],vx:Math.round(player.vx),vy:Math.round(player.vy),falls,hits:ability.hits,dispersals:ability.dispersals,protection:ability.hurt,checkpoint:{...checkpoint},x:Math.round(player.x),y:Math.round(player.y),camera:Math.round(state.camera),tauntDone:state.tauntDone,shards:player.shards,relics:player.relics,frogs:player.frogs,parallax:{distant:Math.round(state.camera*parallaxRates.distant),temple:Math.round(state.camera*parallaxRates.temple),foreground:Math.round(state.camera*parallaxRates.foreground)},movingPlatforms:platforms.filter(p=>p.moving).map(p=>({x:Math.round(p.x),y:p.y}))});}
   const legacySyncHud=syncHud;
-  syncHud=function(){legacySyncHud();if(!campaignAPI)return;const data=JSON.parse(canvas.dataset.debugState);Object.assign(data,{stage:activeStage.id,journeyShards:journey.shards,owned:[...journey.owned],completed:[...journey.completed],saveProblem,sentinels:sentinels.map(s=>({x:s.x,y:s.y,banished:s.banished,warning:!!s.warning})),surge:activeStage.event==='surge'&&state.platformTime%5>3.8});canvas.dataset.debugState=JSON.stringify(data);ui.trail.setAttribute('aria-valuetext',`${Math.round(ui.trail.value*100)}% along ${activeStage.name}`);if(state.mode==='base')ui.goal.textContent='Rest at the base. Open the journey map to reopen camp, buy gear, or replay cleared trails.';else if(state.mode==='playing')ui.goal.textContent=`${activeStage.name} · ${state.tauntDone?'Reach the waygate.':'Find Pepina’s signal, then reach the waygate.'} ${saveProblem?'Progress is not saving.':''}`;};
+  syncHud=function(){legacySyncHud();if(!campaignAPI)return;const data=JSON.parse(canvas.dataset.debugState);Object.assign(data,{stage:activeStage.id,journeyShards:journey.shards,owned:[...journey.owned],completed:[...journey.completed],saveProblem,sentinels:sentinels.map(s=>({x:s.x,y:s.y,banished:s.banished,warning:!!s.warning,charging:!!s.charging})),surge:activeStage.event==='surge'&&campaignAPI.surgeAt(state.platformTime).phase==='active',surgePhase:campaignAPI.surgeAt(state.platformTime).phase,platformTime:state.platformTime});canvas.dataset.debugState=JSON.stringify(data);ui.trail.setAttribute('aria-valuetext',`${Math.round(ui.trail.value*100)}% along ${activeStage.name}`);if(state.mode==='base')ui.goal.textContent='Rest at the base. Open the journey map to reopen camp, buy gear, or replay cleared trails.';else if(state.mode==='playing')ui.goal.textContent=`${activeStage.name} · ${state.tauntDone?'Reach the waygate.':'Find Pepina’s signal, then reach the waygate.'} ${saveProblem?'Progress is not saving.':''}`;syncJourneyEncounter();};
   function draw(){ctx.clearRect(0,0,W,H);drawSky();ctx.save();ctx.translate(-state.camera,0);drawWorld();drawLandmarks();drawRealmStones();drawItems();drawWisps();drawJourneyHazards();drawRival();drawPlayer();drawParticles();ctx.restore();drawForeground();drawProgress();drawAbilities();syncHud();}
   function drawLoopLayer(image,rate,alpha=1){if(!image.complete||!image.naturalWidth)return false;const dw=H*(image.naturalWidth/image.naturalHeight);const travel=state.camera*rate;const offset=-((travel%dw)+dw)%dw;ctx.save();ctx.globalAlpha=alpha;for(let x=offset-dw;x<W+dw;x+=dw)ctx.drawImage(image,x,0,dw,H);ctx.restore();return true;}
   function drawSky(){if(campaignAPI&&activeStage?.biome==="marsh"){ctx.fillStyle="#170e25";ctx.fillRect(0,0,W,H);drawLoopLayer(sprites.marsh,.1,1);return;}ctx.fillStyle="#062018";ctx.fillRect(0,0,W,H);drawLoopLayer(sprites.bambooDistant,parallaxRates.distant,1);drawLoopLayer(sprites.bambooTemple,parallaxRates.temple,.58);const mist=ctx.createLinearGradient(0,180,0,H);mist.addColorStop(0,"rgba(8,40,34,.03)");mist.addColorStop(1,"rgba(0,7,4,.34)");ctx.fillStyle=mist;ctx.fillRect(0,0,W,H);}
@@ -452,15 +453,40 @@
       ui.start.textContent='Return to Lantern Refuge';ui.overlay.classList.remove('is-hidden');ui.start.focus();
     }else start();
   }
+  function syncJourneyEncounter(){
+    const visible=['playing','escape'].includes(state.mode);
+    ui.encounter.hidden=!visible;if(!visible)return;
+    let phase='trail',title=activeStage.name,detail=campaignAPI.trailAdvice[activeStage.id]||'Follow Pepina’s signal to the next waygate.';
+    const nearby=sentinels.find(s=>s.banished<=0&&Math.abs(s.x-player.x-player.w/2)<360);
+    if(activeStage.event==='surge'&&player.x>1450&&player.x<2750){
+      phase=campaignAPI.surgeAt(state.platformTime).phase;
+      title=phase==='active'?'Blight surge':phase==='warning'?'Surge incoming':'Blight crossing';
+      detail=ability.realm==='echo'?'Echo realm protects you from the violet pulse.'
+        :phase==='quiet'?'Watch for violet. Use Realm to enter Echo before the pulse.'
+        :'Use Realm now. Echo protects you from the pulse.';
+    }else if(nearby){
+      phase=nearby.warning?'warning':nearby.charging?'active':'trail';
+      title=nearby.warning?'Sentinel winding up':nearby.charging?'Sentinel charging':'Stone sentinel ahead';
+      detail=nearby.warning?'Amber warns of a charge. Jump over it or Dash through.'
+        :nearby.charging?'Jump above the charge, or Dash to shatter its armor.'
+        :'Dash disperses armor for five seconds. Watch its windup.';
+    }
+    ui.encounter.dataset.phase=phase;
+    if(ui.encounterTitle.textContent!==title)ui.encounterTitle.textContent=title;
+    if(ui.encounterDetail.textContent!==detail)ui.encounterDetail.textContent=detail;
+  }
   function updateSentinels(dt){
-    for(const s of sentinels){s.banished=Math.max(0,s.banished-dt);const cycle=(state.platformTime+s.phase)%3.6;
-      s.warning=cycle>2.1&&cycle<2.7;s.charging=cycle>=2.7;s.x=s.homeX+Math.sin(state.platformTime*(s.charging?5:1)+s.phase)*s.range;
+    for(const s of sentinels){s.banished=Math.max(0,s.banished-dt);
+      let motion=campaignAPI.sentinelAt(s.homeX,s.range,state.platformTime,s.phase,s.chargeDirection||1);
+      if(motion.phase==='warning'&&!s.warning)s.chargeDirection=Math.sign(player.x+player.w/2-s.homeX)||1;
+      motion=campaignAPI.sentinelAt(s.homeX,s.range,state.platformTime,s.phase,s.chargeDirection||1);
+      s.warning=motion.phase==='warning';s.charging=motion.phase==='charge';s.x=motion.x;
       if(s.banished>0)continue;const dx=player.x+52-s.x,dy=player.y+110-s.y;
       if(Math.abs(dx)>65||Math.abs(dy)>54)continue;
       if(player.dash>0){s.banished=5;ability.dispersals++;burst(s.x,s.y,'#c1ff99',25);ui.recovery.textContent='Sentinel armor shattered. It reforms in five seconds.';}
       else if(ability.hurt<=0){ability.hurt=journey.owned.includes('ward')?1.6:1.1;ability.hits++;player.vy=-390;player.vx=(dx<0?-1:1)*310;player.grounded=false;ui.recovery.textContent='Sentinel struck! Jump above the charge, or dash through it.';}
     }
-    if(activeStage.event==='surge'&&player.x>1850&&player.x<2600&&(state.platformTime%5)>3.8&&ability.realm!=='echo'&&ability.hurt<=0&&player.dash<=0){
+    if(activeStage.event==='surge'&&player.x>1850&&player.x<2600&&campaignAPI.surgeAt(state.platformTime).phase==='active'&&ability.realm!=='echo'&&ability.hurt<=0&&player.dash<=0){
       ability.hurt=journey.owned.includes('ward')?1.6:1.1;ability.hits++;player.vy=-310;player.grounded=false;burst(player.x+52,player.y+80,'#d683ff',20);ui.recovery.textContent='Blight surge! Echo realm protects you from the violet pulse.';
     }
   }
@@ -471,8 +497,8 @@
       if(sprites.sentinel.complete&&sprites.sentinel.naturalWidth)ctx.drawImage(sprites.sentinel,s.x-65,s.y-64,130,100);ctx.restore();
     }
     if(activeStage?.event==='surge'){
-      const phase=state.platformTime%5;ctx.save();ctx.fillStyle=phase>3.8?'#ca73ff55':phase>2.8?'#b366ff22':'#814bad0b';ctx.fillRect(1850,0,750,FLOOR);
-      ctx.fillStyle='#efcaff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(phase>3.8?'BLIGHT SURGE · ECHO IS SAFE':phase>2.8?'SURGE INCOMING · Q TO ECHO':'BLIGHT CROSSING · ECHO PROTECTS',2225,220);ctx.restore();
+      const phase=campaignAPI.surgeAt(state.platformTime).phase;ctx.save();ctx.fillStyle=phase==='active'?'#ca73ff55':phase==='warning'?'#b366ff22':'#814bad0b';ctx.fillRect(1850,0,750,FLOOR);
+      ctx.fillStyle='#efcaff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(phase==='active'?'BLIGHT SURGE · ECHO IS SAFE':phase==='warning'?'SURGE INCOMING · USE REALM':'BLIGHT CROSSING · ECHO PROTECTS',2225,220);ctx.restore();
     }
   }
   if(campaignAPI){
@@ -480,7 +506,15 @@
     journey=campaignAPI.load(storage,legacy);activeStage=campaignAPI.stages.find(s=>s.id===journey.current);configureStage(activeStage);
     journeyUI=window.createParadoxJourneyUI(campaignAPI,{
       getSave:()=>journey,pause:clearInput,resume:()=>{loop.last=null;canvas.focus();},
-      select:stage=>{journey.current=stage.id;journey.inProgress=null;persistJourney();state.mode='ready';start();},
+      select:stage=>{
+        if(stage.id===activeStage.id&&['playing','escape','cutscene','base'].includes(state.mode)){
+          if(state.mode==='base')journeyUI.showBase(stage);else {loop.last=null;canvas.focus();}
+          return;
+        }
+        // Selecting the saved current trail before starting also preserves its lantern.
+        if(stage.id!==journey.current)journey.inProgress=null;
+        journey.current=stage.id;persistJourney();state.mode='ready';start();
+      },
       buy:(id,base)=>{const next=campaignAPI.purchase(journey,id,base);if(next){journey=next;persistJourney();tone(770,.12);}},onward
     });
     ui.overlay.querySelector('p:first-child').textContent='Pepe’s Paradox · The lantern road';

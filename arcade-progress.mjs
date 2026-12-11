@@ -4,14 +4,47 @@ import {oathSummary} from './pepe-soul-world/oath-summary.js?v=1';
 import {SAVE_KEY as campaignKey, migrateSave} from './pepe-feudalism/campaign.js';
 import {hydrateAdventure, QUESTS} from './pepe-feudalism/adventure.js';
 import {NODES} from './pepe-feudalism/world-data.js';
+import './paradox-campaign.js?v=encounters-2';
+import {matchKey as checkersKey, decodeMatch} from './pepe-checkers/match-save.mjs?v=draw-2';
+import {newGame as newCheckers, play as playCheckers} from './pepe-checkers/engine.mjs?v=draw-2';
+const paradox = globalThis.ParadoxCampaign;
 
-export const keys = Object.freeze({soulWorld: soulKey, feudalism: campaignKey, templeRun: 'pepe-temple-run-v1'});
+export const keys = Object.freeze({soulWorld: soulKey, feudalism: campaignKey, templeRun: 'pepe-temple-run-v1', paradox: paradox.key, pepeCheckers: checkersKey});
 export const templeRecoveryKey = keys.templeRun + ':recovery';
 const unavailable = () => ({status: 'unavailable', label: 'Save unavailable', summary: 'Saved progress could not be read.', goal: 'Open the game to check its local save.', action: 'Open game'});
 const fresh = () => ({status: 'empty', label: 'A new journey', summary: 'No saved progress on this device.', goal: 'Open the game to begin.', action: 'Start playing'});
 const town = id => NODES.find(node => node.id === id)?.name || 'Crownhaven';
 
 export function summarize(id, value) {
+  if (id === 'paradox') {
+    if (value?.version !== 1 || !paradox.stages.some(stage => stage.id === value.current && !stage.planned)) return unavailable();
+    const save = paradox.normalize(value);
+    const stage = paradox.stages.find(stage => stage.id === save.current);
+    const complete = paradox.stages.filter(stage => !stage.planned).every(stage => save.completed.includes(stage.id));
+    const checkpoint = save.inProgress;
+    const goal = complete ? 'Two realms complete. Revisit cleared trails or camp; later realms are planned.'
+      : stage.base ? `Rest at ${stage.name}. Review journey gear or ${stage.level===2?'finish this chapter':'set out for the next realm'}.`
+      : `${checkpoint ? `Resume at lantern ${checkpoint.slot + 1}. ` : ''}${paradox.trailAdvice[stage.id]}`;
+    return {status:'saved', label:complete?'Chapter complete':stage.base?'Saved camp':checkpoint?'Saved lantern':'Saved journey',
+      summary:`Level ${stage.level} · Stage ${stage.stage}/5 · ${stage.name}`, goal,
+      action:complete?'Revisit journey':stage.base?'Return to camp':'Continue journey'};
+  }
+  if (id === 'pepeCheckers') {
+    if (!['local','bot'].includes(value?.mode) || !['casual','standard','expert'].includes(value?.difficulty)) return unavailable();
+    let restored;
+    try { restored = decodeMatch(JSON.stringify(value),value.mode,value.difficulty); } catch { return unavailable(); }
+    if (!restored) return unavailable();
+    const game = restored.moves.reduce((position,move)=>playCheckers(position,move.from,move.to),newCheckers({repetition:restored.repetition}));
+    const finished = Boolean(game.winner || game.draw);
+    const side = game.turn===1?'Emerald':value.mode==='bot'?'Kekbot':'Crimson';
+    const coordinate = index=>'abcdefgh'[index%8].toUpperCase()+(8-Math.floor(index/8));
+    const goal = game.draw ? 'Draw by repetition. Review the match or begin a rematch.'
+      : game.winner ? `${game.winner===1?'Emerald':value.mode==='bot'?'Kekbot':'Crimson'} won. Review the match or begin a rematch.`
+      : game.chain!==null ? `${side} must continue the jump with ${coordinate(game.chain)}.` : `${side} to move. Continue from the saved position.`;
+    return {status:'saved',label:finished?'Finished match':'Saved match',
+      summary:`${value.mode==='bot'?'Kekbot':'Local two-player'} · ${restored.moves.length} saved ${restored.moves.length===1?'move':'moves'}`,
+      goal,action:finished?'Review match':'Continue match'};
+  }
   if (id === 'soulWorld') {
     if (!readSave(value)) return unavailable();
     // Reuse the game's restore rules and quest guidance. This is an in-memory

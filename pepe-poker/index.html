@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101611">
   <title>Pepe Poker · Emerald Arcade</title>
   <link rel="stylesheet" href="table.css?v=bet-clarity-1">
-<link rel="stylesheet" href="screen.css?v=tables-3">
+<link rel="stylesheet" href="screen.css?v=lifecycle-4">
 </head>
 <body>
   <header>
@@ -26,7 +26,13 @@
         <p id="room-status">Private table · 0 of 8 seats taken</p>
         <p id="watch-status" hidden>Spectating · public cards only. <a id="take-seat" href="index.html">Take a seat / restore my seat</a></p>
       </div>
-      <p id="table-connection" role="status"></p>
+      <div id="connection-panel">
+        <p id="table-connection" role="status"></p>
+        <div id="connection-actions" hidden>
+          <button type="button" id="retry-connection">Retry connection</button>
+          <button type="button" id="connection-new-table">Return to table setup</button>
+        </div>
+      </div>
       <div class="table">
         <div id="dealer-flight" aria-hidden="true"></div>
         <div id="seats" aria-label="Seats"></div>
@@ -236,7 +242,7 @@
     <div class="table-link-actions"><a id="open-table-link" target="_blank" rel="noopener" hidden>Open table ↗</a><a id="watch-table-link" target="_blank" rel="noopener" hidden>Watch table ↗</a></div>
     <h3>Known tables</h3><div id="known-tables"></div>
   </dialog>
-  <script type="module" src="table.js?v=tables-3"></script>
+  <script type="module" src="table.js?v=lifecycle-4"></script>
 <script src="screen.js?v=tables-3"></script>
 </body>
 </html>

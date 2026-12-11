@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111d17"><title>Checkers Practice · Emerald Arcade</title>
+  <link rel="stylesheet" href="checkers.css?v=practice-17"><link rel="stylesheet" href="training.css?v=1">
+</head>
+<body class="training-page">
+  <header><a href="index.html">← Saved match</a><h1>Pepe Checkers <em>Practice</em></h1></header>
+  <main class="training-shell">
+    <section class="practice-lesson" aria-labelledby="lesson-title">
+      <label for="lesson-select">Practice lesson <span id="practice-progress"></span></label>
+      <select id="lesson-select"></select>
+      <h2 id="lesson-title"></h2><p id="lesson-goal"></p>
+    </section>
+    <div class="practice-board-area"><div class="board-frame">
+      <div class="board-ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+      <div id="board" role="group" aria-label="Practice checkers board" aria-describedby="practice-feedback"></div>
+      <div class="board-files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+    </div></div>
+    <section class="practice-feedback" aria-label="Lesson feedback">
+      <p id="practice-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="practice-save" role="status"></p>
+      <div class="practice-actions"><button id="retry-lesson" type="button">Retry lesson</button><button id="lesson-hint" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="practice-hint-dialog">Show hint</button><button id="next-lesson" type="button" hidden>Next lesson</button></div>
+      <small>Practice saves separately. Arrow keys explore; Enter selects; Esc clears.</small>
+    </section>
+  </main>
+  <dialog id="practice-hint-dialog" aria-labelledby="practice-hint-title"><div class="practice-hint-heading"><h2 id="practice-hint-title">Lesson hint</h2><button id="close-practice-hint" type="button">Done</button></div><p id="practice-hint"></p></dialog>
+  <script type="module" src="training.js?v=1"></script>
+</body>
+</html>

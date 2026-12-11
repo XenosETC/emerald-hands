@@ -881,7 +881,29 @@
     if(!state.playing||window.EmeraldArcade?.isPaused?.()||movingTower||!planningPlacement||!plannedPad||towerAtPad(plannedPad))return false;
     const pad=plannedPad;
     buildOrUpgrade(pad,true);
-    return Boolean(towerAtPad(pad));
+    const built = Boolean(towerAtPad(pad));
+    if (built) focusPadControl(pad);
+    return built;
+  }
+
+  function focusPadControl(pad) {
+    const button = padButtons[pads.indexOf(pad)];
+    if (button && !button.disabled) button.focus({ preventScroll: true });
+    else canvas.focus({ preventScroll: true });
+  }
+
+  function cancelBuildIntent() {
+    if (window.EmeraldArcade?.isPaused?.()) return false;
+    const pad = movingTower?.pad || plannedPad;
+    if (!pad) return false;
+    const moving = Boolean(movingTower);
+    movingTower = null;
+    plannedPad = null;
+    statusLabel.textContent = moving ? "Tower move canceled" : "Placement preview canceled";
+    statusMeta.textContent = "No shards spent. Select a pad to continue planning.";
+    updateHud();
+    focusPadControl(pad);
+    return true;
   }
 
   function buildOrUpgrade(pad, confirmed = false) {
@@ -1140,6 +1162,8 @@
     statusMeta.textContent = `${refund} defense shards refunded (70% of ${tower.invested} invested)`;
     saveBuildCheckpoint();
     updateHud();
+    // The inspector disappears after a sale; return to its now-empty pad.
+    focusPadControl(tower.pad);
     return true;
   }
 
@@ -2255,6 +2279,12 @@
   });
 
   window.addEventListener("keydown", (event) => {
+    // Escape is a planning action even when a toolbar button has focus.
+    // Typing fields retain their native Escape behavior; paused dialogs own it.
+    if (event.key === "Escape" && !event.target?.closest?.("input, select, textarea, [contenteditable]") && cancelBuildIntent()) {
+      event.preventDefault();
+      return;
+    }
     if (window.EmeraldArcade?.isPaused?.() || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("button, a, input, select, textarea, [contenteditable]")) return;
     if (event.key === "Escape") { movingTower = null; plannedPad = null; updateHud(); }
     if (event.key === "1") selectTower("pepe");
@@ -2293,7 +2323,7 @@
     saveBuildCheckpoint();
     updateHud();
   });
-  cancelMoveButton.addEventListener("click", () => { if (!window.EmeraldArcade?.isPaused?.()) { movingTower = null; updateHud(); } });
+  cancelMoveButton.addEventListener("click", cancelBuildIntent);
   heroNovaButton.addEventListener("click", () => activateHeroNova(0));
   heroNovaButton2.addEventListener("click", () => activateHeroNova(1));
   waveButton.addEventListener("click", startWave);
@@ -2311,7 +2341,7 @@
     planningPlacement=!planningPlacement;plannedPad=null;updateHud();
   });
   confirmPlacementButton.addEventListener("click",confirmPlacement);
-  cancelPlacementButton.addEventListener("click",()=>{if(!window.EmeraldArcade?.isPaused?.()){plannedPad=null;updateHud();}});
+  cancelPlacementButton.addEventListener("click",cancelBuildIntent);
   resumeButton.addEventListener("click", resumeDefense);
   window.addEventListener("pagehide", saveBuildCheckpoint);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveBuildCheckpoint(); });

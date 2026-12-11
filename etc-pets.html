@@ -7,7 +7,7 @@
   <link rel="preload" href="assets/etc-pets/pet-sanctuary.png" as="image">
   <link rel="stylesheet" href="game-polish.css?v=1">
   <link rel="stylesheet" href="etc-pets-sanctuary.css?v=1">
-  <link rel="stylesheet" href="etc-pets.css?v=sanctuary-1">
+  <link rel="stylesheet" href="etc-pets.css?v=sanctuary-shop-2">
 </head>
 <body data-no-arcade-pet="true" class="arcade-game" data-game="pets">
   <main class="pets-shell">
@@ -47,10 +47,14 @@
     <div class="panel-content">
       <section data-panel-view="roster"><p id="rosterProgress"></p><p class="muted">Every owned companion lives in your sanctuary. Selecting one also equips their arcade assist.</p><div class="pet-roster" id="petRoster"></div></section>
       <section data-panel-view="shop" hidden>
+        <div class="shop-context">
+          <div class="shop-wallet" aria-label="Shop inventory"><span><strong id="shopShardBalance">0</strong> shards</span><span><strong id="shopShootBalance">0</strong> shoots</span><span><strong id="shopStickBalance">0</strong> sticks</span></div>
+          <nav class="shop-shortcuts" aria-label="Shop sections"><button type="button" data-shop-jump="habitats">Habitats</button><button type="button" data-shop-jump="decorations">Decorations</button><button type="button" data-shop-jump="supplies">Supplies</button></nav>
+        </div>
         <p class="shop-note">Make this home yours. Habitats and decorations are cosmetic, permanent unlocks with no pet stat bonuses. Prices are an initial tuning pass.</p>
-        <h3>Habitats</h3><div id="habitatShop" class="habitat-shop"></div>
-        <h3>Decorations</h3><p class="muted">Place or store any decoration you own.</p><div id="decorationShop" class="decoration-shop"></div>
-        <h3>Bamboo supplies</h3><div class="supply-shop"><button type="button" data-supply="shoot"><img class="supply-shop-art" src="assets/etc-pets/supply-shoots-v1.webp" alt="" width="72" height="72"><strong>1 Shoot</strong><small>8 shards</small></button><button type="button" data-supply="shoot-bundle"><img class="supply-shop-art" src="assets/etc-pets/supply-shoots-v1.webp" alt="" width="72" height="72"><strong>5 Shoots</strong><small>35 shards</small></button><button type="button" data-supply="stick"><img class="supply-shop-art" src="assets/etc-pets/supply-sticks-v1.webp" alt="" width="72" height="72"><strong>1 Training Stick</strong><small>18 shards</small></button></div>
+        <h3 id="shopHabitats" tabindex="-1">Habitats</h3><div id="habitatShop" class="habitat-shop"></div>
+        <h3 id="shopDecorations" tabindex="-1">Decorations</h3><p class="muted">Place or store any decoration you own.</p><div id="decorationShop" class="decoration-shop"></div>
+        <h3 id="shopSupplies" tabindex="-1">Bamboo supplies</h3><div class="supply-shop"><button type="button" data-supply="shoot"><img class="supply-shop-art" src="assets/etc-pets/supply-shoots-v1.webp" alt="" width="72" height="72"><strong>1 Shoot</strong><small>8 shards</small></button><button type="button" data-supply="shoot-bundle"><img class="supply-shop-art" src="assets/etc-pets/supply-shoots-v1.webp" alt="" width="72" height="72"><strong>5 Shoots</strong><small>35 shards</small></button><button type="button" data-supply="stick"><img class="supply-shop-art" src="assets/etc-pets/supply-sticks-v1.webp" alt="" width="72" height="72"><strong>1 Training Stick</strong><small>18 shards</small></button></div>
       </section>
       <section data-panel-view="details" hidden>
         <h3>Training &amp; care</h3><p id="trainingGoal"></p><progress id="trainingProgress" value="0" max="1" aria-label="Progress to next strength level"></progress>
@@ -62,7 +66,7 @@
     <p id="panelStatus" role="status" aria-live="polite"></p>
   </dialog>
   <script src="arcade.js?v=sanctuary-1"></script><script src="arcade-pet.js?v=sanctuary-1"></script>
-  <script src="etc-pets-sanctuary.js?v=1"></script><script src="etc-pets.js?v=sanctuary-1"></script>
+  <script src="etc-pets-sanctuary.js?v=1"></script><script src="etc-pets.js?v=sanctuary-shop-2"></script>
   <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
 </body>
 </html>

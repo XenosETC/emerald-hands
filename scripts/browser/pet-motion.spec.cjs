@@ -58,3 +58,35 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => localStorage.getItem("emerald-arcade-pets-v1"))).toBe(saved);
   });
 }
+
+for (const touch of [false, true]) {
+  test(`pet can be moved with ${touch ? "touch" : "mouse"} without changing saves`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: touch ? 390 : 1280, height: 850 }, hasTouch: touch, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/");
+    const pet = page.locator(".arcade-pet-companion");
+    await expect(pet).toBeVisible();
+    const before = await page.evaluate(() => localStorage.getItem("emerald-arcade-pets-v1"));
+    const box = await pet.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    if (touch) {
+      const client = await context.newCDPSession(page);
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 100, y: 300 }] });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(100, 300, { steps: 8 });
+      await page.mouse.up();
+    }
+    const moved = await pet.boundingBox();
+    expect(Math.abs(moved.y - (300 - box.height / 2))).toBeLessThan(2);
+    expect(Math.abs(moved.x - (100 - box.width / 2))).toBeLessThan(2);
+    await pet.focus();
+    await page.keyboard.press("ArrowUp");
+    expect((await pet.boundingBox()).y).toBeLessThan(moved.y - 10);
+    expect(await page.evaluate(() => localStorage.getItem("emerald-arcade-pets-v1"))).toBe(before);
+    await context.close();
+  });
+}

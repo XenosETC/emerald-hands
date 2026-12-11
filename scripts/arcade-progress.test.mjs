@@ -5,6 +5,46 @@ import {createState, snapshot} from '../pepe-soul-world/core.js';
 import {QUESTS as SOUL_QUESTS} from '../pepe-soul-world/systems.js';
 import {newCampaign} from '../pepe-feudalism/campaign.js';
 import {hydrateAdventure} from '../pepe-feudalism/adventure.js';
+import {encodeMatch} from '../pepe-checkers/match-save.mjs';
+import {newGame,legalMoves,play} from '../pepe-checkers/engine.mjs';
+
+test('Paradox summary identifies its real lantern or camp without changing the save',()=>{
+  const value={version:1,current:'2-2',completed:['1-1','1-2','1-3','1-4','1-5','2-1'],shards:9,owned:['dash'],inProgress:{id:'2-2',slot:3,x:2800,shards:[0],relics:[],frogs:[],tauntDone:true}};
+  const before=JSON.stringify(value),info=summarize('paradox',value);
+  assert.equal(info.status,'saved');assert.equal(info.label,'Saved lantern');assert.match(info.summary,/Level 2 · Stage 2\/5 · Sentinel Reeds/);
+  assert.match(info.goal,/Resume at lantern 4/);assert.equal(JSON.stringify(value),before);
+  const camp=summarize('paradox',{...value,current:'1-5',inProgress:null});assert.equal(camp.action,'Return to camp');assert.match(camp.goal,/Frogspire Outpost/);
+  assert.match(summarize('paradox',{...value,current:'2-5',inProgress:null}).goal,/finish this chapter/);
+});
+
+test('Paradox completion stays distinct from the planned rescue chapters',()=>{
+  const completed=['1-1','1-2','1-3','1-4','1-5','2-1','2-2','2-3','2-4','2-5'];
+  const info=summarize('paradox',{version:1,current:'2-5',completed});
+  assert.equal(info.label,'Chapter complete');assert.match(info.goal,/later realms are planned/);
+  for(const value of [null,{}, {version:99,current:'1-1'}, {version:1,current:'3-1'}])assert.equal(summarize('paradox',value).status,'unavailable');
+});
+
+test('Checkers hub summary restores real turn and mandatory chain with the native decoder',()=>{
+  const save=moves=>JSON.parse(encodeMatch({mode:'local',difficulty:'standard',moves,wins:{1:0,'-1':0}}));
+  assert.match(summarize('pepeCheckers',save([[40,33]])).goal,/Crimson to move/);
+  const value=save([[40,33],[17,24],[44,35],[19,26],[33,19],[12,26]]),before=JSON.stringify(value);
+  assert.match(summarize('pepeCheckers',value).goal,/Crimson must continue the jump with C5/);
+  assert.equal(JSON.stringify(value),before);
+  for(const bad of [{...value,mode:'other'}, {...value,moves:[[40,1]]}, {...value,version:99}])assert.equal(summarize('pepeCheckers',bad).status,'unavailable');
+});
+
+test('a completed Checkers journal offers review rather than promising an active turn',()=>{
+  let game=newGame(),seed=9;const moves=[];
+  for(let step=0;step<500&&!game.winner&&!game.draw;step++){
+    const legal=legalMoves(game);seed=(Math.imul(seed,1664525)+1013904223)>>>0;const move=legal[seed%legal.length];
+    moves.push([move.from,move.to]);game=play(game,move.from,move.to);
+  }
+  assert.ok(game.winner||game.draw);
+  const wins={1:0,'-1':0};if(game.winner)wins[game.winner]=1;
+  const value=JSON.parse(encodeMatch({mode:'local',difficulty:'standard',moves,wins,draws:game.draw?1:0}));
+  const info=summarize('pepeCheckers',value);assert.equal(info.label,'Finished match');assert.equal(info.action,'Review match');
+  assert.doesNotMatch(info.goal,/to move/);
+});
 
 test('Soul World displays the checkpoint realm, native level and objective without changing its save', () => {
   const value = snapshot(createState({version:2, oath:true, training:3, world:'frozen', xp:150, seals:['crimson'], approachCleared:[1,2,3], zone:'approach2'}));
@@ -80,6 +120,8 @@ test('progress reader touches only the published game saves and protected runner
     [keys.soulWorld, JSON.stringify(snapshot(createState()))],
     [keys.feudalism, JSON.stringify(newCampaign())],
     [keys.templeRun, '{"best":600}'],
+    [keys.paradox, '{"version":1,"current":"1-1"}'],
+    [keys.pepeCheckers, encodeMatch({mode:'local',difficulty:'standard',moves:[],wins:{1:0,'-1':0}})],
     ['pepe-soul-world-practice-v1', 'do-not-read'],
     ['emerald-arcade-v1', '{"xp":123}'],
     ['shard-rush-ghost-v1', 'keep-ghost'],

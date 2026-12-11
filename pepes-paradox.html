@@ -11,7 +11,7 @@
     <link rel="preload" href="assets/pepes-paradox/bamboo-distant.png" as="image">
     <link rel="preload" href="assets/pepes-paradox/bamboo-temple-path.png" as="image">
     <link rel="preload" href="assets/pepes-paradox/bamboo-foreground.png" as="image">
-    <link rel="stylesheet" href="pepes-paradox.css?v=journey-1">
+    <link rel="stylesheet" href="pepes-paradox.css?v=encounters-2">
     <link rel="stylesheet" href="game-polish.css?v=1">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
@@ -31,6 +31,7 @@
           <div><small>Relics</small><strong id="relicCount">0 / 2</strong></div>
           <div><small>Hidden Frogs</small><strong id="frogCount">0 / 1</strong></div>
         </section>
+        <aside id="journeyEncounter" class="journey-encounter" hidden aria-label="Journey guidance"><strong></strong><p role="status" aria-live="polite"></p></aside>
         <section class="paradox-overlay" id="startOverlay">
           <p>Chapter II · The Mountain Bait</p>
           <h1>One mountain. Two realities.</h1>
@@ -57,7 +58,7 @@
     </main>
 
     <dialog id="journeyMap" class="journey-dialog" aria-labelledby="journeyMapTitle"><header><div><small>FOLLOW PEPINA'S SIGNAL</small><h2 id="journeyMapTitle">The road beyond the mountains</h2></div><button data-close type="button">Close map</button></header><p>Choose a ready or cleared stage. Every fifth stage is a base. Cinder Crown and Moonlit Citadel are planned routes.</p><div class="journey-map-scroll"><div class="journey-route"></div></div></dialog>
-    <dialog id="journeyBase" class="journey-dialog journey-base" aria-labelledby="journeyBaseTitle"><header><div><small>STAGE 5 · REST, EQUIP, CONTINUE</small><h2 id="journeyBaseTitle">Frogspire Outpost</h2></div><button data-close type="button">Close camp</button></header><p class="journey-purse"></p><p>Permanent journey gear. Replays award only newly found shards.</p><div class="journey-shop"></div><p id="journeySaveStatus" role="status"></p><button data-onward type="button">Continue journey</button></dialog>
+    <dialog id="journeyBase" class="journey-dialog journey-base" aria-labelledby="journeyBaseTitle"><header><div><small>STAGE 5 · REST, EQUIP, CONTINUE</small><h2 id="journeyBaseTitle">Frogspire Outpost</h2></div><button data-close type="button">Close camp</button></header><p class="journey-purse"></p><p>Permanent journey gear. Replays award only newly found shards.</p><div class="journey-shop"></div><p id="journeyPurchaseStatus" role="status"></p><p id="journeySaveStatus" role="status"></p><button data-onward type="button">Continue journey</button></dialog>
     <footer class="game-guide" aria-label="How to play">
       <div><span class="game-guide__label">Chapter II · Adventure</span><p><strong>Follow Pepina into the mountains.</strong> Jump over hostile wisps or dash through to disperse them; shift realities to reveal stepping stones. Find shards, hidden frogs, and Origin Relics along the way.</p></div>
       <div id="game-controls"><span class="game-guide__label">Controls</span><p>Keyboard or touch buttons. Hold Move and tap or hold Jump. Tap Dash or Realm to use abilities. <kbd>A</kbd> <kbd>D</kbd> / arrows move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> dash · <kbd>Q</kbd> shift realm.</p></div>
@@ -66,7 +67,7 @@
     <script src="canvas-game-screen.js?v=1"></script>
     <script src="arcade.js?v=sanctuary-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
-    <script src="paradox-campaign.js?v=1"></script><script src="paradox-campaign-ui.js?v=1"></script><script src="pepes-paradox.js?v=journey-1"></script>
+    <script src="paradox-campaign.js?v=encounters-2"></script><script src="paradox-campaign-ui.js?v=encounters-2"></script><script src="pepes-paradox.js?v=encounters-2"></script>
   <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
 </body>
 </html>

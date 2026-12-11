@@ -21,6 +21,11 @@
 .galaxy-nav button:disabled { opacity:.65; cursor:default; }
 #finishFlight { min-height:40px; padding:8px 12px; border:1px solid #d8b45f70; border-radius:6px; color:#eed49a; background:#231f13; cursor:pointer; }
 #finishFlight:disabled { opacity:.5; cursor:default; }
+.canvas-screen .flight-brief #battleObjective { flex:1 1 145px; min-width:0; margin:0; color:#d6e9c9; font-size:.68rem; line-height:1.3; }
+.canvas-screen .flight-brief #finishFlight { flex:0 0 auto; font-size:.72rem; }
+.canvas-screen .flight-brief #bossStatus { flex:1 1 250px; min-width:0; gap:8px; font-size:.7rem; }
+.canvas-screen #bossHealth { min-width:40px; }
+.canvas-screen[data-game="galaxy"] #startButton:disabled { display:none; }
 @media (min-width:821px) and (min-height:540px) {
   .arcade-game .galaxy-stage { width:min(calc(100% - 36px),calc((100svh - 280px) * 16 / 9)); margin-inline:auto; }
 }

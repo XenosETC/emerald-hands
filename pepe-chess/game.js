@@ -248,7 +248,7 @@
       return piece?.color === position.turn() && position.isAttacked(square, piece.color === "w" ? "b" : "w");
     }).map(button => button.dataset.square) : []);
     threatNote.hidden = !showThreats;
-    threatNote.textContent = showThreats ? `${sides[position.turn()]}: ${threatened.size} ${threatened.size === 1 ? "piece is" : "pieces are"} attacked in this position. Rings show attacks, including defended pieces; they do not predict a safe move.` : "";
+    threatNote.textContent = showThreats ? `${sides[position.turn()]}: ${threatened.size} ${threatened.size === 1 ? "piece is" : "pieces are"} attacked. Defended pieces count; rings do not show safe moves.` : "";
     const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
     const targets = new Map(moves.map(move => [move.to, move]));
     const turn = sides[game.turn()];

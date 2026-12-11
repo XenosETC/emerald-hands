@@ -6,6 +6,7 @@ const els = {
   overlayStartButton: document.querySelector('#overlayStartButton'),
   finishButton: document.querySelector('#finishFlight'),
   objective: document.querySelector('#flightObjective'),
+  battleObjective: document.querySelector('#battleObjective'),
   bossStatus: document.querySelector('#bossStatus'),
   bossHealth: document.querySelector('#bossHealth'),
   bossAttackLabel: document.querySelector('#bossAttackLabel'),
@@ -39,6 +40,9 @@ const spriteMap = {
   shield: { sx: 640, sy: 740, sw: 300, sh: 304, dw: 1, dh: 1 },
   bomb: { sx: 946, sy: 742, sw: 278, sh: 338, dw: 0.92, dh: 1.06 },
 };
+const weaponThresholds = Object.freeze([
+  {wave:2,score:5000}, {wave:3,score:16000}, {wave:4,score:36000},
+]);
 
 const keys = new Set();
 const pointer = { active: false, id: null, x: canvas.width / 2, y: canvas.height - 105 };
@@ -398,9 +402,9 @@ function shotDelay() {
 
 function updateWeaponLevel() {
   let nextLevel = 1;
-  if (state.wave >= 2 || state.score >= 5000) nextLevel = 2;
-  if (state.wave >= 3 || state.score >= 16000) nextLevel = 3;
-  if (state.wave >= 4 || state.score >= 36000) nextLevel = 4;
+  weaponThresholds.forEach((threshold,index)=>{
+    if(state.wave>=threshold.wave||state.score>=threshold.score)nextLevel=index+2;
+  });
   if (nextLevel > state.weaponLevel) {
     state.weaponLevel = nextLevel;
     notify(`Weapon Mk ${roman(state.weaponLevel)}`, state.hero.x, state.hero.y - 110, "#74ffc5");
@@ -427,7 +431,9 @@ function maybeDropPickup(enemy) {
   state.pickupDropCooldown = type === "wingmen" ? 8 : 4.5;
   pickups.push({
     type,
-    x: enemy.x,
+    // Fighters can drift beyond the screen before falling. Keep their reward
+    // inside the same horizontal corridor the hero can actually reach.
+    x: clamp(enemy.x, 70, canvas.width - 70),
     y: clamp(enemy.y, 150, canvas.height - 190),
     size: type === "wingmen" ? 62 : 56,
     speed: type === "wingmen" ? 118 : 132,
@@ -664,6 +670,13 @@ function updateHud() {
     ? state.ended ? 'Flight ended · Launch again to improve your score and wave record.' : 'Reach wave 5 or 70,000 points for Emerald Ace. Auto-fire is always on.'
     : state.wave >= 5 ? 'Wave 5 · Emerald Ace reached · Endless sector defense'
       : `Wave ${state.wave}/5 · ${Math.ceil(Math.max(0,state.wave*24-state.elapsed))}s to the next timed wave · Boss victories advance a wave`;
+  if(state.running && state.score>=70000 && state.wave<5){
+    els.objective.textContent=`Emerald Ace reached by score · Wave ${state.wave}/5 · Keep defending or bank your flight.`;
+  }
+  const nextWeapon=weaponThresholds[state.weaponLevel-1];
+  const weaponGoal=nextWeapon?`Next Mk ${roman(state.weaponLevel+1)}: wave ${nextWeapon.wave} or ${nextWeapon.score.toLocaleString()} pts`:'Mk IV auto-fire ready';
+  els.battleObjective.textContent=!state.running?'Auto-fire upgrades with waves or score.'
+    :state.wave>=5||state.score>=70000?`Emerald Ace reached · ${weaponGoal}`:`Wave ${state.wave}/5 · ${weaponGoal}`;
   const boss = state.running && enemies.find(enemy=>enemy.type==='boss');
   els.bossStatus.hidden = !boss;
   if (boss) {

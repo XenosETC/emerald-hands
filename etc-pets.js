@@ -53,6 +53,16 @@ for (const [id, view] of [["openRoster", "roster"], ["openShop", "shop"], ["open
 }
 document.querySelectorAll("[data-panel]").forEach(button => button.addEventListener("click", () => showPanel(button.dataset.panel)));
 document.querySelector("#closePanel").addEventListener("click", () => panel.close());
+document.querySelectorAll("[data-shop-jump]").forEach(button => button.addEventListener("click", () => {
+  const sections = {
+    habitats: ["#shopHabitats", "#habitatShop"],
+    decorations: ["#shopDecorations", "#decorationShop"],
+    supplies: ["#shopSupplies", ".supply-shop"],
+  };
+  const [heading, group] = sections[button.dataset.shopJump];
+  document.querySelector(heading).scrollIntoView({ block: "start", behavior: "instant" });
+  (document.querySelector(group).querySelector("button:not(:disabled):not([aria-disabled='true'])") || document.querySelector(heading)).focus({ preventScroll: true });
+}));
 panel.addEventListener("close", () => {
   if (!pausedBeforePanel) window.EmeraldArcade?.setPaused?.(false);
   panelOrigin?.focus({ preventScroll: true });
@@ -72,11 +82,14 @@ function renderHome(data, excited) {
   }
   residents.update(data, { excited });
   const balance = window.EmeraldArcade.arcadeShardBalance();
+  renderCount(document.querySelector("#shopShardBalance"), balance, "Arcade Shards");
+  renderCount(document.querySelector("#shopShootBalance"), data.inventory.bambooShoots, "bamboo shoots");
+  renderCount(document.querySelector("#shopStickBalance"), data.inventory.bambooSticks, "training sticks");
   const blocked = actionPending || !window.ArcadePet.saveReadable();
   const descriptions = Object.fromEntries(window.ArcadePet.habitats.map(item => [item.id, item.description]));
   const nextShop = window.ArcadePet.habitats.map(item => {
     const owned = home.ownedHabitats.includes(item.id), equipped = home.habitat === item.id;
-    return `<article class="shop-item"><div class="habitat-swatch" data-habitat="${item.id}" aria-hidden="true"></div><div><h4>${item.name}</h4><p>${descriptions[item.id]}</p><button type="button" data-habitat="${item.id}" ${blocked || equipped || (!owned && balance < item.cost) ? "disabled" : ""}>${equipped ? "Equipped" : owned ? "Equip" : `Buy · ${item.cost} shards`}</button></div></article>`;
+    return `<article class="shop-item"><div class="habitat-swatch" data-habitat="${item.id}" aria-hidden="true"></div><div><h4>${item.name}</h4><p>${descriptions[item.id]}</p><button type="button" data-habitat="${item.id}" ${blocked || (!owned && balance < item.cost) ? "disabled" : ""}${equipped ? ' aria-disabled="true"' : ""}>${equipped ? "Equipped" : owned ? "Equip" : `Buy · ${item.cost} shards`}</button></div></article>`;
   }).join("") + "|" + window.ArcadePet.decorations.map(item => {
     const owned = home.ownedDecorations.includes(item.id), placed = home.decorations.includes(item.id);
     return `<article class="shop-item"><div class="decor-preview" aria-hidden="true"><img src="assets/etc-pets/decoration-${item.id}-v1.webp" alt="" loading="lazy"></div><div><h4>${item.name}</h4><p>${owned ? "Owned permanently" : "Cosmetic furnishing"}</p><button type="button" data-decoration="${item.id}" ${blocked || (!owned && balance < item.cost) ? "disabled" : ""}>${placed ? "Store" : owned ? "Place" : `Buy · ${item.cost} shards`}</button></div></article>`;
@@ -190,6 +203,9 @@ let actionPending = false;
 async function sanctuaryAction(action, value) {
   if (actionPending) return { ok: false, message: "Please wait for your current sanctuary action." };
   const focusedPet = document.activeElement?.closest("#petRoster [data-pet]")?.dataset.pet;
+  const focusedButton = document.activeElement;
+  const shopFocus = panel.contains(focusedButton) && ["habitat", "decoration", "supply"].find(key => focusedButton?.dataset[key]);
+  const shopFocusValue = shopFocus && focusedButton.dataset[shopFocus];
   actionPending = true;
   els.status.textContent = "Saving sanctuary action…";
   panelStatus.textContent = "Saving sanctuary action…";
@@ -199,6 +215,7 @@ async function sanctuaryAction(action, value) {
     actionPending = false;
     render();
     if (focusedPet && panel.open) els.roster.querySelector(`[data-pet="${focusedPet}"]:enabled`)?.focus({ preventScroll: true });
+    if (shopFocus && panel.open) panel.querySelector(`button[data-${shopFocus}="${shopFocusValue}"]:enabled`)?.focus({ preventScroll: true });
   }
 }
 
@@ -274,7 +291,7 @@ els.roster.addEventListener("click", event => {
 });
 panel.addEventListener("click", async event => {
   const button = event.target.closest("button[data-habitat],button[data-decoration]");
-  if (!button || button.disabled) return;
+  if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
   const action = button.dataset.habitat ? "habitat" : "decoration";
   const result = await sanctuaryAction(action, button.dataset.habitat || button.dataset.decoration);
   els.status.textContent = result.message;

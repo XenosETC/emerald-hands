@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#05020a">
     <title>PepeCoin Classic: Emerald Run</title>
     <link rel="preload" href="assets/pepecoin-run/pepecoin-classic.png" as="image">
-    <link rel="stylesheet" href="pepecoin-run.css?v=world-tour-2">
+    <link rel="stylesheet" href="pepecoin-run.css?v=discovery-3">
     <link rel="stylesheet" href="game-polish.css?v=1">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
@@ -54,7 +54,7 @@
           <img src="assets/pepecoin-run/pepecoin-classic.png" alt="PepeCoin Classic">
           <p class="eyebrow">One-tap market runner</p>
           <h1 id="overlayTitle">Ride the ETC chart.</h1>
-          <p id="overlayText">Ride the opening valley into Act Two: Obsidian Starrail, Lunar Lotus Sea and Eclipse Cathedral. Gold frogs grant Cosmic Disco; crowns let you soar; emerald frogs awaken your magnet. Vault aboard Comet Express, float through lunar jumps and catch the Emerald Eclipse. Ring three Cathedral Bells to awaken Eclipse Slingshot! Purple spikes stay dangerous without protection. Every third emerald raises your combo, up to x8; collect within 3.2 seconds to hold it.</p>
+          <p id="overlayText">Tap to jump over purple spikes and collect emeralds. Gold frogs grant eight seconds of protection. Keep collecting to build your combo, then explore new worlds. Open Game info for power-ups and route details.</p>
           <section id="runResults" class="run-results" aria-label="Run results" tabindex="0" hidden>
             <strong id="resultBadge">RUN COMPLETE</strong>
             <dl>
@@ -88,20 +88,21 @@
       <div><span class="game-guide__label">Arcade points only</span><p>Each run keeps one fixed chart road, using recent ETC prices or a simulated fallback. After a run, Retry Same Road repeats its terrain and object placements; Run It Back starts a new route. Same-road retries stay available until you reload or leave. Scores are fictional; no wallet or wagering.</p></div>
       <details class="world-tour-gallery" id="worldTourGallery">
         <summary>Preview the 12 Grand Tour worlds</summary>
+        <p id="worldTourPosition">Ahead: 12 worlds beyond Volcanic Forge.</p>
         <p>Reach the Grand Tour after Volcanic Forge. Every world lasts 840m of road; these previews do not skip or unlock gameplay.</p>
         <div class="world-tour-grid">
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/jade-canopy-v1-thumb.webp" alt="Jade Canopy landscape"><figcaption>1. Jade Canopy</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/monsoon-kingdom-v1-thumb.webp" alt="Monsoon Kingdom landscape"><figcaption>2. Monsoon Kingdom</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/sunscar-dunes-v1-thumb.webp" alt="Sunscar Dunes landscape"><figcaption>3. Sunscar Dunes</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/glass-desert-v1-thumb.webp" alt="Glass Desert landscape"><figcaption>4. Glass Desert</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/deep-space-v1-thumb.webp" alt="Starborne Expanse landscape"><figcaption>5. Starborne Expanse</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/solar-gardens-v1-thumb.webp" alt="Solar Gardens landscape"><figcaption>6. Solar Gardens</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/nebula-ocean-v1-thumb.webp" alt="Nebula Ocean landscape"><figcaption>7. Nebula Ocean</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/singularity-throne-v1-thumb.webp" alt="Singularity Throne landscape"><figcaption>8. Singularity Throne</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/time-space-v1-thumb.webp" alt="Time & Space landscape"><figcaption>9. Time &amp; Space</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/dimension-weave-v1-thumb.webp" alt="Dimension Weave landscape"><figcaption>10. Dimension Weave</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/many-worlds-v1-thumb.webp" alt="Many Worlds landscape"><figcaption>11. Many Worlds</figcaption></figure>
-          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/frog-god-cosmos-v1-thumb.webp" alt="The Cosmic Frog God landscape"><figcaption>12. The Cosmic Frog God</figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/jade-canopy-v1-thumb.webp" alt="Jade Canopy landscape"><figcaption>1. Jade Canopy<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/monsoon-kingdom-v1-thumb.webp" alt="Monsoon Kingdom landscape"><figcaption>2. Monsoon Kingdom<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/sunscar-dunes-v1-thumb.webp" alt="Sunscar Dunes landscape"><figcaption>3. Sunscar Dunes<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/glass-desert-v1-thumb.webp" alt="Glass Desert landscape"><figcaption>4. Glass Desert<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/deep-space-v1-thumb.webp" alt="Starborne Expanse landscape"><figcaption>5. Starborne Expanse<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/solar-gardens-v1-thumb.webp" alt="Solar Gardens landscape"><figcaption>6. Solar Gardens<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/nebula-ocean-v1-thumb.webp" alt="Nebula Ocean landscape"><figcaption>7. Nebula Ocean<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/singularity-throne-v1-thumb.webp" alt="Singularity Throne landscape"><figcaption>8. Singularity Throne<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/time-space-v1-thumb.webp" alt="Time & Space landscape"><figcaption>9. Time &amp; Space<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/dimension-weave-v1-thumb.webp" alt="Dimension Weave landscape"><figcaption>10. Dimension Weave<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/many-worlds-v1-thumb.webp" alt="Many Worlds landscape"><figcaption>11. Many Worlds<small>840m of road</small></figcaption></figure>
+          <figure><img loading="lazy" decoding="async" width="320" height="180" src="assets/pepecoin-run/worlds-v1/frog-god-cosmos-v1-thumb.webp" alt="The Cosmic Frog God landscape"><figcaption>12. The Cosmic Frog God<small>840m of road</small></figcaption></figure>
         </div>
       </details>
     </footer>
@@ -109,13 +110,13 @@
     <script src="canvas-game-screen.js?v=1"></script>
     <script src="arcade.js?v=sanctuary-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
-    <script src="pepecoin-route.js?v=world-tour-3"></script>
-    <script src="pepecoin-world-tour.js?v=1"></script>
+    <script src="pepecoin-route.js?v=disco-spacing-4"></script>
+    <script src="pepecoin-world-tour.js?v=recovery-2"></script>
     <script src="pepecoin-royal.js?v=wild-2"></script>
     <script src="pepecoin-weather.js?v=1"></script>
     <script src="pepecoin-rush.js?v=1"></script>
     <script src="pepecoin-act-two.js?v=bells-1"></script>
-    <script src="pepecoin-run.js?v=world-tour-3"></script>
+    <script src="pepecoin-run.js?v=discovery-4"></script>
   <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
 </body>
 </html>

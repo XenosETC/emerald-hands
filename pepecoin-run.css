@@ -283,3 +283,6 @@ body[data-game="runner"] .arcade-toast-stack { display:none; }
 .world-tour-grid figure { min-width:0; margin:0; overflow:hidden; border:1px solid #3e674b; border-radius:10px; background:#0c2119; }
 .world-tour-grid img { display:block; width:100%; height:auto; aspect-ratio:16 / 9; object-fit:cover; }
 .world-tour-grid figcaption { padding:10px; font-size:.8rem; color:#e6ecd3; }
+.world-tour-grid figure[aria-current="location"] { border:2px solid #99ffc0; box-shadow:0 0 16px #56e8a522; }
+.world-tour-grid figcaption small { display:block; padding-top:5px; color:#a9d4bd; font-size:.72rem; }
+#worldTourPosition { padding:10px; border-left:2px solid #88edb0; color:#d1edda; }

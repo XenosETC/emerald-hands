@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14241b"><title>Pepe Chess Practice · Emerald Arcade</title>
+  <link rel="stylesheet" href="practice.css?v=1">
+</head>
+<body>
+  <header><a href="index.html">← Saved match</a><h1>Pepe Chess <em>Practice</em></h1></header>
+  <main>
+    <section class="lesson" aria-labelledby="lesson-name">
+      <label for="lesson-choice">Practice lesson <span id="progress"></span></label>
+      <select id="lesson-choice"></select><h2 id="lesson-name"></h2><p id="objective"></p>
+    </section>
+    <div class="board-space"><div class="board-frame"><div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div id="practice-board" role="group" aria-label="Chess practice board" aria-describedby="feedback"></div><div class="files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div></div>
+    <section class="response" aria-label="Practice feedback"><p id="feedback" role="status" aria-live="polite" aria-atomic="true"></p><p id="save-status" role="status"></p><div class="actions"><button id="retry" type="button">Retry lesson</button><button id="hint" type="button" aria-haspopup="dialog" aria-controls="hint-dialog">Show hint</button><button id="next" type="button" hidden>Next lesson</button></div><small>Practice saves separately. Arrows explore; Enter selects; Esc clears.</small></section>
+  </main>
+  <dialog id="hint-dialog" aria-labelledby="hint-title"><div class="dialog-heading"><h2 id="hint-title">Lesson hint</h2><button id="close-hint" type="button">Done</button></div><p id="hint-text"></p></dialog>
+  <dialog id="promote-dialog" aria-labelledby="promote-title"><h2 id="promote-title">Choose your new piece</h2><div class="promotion-options"><button data-promote="q" type="button">Queen</button><button data-promote="r" type="button">Rook</button><button data-promote="b" type="button">Bishop</button><button data-promote="n" type="button">Knight</button><button id="cancel-promotion" type="button">Cancel</button></div></dialog>
+  <script src="vendor/chess-1.4.0.js"></script><script src="practice-model.js?v=1"></script><script src="practice.js?v=1"></script>
+</body>
+</html>

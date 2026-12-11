@@ -25,7 +25,18 @@
     returnFocus=document.querySelectorAll('#board>button')[event.detail.to]||captureButton;
     dialog.close();
   });
-  document.querySelector('#hint').addEventListener('click',()=>setTimeout(()=>{if(!document.querySelector('#hint-panel').hidden&&!dialog.open)open();},0));
+  document.querySelector('#hint').addEventListener('click',()=>setTimeout(()=>{
+    const panel=document.querySelector('#hint-panel');
+    if(panel.hidden||dialog.open)return;
+    // A requested hint must be visible immediately, ahead of settings/history.
+    returnFocus=document.querySelector('#hint');
+    content.prepend(panel);
+    dialog.showModal();
+    dialog.scrollTop=0;
+    const heading=panel.querySelector('h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  },0));
 
   const surface=document.querySelector('.game');let fitFrame;
   function fitBoard(){

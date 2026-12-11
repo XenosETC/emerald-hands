@@ -18,6 +18,32 @@
   const sort = document.querySelector("#gameSort");
   const notice = document.querySelector("#libraryNotice");
   const defaultNotice = notice.textContent;
+  const clearFilters = document.createElement("button");
+  clearFilters.type = "button";
+  clearFilters.id = "clearLibraryFilters";
+  clearFilters.textContent = "Clear filters";
+  clearFilters.hidden = true;
+  document.querySelector(".library-options").append(clearFilters);
+  clearFilters.addEventListener("click", resetFilters);
+  const retryFavorites = document.createElement("button");
+  retryFavorites.type = "button";
+  retryFavorites.id = "retryFavorites";
+  retryFavorites.textContent = "Retry saving favorites";
+  retryFavorites.setAttribute("aria-describedby", "libraryNotice");
+  retryFavorites.hidden = true;
+  document.querySelector(".library-options").append(retryFavorites);
+  retryFavorites.addEventListener("click", () => {
+    // Merge pending star choices over the newest device state so another
+    // tab's recent visit or unrelated favorite is never replaced by a stale copy.
+    state = readLibrary();
+    if (library.write(storage, state)) {
+      temporaryFavorites.clear();
+      notice.textContent = "Saved on this device.";
+    } else {
+      notice.textContent = "Changes work in this tab. Browser storage is unavailable, so they cannot be saved.";
+    }
+    render();
+  });
   const genreButtons = [...document.querySelectorAll("[data-filter]")];
   let genre = "all";
   let visibleGames = [];
@@ -78,7 +104,7 @@
     controls.className = "control-label";
     controls.textContent = game.controls;
     card.querySelector(".game-body > a").before(controls);
-    if (["soulWorld", "feudalism", "templeRun"].includes(game.id)) {
+    if (["soulWorld", "feudalism", "templeRun", "paradox", "pepeCheckers"].includes(game.id)) {
       const summary = document.createElement("p");
       summary.className = "game-stat";
       summary.dataset.saveSummary = game.id;
@@ -101,9 +127,9 @@
       button.setAttribute("aria-pressed", String(saved));
       button.setAttribute("aria-label", `${saved ? "Remove" : "Save"} ${library.byId(id).title}${saved ? " from favorites" : " to favorites"}`);
       const summary = card.querySelector("[data-save-summary]");
-      if (summary && progress[id]) {
-        summary.hidden = false;
-        summary.textContent = `${progress[id].label} · ${progress[id].summary}`;
+      if (summary) {
+        summary.hidden = !progress[id];
+        summary.textContent = progress[id] ? `${progress[id].label} · ${progress[id].summary}` : "";
       }
     }
     // DOM order keeps keyboard navigation aligned with the selected visual sort.
@@ -130,6 +156,9 @@
     document.querySelector("#emptyMessage").textContent = favorites.checked && !state.favorites.length
       ? "Save a game with the star button to build your own collection." : "Try another search or clear your filters.";
     document.querySelector("#pickGame").disabled = visibleGames.length === 0;
+    clearFilters.hidden = genre === "all" && !search.value && !favorites.checked && !touch.checked && sort.value === "featured";
+    retryFavorites.hidden = temporaryFavorites.size === 0;
+    if (active === retryFavorites && retryFavorites.hidden) favorites.focus({ preventScroll: true });
     renderRecents(progress, active);
   }
 
@@ -220,10 +249,11 @@
     collectionSection.scrollIntoView({ block: "start" });
     collectionSection.focus({ preventScroll: true });
   });
-  document.querySelector("#resetFilters").addEventListener("click", () => {
+  function resetFilters() {
     genre = "all"; search.value = ""; favorites.checked = false; touch.checked = false; sort.value = "featured";
     change(); search.focus();
-  });
+  }
+  document.querySelector("#resetFilters").addEventListener("click", resetFilters);
   document.querySelector("#pickGame").addEventListener("click", () => {
     const game = visibleGames[Math.floor(Math.random() * visibleGames.length)];
     if (game) location.assign(game.path);

@@ -85,3 +85,14 @@ body[data-game="paradox"] #recoveryStatus{margin:8px 0;padding:10px 16px;min-hei
 .journey-region button span{display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border:1px solid #b9d59a;border-radius:50%;background:#10271f;font:700 16px Georgia,serif}
 .journey-region button[data-stage$="-5"] span{border:3px double #f3ce77;color:#f3ce77;border-radius:8px}
 .journey-region button[data-status="cleared"] span{background:#326944;color:#fff3bb}
+.journey-encounter{position:absolute;z-index:4;right:8px;bottom:62px;width:min(280px,65%);box-sizing:border-box;padding:8px 10px;border:1px solid #78a98a;border-radius:9px;background:#061c17e8;pointer-events:none;box-shadow:0 4px 18px #0006}
+.journey-encounter[hidden]{display:none}
+.journey-encounter strong{font-size:12px;color:#c8f5cc}
+.journey-encounter p{margin:4px 0 0;font-size:11px;line-height:1.35;color:#e7ead9}
+.journey-encounter[data-phase=warning]{border-color:#edbd72;background:#332613ef}
+.journey-encounter[data-phase=active]{border-color:#d79aff;background:#261534ef}
+.journey-base [aria-disabled=true]{opacity:.75;cursor:default}
+.journey-base #journeyPurchaseStatus{color:#bdffbf}
+.journey-region button[aria-current=step]{box-shadow:0 0 0 2px #fff0b2,0 4px 12px #0008}
+@media(max-width:600px){.journey-encounter{bottom:54px;right:6px;width:min(240px,72%);padding:6px 8px}.journey-encounter strong{font-size:11px}.journey-encounter p{font-size:10px}}
+@media(max-height:450px) and (min-width:600px){.journey-encounter{bottom:44px;width:250px;padding:5px 8px}.journey-encounter p{font-size:10px;margin-top:2px}}
