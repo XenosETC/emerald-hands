@@ -45,6 +45,27 @@ function game({save = null, blocked = false, blockedArcade = false} = {}) {
 }
 const saved = overrides => ({...codec.fresh(1), ...overrides});
 
+test('passive event earnings include the active fraction of the final frame at all frame rates',()=>{
+ for(const fps of [1,10,30,60,120]){
+  const h=game({save:saved({levels:{infra:1}})});
+  const base=h.run('steadyProduction()');
+  h.run('flushTimer=.5;flushBoost=2;eventCooldown=999');
+  for(let frame=1;frame<=fps;frame++)h.run(`loop(${frame*1000/fps})`);
+  assert.ok(Math.abs(h.snapshot().shards-base*1.5)<1e-7,`${fps}FPS: ${h.snapshot().shards} instead of ${base*1.5}`);
+ }
+});
+
+test('overlapping passive bonuses and penalties settle at their individual expirations',()=>{
+ for(const fps of [1,30,120]){
+  const h=game({save:saved({levels:{infra:2,business:1}})});
+  const base=h.run('steadyProduction()');
+  h.run('rageTimer=.2;corruptionTimer=.4;flushTimer=.6;flushBoost=2;choiceTimer=.8;choiceBoost=1.5;eventCooldown=999');
+  for(let frame=1;frame<=fps;frame++)h.run(`loop(${frame*1000/fps})`);
+  assert.ok(Math.abs(h.snapshot().shards-base*2.54)<1e-7);
+  assert.equal(h.run('rageTimer+corruptionTimer+flushTimer+choiceTimer'),0);
+ }
+});
+
 test('legacy saves migrate without losing OG progress or inventing cycle history', () => {
   const result = codec.decode(JSON.stringify({shards:15,totalEarned:1000,levels:{click:2,infra:1},ogPoints:7,lifetimePrestiges:4}));
   assert.equal(result.status,'saved');

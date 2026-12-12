@@ -85,9 +85,32 @@ function point(e){const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/
 canvas.addEventListener('pointerdown',e=>{if(scroll||report&&!$('battle-report').hidden)return;const p=point(e);canvas.focus();if(battle){if(paused)return;const enemy=enemyAtPoint(battle.units,p);battle.attack=!!enemy;battle.targetId=enemy?.id??null;battle.target=enemy?null:{x:Math.max(35,Math.min(1165,p.x)),y:Math.max(230,Math.min(600,p.y))};}else if(townMode){const person=townPersonAt(NODES.find(n=>n.id===state.location),last/1000,p);if(person){approachService(person);return;}const place=settlementLandmarks(NODES.find(n=>n.id===state.location)).find(n=>Math.hypot(n.x-p.x,n.y+20-p.y)<90);if(place)approachService(place);else{requestedService=null;setTownDestination(townHero,p);}}else{drag={start:p,last:p,moved:false};canvas.setPointerCapture(e.pointerId);}});
 canvas.addEventListener('pointermove',e=>{const p=point(e);if(drag&&!townMode&&!battle){const dx=p.x-drag.last.x,dy=p.y-drag.last.y;if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>8)drag.moved=true;if(drag.moved&&!travel)centerCamera(camera.x-dx/camera.zoom,camera.y-dy/camera.zoom);drag.last=p;}hover=townMode&&townPersonAt(NODES.find(n=>n.id===state.location),last/1000,p)?'market':townMode?settlementLandmarks(NODES.find(n=>n.id===state.location)).find(n=>Math.hypot(n.x-p.x,n.y+20-p.y)<90)?.id:null;canvas.style.cursor=hover||!townMode&&!battle&&nodeAt(p)?'pointer':'default';});
 canvas.addEventListener('pointerup',e=>{if(drag){if(!drag.moved&&!travel){const n=nodeAt(point(e));if(n){selected=n.id;openScroll('location');}}drag=null;}});
+for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{drag=null;});
 canvas.addEventListener('wheel',e=>{if(!battle&&!townMode&&!scroll){e.preventDefault();zoom(e.deltaY<0?.08:-.08);}},{passive:false});
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape'){e.preventDefault();if(scroll)closeScroll();return;}if(scroll&&k==='tab'){const controls=[...$('scroll-panel').querySelectorAll('button:not(:disabled)')];const first=controls[0],end=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();end.focus();}else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first.focus();}return;}if(e.repeat)return;if(['c','i','j','m'].includes(k)){e.preventDefault();if(k==='m')world();else{const mode={c:'character',i:'inventory',j:'quests'}[k];scroll===mode?closeScroll():openScroll(mode);}return;}if(scroll)return;if(townMode&&k==='f'){e.preventDefault();const near=nearbyInteraction(NODES.find(n=>n.id===state.location),townHero,last/1000);if(near)service(near.service);return;}if(townMode&&['w','a','s','d'].includes(k)){e.preventDefault();requestedService=null;keys[k]=true;return;}if(battle&&[' ','w','a','s','d','q','e','f','r','p','1','2','3','4'].includes(k)){e.preventDefault();keys[k]=true;if(k==='q'||k==='e')cast(k);if(k==='f'&&!paused){if(!collectObjective(battle))toast(missionHint(battle));}if(k==='r')drink();if(k==='p')togglePause();if('1234'.includes(k))setOrder(['follow','hold','attack','retreat'][Number(k)-1]);}else if(!battle&&!townMode&&['+','=','-'].includes(k))zoom(k==='-'?-.1:.1);});
-window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});window.addEventListener('blur',()=>{keys={};if(battle){paused=true;if(scroll)pauseBeforeScroll=true;}});
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(k==='escape'){e.preventDefault();if(scroll)closeScroll();return;}
+ if(scroll&&k==='tab'){
+  const controls=[...$('scroll-panel').querySelectorAll('button:not(:disabled)')],first=controls[0],end=controls.at(-1);
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();end.focus();}
+  else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first.focus();}
+  return;
+ }
+ // Native control activation and browser shortcuts must not also command Crown.
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('button,a,input,select,textarea,[contenteditable]'))return;
+ if(['c','i','j','m'].includes(k)){
+  e.preventDefault();if(k==='m')world();else{const mode={c:'character',i:'inventory',j:'quests'}[k];scroll===mode?closeScroll():openScroll(mode);}return;
+ }
+ if(scroll)return;
+ if(townMode&&k==='f'){e.preventDefault();const near=nearbyInteraction(NODES.find(n=>n.id===state.location),townHero,last/1000);if(near)service(near.service);return;}
+ if(townMode&&['w','a','s','d'].includes(k)){e.preventDefault();requestedService=null;keys[k]=true;return;}
+ if(battle&&[' ','w','a','s','d','q','e','f','r','p','1','2','3','4'].includes(k)){
+  e.preventDefault();keys[k]=true;if(k==='q'||k==='e')cast(k);
+  if(k==='f'&&!paused&&!collectObjective(battle))toast(missionHint(battle));
+  if(k==='r')drink();if(k==='p')togglePause();if('1234'.includes(k))setOrder(['follow','hold','attack','retreat'][Number(k)-1]);
+ }else if(!battle&&!townMode&&['+','=','-'].includes(k))zoom(k==='-'?-.1:.1);
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});window.addEventListener('blur',()=>{keys={};drag=null;if(battle){paused=true;if(scroll)pauseBeforeScroll=true;}});
 function frame(time){const dt=Math.min((time-last)/1000,.1);last=time;if(travel&&!scroll){if(stepTravel(travel,dt)){state.location=travel.to;selected=travel.to;travel=null;save();sound.cue('arrival');toast(`Arrived at ${NODES.find(n=>n.id===state.location).name}`);openScroll('location');}else centerCamera(travel.x,travel.y);}
  if(battle&&!paused){acc+=dt;while(acc>=1/60&&battle){stepBattle(battle,1/60,keys);acc-=1/60;if(battle.result)finish(battle.result==='victory');}}else acc=0;
  if(townMode&&!scroll){stepTownHero(townHero,dt,keys);if(requestedService&&Math.hypot(townHero.x-requestedService.x,townHero.y-requestedService.y)<=40){const id=requestedService.id;requestedService=null;service(id);}}

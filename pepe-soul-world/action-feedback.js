@@ -1,5 +1,5 @@
-import {act} from './core.js?v=enemy-timing-20261014';
-import {abilityStatus} from './ability-status.js?v=1';
+import {act} from './core.js?v=domain-grounding-20261211';
+import {abilityStatus} from './ability-status.js?v=2';
 
 const TECHNIQUES=new Set(['dash','wave','rift','release','domain']);
 // Explain rejected input through the existing message channel, without changing gates.

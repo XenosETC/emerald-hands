@@ -46,7 +46,7 @@ export function abilityReady(s,key){
  if(key==='release')return canRelease(s)&&p.sp>=RELEASE.cost&&p.releaseCooldown<=0&&p.dash<=0;
  return false;
 }
-export function domainReady(s){const p=s.player;return canDomain(s)&&!s.dead&&!p.guarding&&p.hurt<=0&&!p.domain&&!p.rift&&!p.riftQueued&&p.y>=GROUND&&p.attack<=0&&p.dash<=0&&(p.domainCooldown||0)<=0&&p.sp>=DOMAIN.cost;}
+export function domainReady(s){const p=s.player;return canDomain(s)&&!s.dead&&!p.guarding&&p.hurt<=0&&!p.domain&&!p.rift&&!p.riftQueued&&p.y>=GROUND&&p.vy===0&&p.attack<=0&&p.dash<=0&&(p.domainCooldown||0)<=0&&p.sp>=DOMAIN.cost;}
 export function snapshot(s){
  const checkpoint={version:2,pendingLoot:snapshotPatrolLoot(s),zone:s.zone,approachCleared:[...s.approachCleared],guardianDefeated:s.guardianDefeated,xp:s.xp,oath:s.oath,training:s.training,seals:[...s.seals],complete:s.complete,inventory:{...s.inventory},equipped:{...s.equipped},skills:{...s.skills},gearLevels:{...s.gearLevels},fragments:s.fragments,kills:{...s.kills},discoveries:[...s.discoveries],bossRewards:[...s.bossRewards],claimedQuests:[...s.claimedQuests],world:s.world,x:s.player.x,hp:s.player.hp,sp:s.player.sp,riftCooldown:s.player.riftCooldown||0,domainCooldown:s.player.domainCooldown||0};
  checkpoint.dashCooldown=s.player.dashCooldown||0;checkpoint.waveCooldown=s.player.waveCooldown||0;checkpoint.releaseCooldown=s.player.releaseCooldown||0;checkpoint.release=s.player.release||0;

@@ -60,7 +60,20 @@
   $('best').innerHTML=`${Math.floor(best)} <i>m</i>`;
   function rand(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;}
   function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;const ratio=Math.min(devicePixelRatio,2);canvasRatio=ratio;canvas.width=Math.floor(w*ratio);canvas.height=Math.floor(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);}new ResizeObserver(resize).observe(canvas);
-  function tone(f,d=.1){if(!sound)return;audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);}
+  function tone(f,d=.1){
+    if(!sound)return;
+    try{
+      audio??=new(window.AudioContext||window.webkitAudioContext)();
+      audio.resume()?.catch?.(()=>{});
+      const o=audio.createOscillator(),g=audio.createGain();
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+      o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+    }catch{
+      // A blocked or lost audio device must never break the gameplay RAF chain.
+      sound=false;audio=null;$('sound').textContent='Sound off';
+    }
+  }
   function begin(){if(!fallback2D&&!window.templeCharacter?.loaded){$('message').textContent='Summoning the Rumble Crown character… Give it a moment, then enter.';return;}touch=null;corrupted=false;shards=0;realmEntry=null;const currencyLabel=$('jade-label')||$('jade').previousElementSibling;if(currencyLabel)currencyLabel.textContent='JADE';$('jade').textContent='0';const flowLabel=document.getElementById('flow-count')?.previousElementSibling;if(flowLabel)flowLabel.textContent='JADE FLOW';$('zone').textContent='01 / JADE CAUSEWAY';if($('zone-progress'))$('zone-progress').style.width='0%';if($('zone-next'))$('zone-next').textContent='THE SUNKEN SANCTUM / 500 M';state='running';window.TempleFeedback?.reset();window.TempleTurns?.reset();if(document.getElementById('turn-warning'))document.getElementById('turn-warning').hidden=true;magnet=0;shield=false;lane=visualLane=1;distance=jade=0;speed=25;objects=[];spawn=0;row=0;route=1;combo=0;comboTime=0;milestone=0;notice='FOLLOW THE JADE / ↑ JUMP · ↓ SLIDE';noticeTime=5;action='';actionTime=0;seed=0xC0FFEE;$('overlay').hidden=true;canvas.focus?.({preventScroll:true});$('pause').textContent='Ⅱ';$('toast').textContent='';last=performance.now();tone(220,.3);syncControls();}
   function pauseSummary(run){
     const totals=`${Math.floor(run.distance)} m · ${run.jade} jade${run.corrupted?' · '+run.shards+' shards':''}`;
@@ -88,7 +101,10 @@
   window.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('select,input,textarea'))return;if((e.key===' '||e.key==='Enter')&&e.target?.closest?.('button,a')){if(e.repeat)e.preventDefault();return;}const map={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump',ArrowDown:'slide',s:'slide',S:'slide',Escape:'pause',p:'pause'};if(map[e.key]){e.preventDefault();if(!e.repeat)input(map[e.key]);}if(e.key==='Enter'&&state!=='running'){e.preventDefault();if(!e.repeat&&!$('start').disabled)$('start').click();}});
   function recordAction(recovery=false){const result=recovery?records?.enableRecovery():records?.save(best);if(!result)return;best=Math.max(best,result.best);$('best').innerHTML=`${best} <i>m</i>`;recordStatus(result);if(result.ok)$('start').focus?.({preventScroll:true});}
   $('retry-record').onclick=()=>recordAction();$('recover-record').onclick=()=>recordAction(true);
-  $('start').onclick=()=>state==='paused'?pause():begin();$('pause').onclick=pause;$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';if(sound)tone(440);};
+  $('start').onclick=()=>state==='paused'?pause():begin();
+  $('pause').addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;e.preventDefault();pause();});
+  $('pause').onclick=e=>{if(!e||e.detail===0)pause();};
+  $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';if(sound)tone(440);};
   document.querySelectorAll('[data-action]').forEach(b=>{b.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;e.preventDefault();input(b.dataset.action);});b.addEventListener('click',e=>{if(e.detail===0)input(b.dataset.action);});});let touch;
   canvas.addEventListener('pointerdown',e=>{if(touch||e.isPrimary===false||e.button!==0||state!=='running')return;touch={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointerup',e=>{if(!touch||touch.id!==e.pointerId)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch=null;if(Math.max(Math.abs(dx),Math.abs(dy))>20)input(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy<0?'jump':'slide');});

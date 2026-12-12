@@ -904,21 +904,33 @@ function chime(frequency, duration) {
   } catch { /* Audio must never prevent a purchase, save, or new cycle. */ }
 }
 
+function advancePassiveProduction(deltaSeconds) {
+  let remaining = deltaSeconds;
+  // At most four active timer expirations split this frame. Earn at the old
+  // rate until each boundary, then apply the remaining bonuses or penalties.
+  while (remaining > 0) {
+    const active = [rageTimer, corruptionTimer, flushTimer, choiceTimer].filter(timer => timer > 0);
+    const step = Math.min(remaining, ...active);
+    const passive = perSecond() * step;
+    if (passive > 0) earn(passive);
+    rageTimer = Math.max(0, rageTimer - step);
+    corruptionTimer = Math.max(0, corruptionTimer - step);
+    flushTimer = Math.max(0, flushTimer - step);
+    choiceTimer = Math.max(0, choiceTimer - step);
+    remaining = Math.max(0, remaining - step);
+  }
+}
+
 function loop(now) {
   const deltaSeconds = Math.max(0, Math.min(1, (now - lastTick) / 1000));
   lastTick = now;
   if (!canPlay()) { requestAnimationFrame(loop); return; }
   const hadEvent = rageTimer > 0 || corruptionTimer > 0 || flushTimer > 0 || choiceTimer > 0 || signalTimer > 0;
-  rageTimer = Math.max(0, rageTimer - deltaSeconds);
-  corruptionTimer = Math.max(0, corruptionTimer - deltaSeconds);
-  flushTimer = Math.max(0, flushTimer - deltaSeconds);
-  choiceTimer = Math.max(0, choiceTimer - deltaSeconds);
+  advancePassiveProduction(deltaSeconds);
   signalTimer = Math.max(0, signalTimer - deltaSeconds);
   if (hadEvent && rageTimer === 0 && corruptionTimer === 0 && flushTimer === 0 && choiceTimer === 0 && signalTimer === 0) {
     announce('Steady production', 'The event has ended. Your permanent upgrades are still working.');
   }
-  const passive = perSecond() * deltaSeconds;
-  if (passive > 0) earn(passive);
   maybeEvent(deltaSeconds);
   render();
   requestAnimationFrame(loop);

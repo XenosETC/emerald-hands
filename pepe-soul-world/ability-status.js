@@ -1,4 +1,4 @@
-import {abilityReady,domainReady,canDomain,canRelease,canRift,riftInput,GROUND,DOMAIN} from './core.js';
+import {abilityReady,domainReady,canDomain,canRelease,canRift,riftInput,GROUND,DOMAIN} from './core.js?v=domain-grounding-20261211';
 import {stats} from './systems.js';
 import {RIFT} from './kek-rift.js';
 import {RELEASE} from './release-spec.js';
@@ -17,7 +17,7 @@ export function abilityStatus(s,input){
  else if(p.guarding&&key!=='dash')reason='Release sword guard';
  else if(p.hurt>0)reason='Recover from the hit';
  else if(p.domain||p.rift||p.riftQueued)reason='Finish the current technique';
- else if(key==='domain'&&p.y<GROUND||key==='rift'&&!riftInput(s))reason=key==='domain'?'Land first':'Jump first';
+ else if(key==='domain'&&(p.y<GROUND||p.vy!==0)||key==='rift'&&!riftInput(s))reason=key==='domain'?'Land first':'Jump first';
  else if(cooldown>0)reason='Cooldown '+cooldown.toFixed(1)+'s';
  else if(p.sp<cost)reason='Need '+cost+' SP';
  else if(!ready)reason='Finish combat recovery';

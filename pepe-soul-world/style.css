@@ -50,4 +50,23 @@ body:not(:has(.studio)){height:100dvh;min-height:0}.stage-shell>.controls,.stage
 
 .stage-top{height:44px}.stage-top #pause,.masthead #sound{min-height:44px}.veil button{min-height:44px}.journal-launch button{min-width:44px;min-height:44px}
 
+/* On narrow portrait screens, prioritize the active fight over static quest copy. */
+@media(max-width:650px) and (orientation:portrait){
+ .viewport:has(#combat-readout:not([hidden])) .quest-strip{display:none}
+ .viewport:has(#combat-readout:not([hidden])) #toast{top:8px;right:8px;max-width:calc(100% - 192px);font-size:8px;line-height:1.3;padding:4px 6px}
+ .combat-readout{top:68px;bottom:auto;width:calc(100% - 16px);padding:5px 8px}
+ .combat-readout strong{display:block;font-size:12px;line-height:1.2}
+ .combat-readout progress{height:4px;margin:3px 0}
+ .combat-readout span{display:block;font-size:8px;line-height:1.25}
+ .combat-readout .enemy-timing{margin-top:4px;padding-top:3px}
+ .combat-readout .enemy-timing progress{height:3px;margin:3px 0 0}
+ .domain-cast{top:156px;bottom:auto;left:8px;transform:none;width:150px;padding:5px 8px;font-size:8px;letter-spacing:.5px}
+ .domain-cast progress{margin-top:5px}
+ .viewport:has(.domain-cast:not([hidden])) :is(.domain-action,.warp-status){display:none}
+}
+@media(orientation:landscape) and (max-height:480px){
+ .domain-cast{top:88px;bottom:auto;left:16px;transform:none;width:210px}
+ .viewport:has(.domain-cast:not([hidden])) :is(.quest-strip,.domain-action,.warp-status){display:none}
+}
+
 .stage-top{height:44px}.stage-top #pause,.masthead #sound{min-height:44px}.veil button{min-height:44px}.journal-launch button{min-width:44px;min-height:44px}
