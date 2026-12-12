@@ -19,7 +19,7 @@ module.exports = defineConfig({
     channel: process.env.ARCADE_BROWSER_TEST_CHANNEL || undefined,
     navigationTimeout: 30000,
   },
-  webServer: {
+  webServer: process.env.ARCADE_BROWSER_TEST_EXTERNAL_SERVER === '1' ? undefined : {
     command: 'node scripts/dev-server.mjs',
     env: { HOST: '127.0.0.1', PORT: String(port) },
     url: baseURL,

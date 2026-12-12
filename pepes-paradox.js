@@ -161,7 +161,10 @@
       if(!landing.moving&&!landing.realm){
         checkpoint={x:Math.max(landing.x+12,Math.min(landing.x+landing.w-player.w-12,player.x)),y:landing.y-player.h};
         const shrine=shrines[platforms.indexOf(landing)];
-        if(shrine&&!shrine.lit){if(campaignAPI)checkpointSlot=shrines.indexOf(shrine);shrine.lit=true;burst(shrine.x,shrine.y-55,"#edcf86",18);ui.recovery.textContent="Safe footing reached. This island is your new recovery point.";tone(480,.15,"triangle");saveCheckpoint();}
+        // Returning to a lit island still changes safe footing. Save its slot
+        // with the matching coordinates, rather than clamping into a later island.
+        if(campaignAPI&&shrine)checkpointSlot=shrines.indexOf(shrine);
+        if(shrine&&!shrine.lit){shrine.lit=true;burst(shrine.x,shrine.y-55,"#edcf86",18);ui.recovery.textContent="Safe footing reached. This island is your new recovery point.";tone(480,.15,"triangle");saveCheckpoint();}
       }
     }
     // Resolve a landed gate crossing before a held/buffered jump launches again.

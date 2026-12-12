@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { pokerRequest } from '../pepe-poker/rooms.mjs';
 
@@ -17,7 +18,7 @@ const types = {
   ".svg": "image/svg+xml",
 };
 
-createServer((request, response) => {
+function serveRequest(request, response) {
   const pathname = decodeURIComponent(new URL(request.url, `http://${request.headers.host}`).pathname);
   if (pathname === '/api/pepe-poker' || pathname.startsWith('/api/pepe-poker/')) {
     void pokerRequest(request, response, pathname);
@@ -31,6 +32,14 @@ createServer((request, response) => {
   }
   response.writeHead(200, { "content-type": types[extname(path)] || "application/octet-stream" });
   createReadStream(path).pipe(response);
-}).listen(port, process.env.HOST || "127.0.0.1", () => {
-  console.log(`Emerald Arcade: http://127.0.0.1:${port}`);
-});
+}
+
+export function createArcadeServer() {
+  return createServer(serveRequest);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  createArcadeServer().listen(port, process.env.HOST || "127.0.0.1", () => {
+    console.log(`Emerald Arcade: http://127.0.0.1:${port}`);
+  });
+}

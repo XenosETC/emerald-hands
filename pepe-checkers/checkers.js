@@ -679,6 +679,7 @@ function showSaveStatus(message) {
 
 function showSaveConflict() {
   saveConflict = true;
+  showSaveRetry(false);
   showSaveStatus(moveNumber
     ? "Another tab changed the saved match. Share this tab’s move log to keep it, then reload to resume the saved match."
     : "Another tab changed the saved match. Reload to resume the saved match.");
@@ -690,12 +691,22 @@ function canWriteMatch() {
   return false;
 }
 
+function showSaveRetry(visible) {
+  const button = $("retry-save");
+  const focused = document.activeElement === button;
+  button.hidden = !visible;
+  if (!visible && focused) {
+    $("close-match-options")?.focus({ preventScroll: true });
+  }
+}
+
 function saveMatch() {
   try {
     if (!canWriteMatch()) return;
     if (!moveNumber && !wins[1] && !wins[-1] && !draws) {
       localStorage.removeItem(matchKey);
       savedMatch = null;
+      showSaveRetry(false);
       showSaveStatus("");
       return;
     }
@@ -707,13 +718,16 @@ function saveMatch() {
     if (raw === null) {
       localStorage.removeItem(matchKey);
       savedMatch = null;
+      showSaveRetry(false);
       showSaveStatus("This match is too long to save.");
       return;
     }
     localStorage.setItem(matchKey, raw);
     savedMatch = raw;
+    showSaveRetry(false);
     showSaveStatus("Saved on this device.");
   } catch {
+    showSaveRetry(!saveConflict);
     showSaveStatus("Couldn’t update the local save.");
   }
 }
@@ -768,6 +782,7 @@ $("flip").onclick = () => {
   saveSettings();
 };
 $("restart").onclick = restart;
+$("retry-save").onclick = saveMatch;
 $("rematch").onclick = () => {
   restart();
   cells[focusIndex]?.focus();

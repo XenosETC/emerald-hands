@@ -234,6 +234,17 @@
     scheduleBot();
   }
 
+  function positionStatus(position, botTurn = false) {
+    const turn = sides[position.turn()];
+    if (position.isCheckmate()) return `Checkmate. ${position.turn() === "w" ? "Black" : "White"} wins.`;
+    if (position.isStalemate()) return "Draw by stalemate.";
+    if (position.isThreefoldRepetition()) return "Draw by threefold repetition.";
+    if (position.isInsufficientMaterial()) return "Draw by insufficient material.";
+    if (position.isDrawByFiftyMoves()) return "Draw by the fifty-move rule.";
+    if (position.isDraw()) return "Draw.";
+    return `${botTurn ? botName() : turn} to move.${position.isCheck() ? " Check." : ""}`;
+  }
+
   function render() {
     const reviewing = reviewPly !== null;
     const lastMove = reviewing ? history[reviewPly - 1] : history.at(-1);
@@ -241,7 +252,8 @@
     boardMove.textContent = lastMove
       ? `${reviewing ? "Reviewed move" : "Last move"} · ${lastMove.from} → ${lastMove.to}`
       : "";
-    const position = reviewing ? new Chess(lastMove?.after ?? DEFAULT_POSITION) : game;
+    // At the final ply, retain the live history needed to recognize repetition.
+    const position = reviewing && reviewPly !== history.length ? new Chess(lastMove?.after ?? DEFAULT_POSITION) : game;
     const threatened = new Set(showThreats ? squares.filter(button => {
       const square = button.dataset.square;
       const piece = position.get(square);
@@ -251,21 +263,12 @@
     threatNote.textContent = showThreats ? `${sides[position.turn()]}: ${threatened.size} ${threatened.size === 1 ? "piece is" : "pieces are"} attacked. Defended pieces count; rings do not show safe moves.` : "";
     const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
     const targets = new Map(moves.map(move => [move.to, move]));
-    const turn = sides[game.turn()];
     const check = game.isCheck();
     const mate = game.isCheckmate();
-    const stalemate = game.isStalemate();
     const draw = game.isDraw();
     finished = mate || draw;
     result = mate ? (game.turn() === "w" ? "0-1" : "1-0") : draw ? "1/2-1/2" : "*";
-    status.textContent = mate ? `Checkmate. ${game.turn() === "w" ? "Black" : "White"} wins.`
-      : stalemate ? "Draw by stalemate."
-      : game.isThreefoldRepetition() ? "Draw by threefold repetition."
-      : game.isInsufficientMaterial() ? "Draw by insufficient material."
-      : game.isDrawByFiftyMoves() ? "Draw by the fifty-move rule."
-      : draw ? "Draw."
-      : isBotTurn() ? `${botName()} to move.${check ? " Check." : ""}`
-      : `${turn} to move.${check ? " Check." : ""}`;
+    status.textContent = `${reviewing ? "Review · " : ""}${positionStatus(position, !reviewing && isBotTurn())}`;
     blackSeatName.textContent = mode === "local" ? "Black" : `Black · ${botName()}`;
     const positionCheck = reviewing ? position.isCheck() : check;
     const material = { w: 0, b: 0 };
