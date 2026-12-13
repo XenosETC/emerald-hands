@@ -1,0 +1,30 @@
+{
+  "services": [
+    {
+      "type": "web",
+      "runtime": "node",
+      "name": "pepe-poker-host",
+      "plan": "0.5c-512mb",
+      "numInstances": 1,
+      "autoDeployTrigger": "off",
+      "buildCommand": "npm ci --omit=dev",
+      "startCommand": "node scripts/dev-server.mjs",
+      "healthCheckPath": "/healthz",
+      "envVars": [
+        { "key": "NODE_VERSION", "value": "22" },
+        { "key": "NODE_ENV", "value": "production" },
+        { "key": "HOST", "value": "0.0.0.0" },
+        { "key": "PEPE_POKER_DATA_DIR", "value": "/var/data/pepe-poker" },
+        { "key": "PEPE_POKER_STANDALONE", "value": "1" },
+        { "key": "PEPE_POKER_TOURNAMENT_CREATION_KEY", "generateValue": true },
+        { "key": "PEPE_POKER_EPHEMERAL", "value": "0" }
+      ],
+      "disk": {
+        "name": "pepe-poker-private-state",
+        "mountPath": "/var/data",
+        "sizeGB": 1
+      }
+    }
+  ],
+  "previews": { "generation": "off" }
+}

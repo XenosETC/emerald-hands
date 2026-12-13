@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10231a">
+  <title>Pepe Poker · Tournament lobby</title>
+  <link rel="stylesheet" href="tournaments.css?v=1">
+</head>
+<body>
+  <header><a href="index.html">← Pepe Poker</a><h1>Private tournament lobby</h1><span class="chip-label">Play chips</span></header>
+  <main>
+    <section class="intro" aria-labelledby="preview-title">
+      <p class="eyebrow">Tournament foundation</p>
+      <h2 id="preview-title">Register your players. Preview the tables.</h2>
+      <p>Up to 16 players across two 8-seat tables. This lobby prepares a seating preview; tournament hands, blind schedules, eliminations and table balancing are not running yet.</p>
+      <p class="preview-badge">Seating preview · tournament hands not started</p>
+    </section>
+    <p id="connection" role="status" aria-live="polite"></p>
+    <div id="connection-actions" hidden><button id="retry-connection" type="button">Retry connection</button><button id="forget-seat" type="button" hidden>Forget saved event seat</button></div>
+    <section id="pending-request" class="pending" aria-labelledby="pending-title" hidden>
+      <h2 id="pending-title">Unconfirmed registration request</h2>
+      <p id="pending-message"></p>
+      <div class="actions"><button id="recover-pending" type="button">Recover pending request</button><button id="forget-pending" type="button">Forget request</button></div>
+    </section>
+    <section id="create-panel" class="panel" aria-labelledby="create-title">
+      <h2 id="create-title">Create a private event</h2>
+      <p>You will be its director. You can also register as a player after creating the event.</p>
+      <form id="create-form">
+        <label for="event-name">Event name</label><input id="event-name" name="event-name" maxlength="80" autocomplete="off" required placeholder="Friday night Pepes">
+        <label for="director-key">Director access key (if required by host)</label><input id="director-key" type="password" maxlength="256" autocomplete="off" spellcheck="false">
+        <p class="privacy">A private pilot host may require this key to create new events. It is sent only to that host and is not saved as your seat credential.</p>
+        <button id="create-event" type="submit">Create event</button>
+      </form>
+    </section>
+    <section id="event-panel" class="panel" aria-labelledby="event-title" hidden>
+      <div class="event-heading"><div><p class="eyebrow" id="event-stage"></p><h2 id="event-title"></h2></div><a href="tournaments.html">New event</a></div>
+      <p id="event-summary"></p>
+      <p id="your-role" class="role" role="status"></p>
+      <div class="invite"><label for="event-invite">Public event invite · no private seat key</label><input id="event-invite" readonly type="url"><button id="copy-invite" type="button">Copy invite</button><p id="invite-status" role="status"></p></div>
+      <form id="join-form">
+        <label for="player-name">Screen name</label><input id="player-name" name="player-name" maxlength="20" autocomplete="nickname" required>
+        <button id="join-event" type="submit">Register as a player</button>
+      </form>
+      <section id="director-controls" aria-labelledby="director-title" hidden>
+        <h3 id="director-title">Director controls</h3>
+        <p id="director-help">When everyone has registered, close registration and prepare the seating preview. This does not start hands.</p>
+        <button id="prepare-seating" type="button">Close registration &amp; preview seats</button>
+      </section>
+      <section aria-labelledby="players-title"><h3 id="players-title">Registered players</h3><ol id="entrants"></ol><p id="empty-entrants">Share the invite to register the first player.</p></section>
+      <section id="seating-panel" aria-labelledby="seating-title" hidden><h3 id="seating-title">Seating preview</h3><p class="preview-badge">Assignments only · tournament hands not started</p><div id="tables"></div></section>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <p class="privacy">This browser keeps your private event seat. Invite links never grant director or player access. Keep this browser's site data to reconnect.</p>
+  </main>
+  <script type="module" src="tournaments.js?v=1"></script>
+</body>
+</html>

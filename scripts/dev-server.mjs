@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { createPokerHandler } from '../pepe-poker/rooms.mjs';
 import { createRoomStore } from '../pepe-poker/room-store.mjs';
 import { acquireRoomHostLock } from '../pepe-poker/room-host-lock.mjs';
+import { createTournamentHandler } from '../pepe-poker/tournaments-api.mjs';
+import { isPokerPublicPath } from '../pepe-poker/public-assets.mjs';
 
 const root = normalize(join(import.meta.dirname, ".."));
 const port = Number(process.env.PORT || 4173);
@@ -25,7 +27,10 @@ function inside(directory, path) {
   return child === '' || (!child.startsWith('..') && !isAbsolute(child));
 }
 
-function serveRequest(request, response, pokerRequest, privateDirectory) {
+function serveRequest(request, response, pokerRequest, tournamentRequest, privateDirectory, pokerOnly) {
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('X-Frame-Options', 'DENY');
+  response.setHeader('Referrer-Policy', 'same-origin');
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
   catch { response.writeHead(400).end('Invalid request path'); return; }
@@ -38,6 +43,15 @@ function serveRequest(request, response, pokerRequest, privateDirectory) {
     void pokerRequest(request, response, pathname);
     return;
   }
+  if (pathname === '/api/pepe-poker-tournaments' || pathname.startsWith('/api/pepe-poker-tournaments/')) {
+    void tournamentRequest(request, response, pathname);
+    return;
+  }
+  if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed'); return; }
+  if (pokerOnly && (pathname === '/' || pathname === '/index.html')) {
+    response.writeHead(302, { Location: '/pepe-poker/index.html', 'cache-control': 'no-store' }).end(); return;
+  }
+  if (pokerOnly && !isPokerPublicPath(pathname)) { response.writeHead(404).end('Not found'); return; }
   const requested = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   try {
     const path = normalize(join(root, requested));
@@ -47,7 +61,8 @@ function serveRequest(request, response, pokerRequest, privateDirectory) {
       return;
     }
     const realPath = realpathSync(path);
-    if (!inside(realpathSync(root), realPath) || (privateDirectory && inside(realpathSync(privateDirectory), realPath))) {
+    const resolvedPublicPath = '/' + relative(realpathSync(root), realPath).replaceAll('\\', '/');
+    if (!inside(realpathSync(root), realPath) || (privateDirectory && inside(realpathSync(privateDirectory), realPath)) || (pokerOnly && !isPokerPublicPath(resolvedPublicPath))) {
       response.writeHead(404).end('Not found'); return;
     }
     response.writeHead(200, { "content-type": types[extname(path)] || "application/octet-stream" });
@@ -63,22 +78,26 @@ function serveRequest(request, response, pokerRequest, privateDirectory) {
   }
 }
 
-export function createArcadeServer({ pokerDataDirectory = process.env.PEPE_POKER_DATA_DIR || null } = {}) {
+export function createArcadeServer({ pokerDataDirectory = process.env.PEPE_POKER_DATA_DIR || null, pokerOnly = process.env.PEPE_POKER_STANDALONE === '1' } = {}) {
   const privateDirectory = pokerDataDirectory ? resolve(pokerDataDirectory) : null;
   const pokerRequest = createPokerHandler(privateDirectory ? { store: createRoomStore({ directory: privateDirectory }) } : {});
-  return createServer((request, response) => serveRequest(request, response, pokerRequest, privateDirectory));
+  const tournamentRequest = createTournamentHandler({
+    ...(privateDirectory ? { store: createRoomStore({ directory: join(privateDirectory, 'tournaments') }) } : {}),
+    creationKey: process.env.PEPE_POKER_TOURNAMENT_CREATION_KEY || null
+  });
+  return createServer((request, response) => serveRequest(request, response, pokerRequest, tournamentRequest, privateDirectory, pokerOnly));
 }
 
 // Production entry point: claim the local writer lease before loading or
 // restoring snapshots. createArcadeServer remains a low-level test factory.
-export async function startArcadeHost({ pokerDataDirectory = process.env.PEPE_POKER_EPHEMERAL === '1' ? null : process.env.PEPE_POKER_DATA_DIR || resolve(root, '.local/pepe-poker'), host = process.env.HOST || '127.0.0.1', port: listenPort = port } = {}) {
+export async function startArcadeHost({ pokerDataDirectory = process.env.PEPE_POKER_EPHEMERAL === '1' ? null : process.env.PEPE_POKER_DATA_DIR || resolve(root, '.local/pepe-poker'), host = process.env.HOST || '127.0.0.1', port: listenPort = port, pokerOnly = process.env.PEPE_POKER_STANDALONE === '1' } = {}) {
   const lease = pokerDataDirectory ? await acquireRoomHostLock({ directory: pokerDataDirectory }) : null;
   let server;
   let whenClosed;
   let releasePromise;
   const release = () => releasePromise ??= Promise.resolve().then(() => lease?.release());
   try {
-    server = createArcadeServer({ pokerDataDirectory });
+    server = createArcadeServer({ pokerDataDirectory, pokerOnly });
     whenClosed = new Promise(resolve => server.once('close', () => {
       resolve();
       void release().catch(error => console.error(error.message));

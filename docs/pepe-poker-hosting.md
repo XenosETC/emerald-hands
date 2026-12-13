@@ -1,6 +1,6 @@
 # Pepe Poker: persistent private hosting
 
-The current milestone is reliable private play-chip tables. Tournament registration, scheduled blind levels, table balancing and a shared tournament director are future work. Existing cash-table presets and rebuys remain unchanged.
+The host supports private play-chip tables plus a durable tournament registration and seating preview. Tournament hands, scheduled blind levels, live table balancing and elimination are future work. Existing cash-table presets and rebuys remain unchanged.
 
 ## Run a persistent host
 
@@ -34,4 +34,8 @@ See [storage details](poker-room-storage.md), [restart model](poker-restart-mode
 
 ## Next milestone
 
-Deploy the single-host service on a chosen platform with a persistent volume, HTTPS, restricted backups and a restart drill. Add coordinated transactional storage before multiple workers or hosts. Then build a private tournament director with explicit registration, starting stacks, blind schedule and elimination rules. Move players only at hand boundaries, preserve stack conservation across tables, and prove recovery during moves before adding automatic table balancing or a final table. Tournament rules need a separate product decision; this change does not silently choose freezeout or rebuy rules.
+The separate [Render deployment](poker-deployment.md) uses one paid Node service with a private volume, HTTPS, a health check and explicit public browser assets. It preserves the existing static arcade service. Connect the target Render account before provisioning, then run the documented hosted restart drill; local process tests are not proof of an actual Render deployment.
+
+The [tournament preview](poker-tournament-foundation.md) now registers up to 16 entrants and prepares stable balanced seating. Events are stored privately beneath the host's data directory in `tournaments/`, covered by the same writer lease. This prototype keeps at most 100 events per host and does not expire or delete events automatically; it has no public event listing or administrative deletion endpoint. Back up this subdirectory along with private rooms.
+
+Before tournament hands, agree on starting stacks, blind schedule and elimination/rebuy rules. Add transactional coordination before transferring chips or players across multiple live rooms. Move players only at hand boundaries, preserve stack conservation across tables, and prove crash recovery during moves before adding automatic balancing or a final table. No freezeout or rebuy tournament policy is silently selected here.
