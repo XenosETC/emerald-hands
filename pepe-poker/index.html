@@ -15,6 +15,7 @@
     <button id="invite" type="button" hidden>Share invite</button>
     <button id="emotes" type="button" aria-haspopup="dialog" aria-controls="emotes-dialog" hidden>Emotes</button>
     <button id="tables" type="button" aria-haspopup="dialog" aria-controls="tables-dialog">Tables</button>
+    <button id="seat-recovery" type="button" aria-haspopup="dialog" aria-controls="seat-recovery-dialog">Recover seat</button>
     <a id="exit-practice" class="back" href="index.html" hidden>Exit practice</a>
   </header>
   <a id="jump-to-actions" class="skip-link" href="#actions" hidden>Skip to table controls</a>
@@ -33,6 +34,11 @@
           <button type="button" id="connection-new-table">Return to table setup</button>
         </div>
       </div>
+      <section id="pending-seat" class="seat-pending" aria-label="Unconfirmed seat" hidden>
+        <p id="pending-seat-message" role="status"></p>
+        <button id="retry-seat" type="button">Recover pending seat</button>
+        <button id="discard-seat" type="button">Forget pending request</button>
+      </section>
       <div class="table">
         <div id="dealer-flight" aria-hidden="true"></div>
         <div id="seats" aria-label="Seats"></div>
@@ -243,7 +249,23 @@
     <div class="table-link-actions"><a id="open-table-link" target="_blank" rel="noopener" hidden>Open table ↗</a><a id="watch-table-link" target="_blank" rel="noopener" hidden>Watch table ↗</a></div>
     <h3>Known tables</h3><div id="known-tables"></div>
   </dialog>
-  <script type="module" src="table.js?v=persistent-reconnect-5"></script>
+  <dialog id="seat-recovery-dialog" aria-labelledby="seat-recovery-title">
+    <div class="screen-dialog-heading"><h2 id="seat-recovery-title">Private seat recovery</h2><button id="close-seat-recovery" type="button">Done</button></div>
+    <p>A recovery code grants control of your seat, including your private cards. Save it privately. Do not share it as an invite.</p>
+    <button id="show-seat-code" type="button" hidden>Show my recovery code</button>
+    <div id="seat-code-backup" hidden>
+      <label for="seat-code">Your private recovery code</label>
+      <textarea id="seat-code" readonly rows="4" spellcheck="false" autocomplete="off"></textarea>
+      <button id="copy-seat-code" type="button">Copy private code</button>
+    </div>
+    <form id="restore-seat-form">
+      <label for="restore-seat-code">Paste a saved recovery code</label>
+      <textarea id="restore-seat-code" rows="4" spellcheck="false" autocomplete="off" maxlength="512" required></textarea>
+      <button id="restore-seat" type="submit">Restore seat</button>
+    </form>
+    <p id="seat-recovery-status" role="status"></p>
+  </dialog>
+  <script type="module" src="table.js?v=seat-recovery-6"></script>
 <script src="screen.js?v=tables-3"></script>
 </body>
 </html>

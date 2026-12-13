@@ -123,6 +123,8 @@ test('corrupt chips, cards, seats, credentials and non-JSON data reject without 
     room => { room.players[0].token = 'raw-bearer-token'; },
     room => { room.players[0].tokenHash = 'not-a-hash'; },
     room => { room.players[1].tokenHash = room.players[0].tokenHash; },
+    room => { room.creationKeyHash = room.players[1].tokenHash; },
+    room => { room.creationKeyHash = 'plaintext'; },
     room => { room.turn = 8; },
     room => { room.turn = -1; },
     room => { room.players[room.turn].folded = true; },

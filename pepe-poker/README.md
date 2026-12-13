@@ -4,6 +4,8 @@ Private, play-chip no-limit Hold'em for up to eight seats, with solo bot practic
 
 Run `npm run dev` from the repository root, then open `/pepe-poker/index.html` at the printed server address. The CLI now saves new tables in `.local/pepe-poker`; keep that private directory across restarts. Set `PEPE_POKER_DATA_DIR` to use a persistent volume. Keep the original browser's site data to reconnect to its seat.
 
+Use **Seat recovery** to back up a private code or restore it in another browser. Keep that code private: it grants control of your seat. An unconfirmed create/join request can be recovered explicitly after refreshing the same tab, without creating a duplicate seat. Normal bets are never replayed automatically.
+
 See the [persistent-hosting guide](../docs/pepe-poker-hosting.md) for deployment boundaries, backup/privacy requirements, test commands and the path toward multi-table tournaments. This milestone implements single-host recovery; it does not implement tournaments or deploy an online service.
 
 Run `npm run test:poker` for engine, room API, storage and restart integration checks. Browser regressions live in `scripts/browser/poker-*.spec.cjs`.

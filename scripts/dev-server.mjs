@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { createPokerHandler } from '../pepe-poker/rooms.mjs';
 import { createRoomStore } from '../pepe-poker/room-store.mjs';
+import { acquireRoomHostLock } from '../pepe-poker/room-host-lock.mjs';
 
 const root = normalize(join(import.meta.dirname, ".."));
 const port = Number(process.env.PORT || 4173);
@@ -28,6 +29,11 @@ function serveRequest(request, response, pokerRequest, privateDirectory) {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
   catch { response.writeHead(400).end('Invalid request path'); return; }
+  if (pathname === '/healthz') {
+    response.writeHead(request.method === 'GET' ? 200 : 405, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    response.end(JSON.stringify(request.method === 'GET' ? { status: 'ready', poker: { durable: Boolean(privateDirectory) } } : { error: 'Method not allowed.' }));
+    return;
+  }
   if (pathname === '/api/pepe-poker' || pathname.startsWith('/api/pepe-poker/')) {
     void pokerRequest(request, response, pathname);
     return;
@@ -63,9 +69,53 @@ export function createArcadeServer({ pokerDataDirectory = process.env.PEPE_POKER
   return createServer((request, response) => serveRequest(request, response, pokerRequest, privateDirectory));
 }
 
+// Production entry point: claim the local writer lease before loading or
+// restoring snapshots. createArcadeServer remains a low-level test factory.
+export async function startArcadeHost({ pokerDataDirectory = process.env.PEPE_POKER_EPHEMERAL === '1' ? null : process.env.PEPE_POKER_DATA_DIR || resolve(root, '.local/pepe-poker'), host = process.env.HOST || '127.0.0.1', port: listenPort = port } = {}) {
+  const lease = pokerDataDirectory ? await acquireRoomHostLock({ directory: pokerDataDirectory }) : null;
+  let server;
+  let whenClosed;
+  let releasePromise;
+  const release = () => releasePromise ??= Promise.resolve().then(() => lease?.release());
+  try {
+    server = createArcadeServer({ pokerDataDirectory });
+    whenClosed = new Promise(resolve => server.once('close', () => {
+      resolve();
+      void release().catch(error => console.error(error.message));
+    }));
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(listenPort, host, () => { server.off('error', reject); resolve(); });
+    });
+  } catch (error) {
+    await release();
+    throw error;
+  }
+  let closePromise;
+  return {
+    server,
+    close() {
+      return closePromise ??= (async () => {
+        const timeout = setTimeout(() => server.closeAllConnections(), 10_000);
+        timeout.unref();
+        try {
+          if (server.listening) server.close();
+          // listening becomes false as soon as close() starts, before pending
+          // requests finish. Ownership must last through the actual close event.
+          await whenClosed;
+        } finally { clearTimeout(timeout); }
+        await release();
+      })();
+    }
+  };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const pokerDataDirectory = process.env.PEPE_POKER_EPHEMERAL === '1' ? null : process.env.PEPE_POKER_DATA_DIR || resolve(root, '.local/pepe-poker');
-  createArcadeServer({ pokerDataDirectory }).listen(port, process.env.HOST || "127.0.0.1", () => {
-    console.log(`Emerald Arcade: http://127.0.0.1:${port}`);
-  });
+  try {
+    const hosted = await startArcadeHost();
+    console.log(`Emerald Arcade: http://127.0.0.1:${hosted.server.address().port}`);
+    const shutdown = () => { void hosted.close().catch(error => { console.error(error.message); process.exitCode = 1; }); };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

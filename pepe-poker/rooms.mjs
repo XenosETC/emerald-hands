@@ -31,12 +31,12 @@ async function body(request) {
   return input;
 }
 
-function addPlayer(room, name, avatarId = DEFAULT_AVATAR_ID, bot = false) {
+function addPlayer(room, name, avatarId = DEFAULT_AVATAR_ID, bot = false, seatKey) {
   if (room.players.length >= 8) throw new Error("This table is full (8 players maximum).");
   if (typeof name !== "string" || !name.trim() || name.trim().length > 20) throw new Error("Enter a name with 1–20 characters.");
   if (room.players.some(player => player.name.toLowerCase() === name.trim().toLowerCase())) throw new Error("That name is already seated.");
   if (!avatarIds.has(avatarId)) throw new Error("Choose an avatar from the gallery.");
-  const token = bot ? null : id();
+  const token = bot ? null : seatKey ?? id();
   const { startingStack } = room.settings;
   const player = { tokenHash: token ? hashToken(token) : null, bot, name: name.trim(), avatarId, stack: startingStack, chipsBought: startingStack, cards: [], folded: true, bet: 0, total: 0 };
   room.players.push(player);
@@ -120,6 +120,26 @@ function matchesToken(stored, token) {
     timingSafeEqual(Buffer.from(stored, "hex"), Buffer.from(hashToken(token), "hex"));
 }
 
+function seatKey(input) {
+  if (!Object.hasOwn(input, "seatKey")) return undefined;
+  const key = input.seatKey;
+  if (typeof key !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(key) || Buffer.from(key, "base64url").toString("base64url") !== key) {
+    throw new Error("Use a valid private seat recovery key.");
+  }
+  return key;
+}
+
+function receiptConflict() {
+  const error = new Error("This recovery key belongs to a different seat request. Resume the original request or start a new one.");
+  error.status = 409;
+  throw error;
+}
+
+function sameSeatRequest(player, input, requireName = false) {
+  if ((requireName || Object.hasOwn(input, "name")) && (typeof input.name !== "string" || input.name.trim() !== player.name)) return false;
+  return !Object.hasOwn(input, "avatarId") || input.avatarId === player.avatarId;
+}
+
 export function createPokerHandler({ store = createMemoryRoomStore() } = {}) {
   const rooms = new Map();
   const durable = store.kind === "durable";
@@ -166,8 +186,19 @@ export function createPokerHandler({ store = createMemoryRoomStore() } = {}) {
     try {
       if (pathname === "/api/pepe-poker" && request.method === "POST") {
         const input = await body(request);
+        const key = seatKey(input);
         for (const room of rooms.values()) {
           if (Date.now() - room.touched > roomLifetime) expire(room);
+        }
+        if (key) {
+          const existing = [...rooms.values()].find(room => matchesToken(room.creationKeyHash, key));
+          if (existing) {
+            if (!sameSeatRequest(existing.players[0], input, true) ||
+                (input.avatarId === undefined ? DEFAULT_AVATAR_ID : input.avatarId) !== existing.players[0].avatarId ||
+                (input.preset === undefined ? DEFAULT_TABLE.id : input.preset) !== existing.settings.id ||
+                (input.practice === true) !== existing.practice) receiptConflict();
+            return respond(200, { token: key, recovered: true, state: state(existing, 0, durable) });
+          }
         }
         if (rooms.size >= 500) throw new Error("The room server is full.");
         const preset = input.preset === undefined ? DEFAULT_TABLE : TABLE_PRESETS.find(table => table.id === input.preset);
@@ -176,7 +207,8 @@ export function createPokerHandler({ store = createMemoryRoomStore() } = {}) {
           id: id(), practice: input.practice === true, settings: preset, players: [], board: [], history: [], turn: -1, button: -1, revision: 0,
           hand: 0, street: "Waiting for players", result: "", chat: [], touched: Date.now()
         };
-        const token = addPlayer(room, input.name, input.avatarId);
+        if (key) room.creationKeyHash = hashToken(key);
+        const token = addPlayer(room, input.name, input.avatarId, false, key);
         if (room.practice) {
           const botName = room.players[0].name.toLowerCase() === "kekbot" ? "River Pepe" : "Kekbot";
           addPlayer(room, botName, "mecha", true);
@@ -191,10 +223,20 @@ export function createPokerHandler({ store = createMemoryRoomStore() } = {}) {
       // Read the bounded body before taking the authoritative room reference.
       // A slow request must not retain a stale object across another transaction.
       const input = operation ? await body(request) : null;
+      const key = operation === "join" ? seatKey(input) : undefined;
       const room = match && rooms.get(match[1]);
       if (!room || Date.now() - room.touched > roomLifetime) {
         if (room) expire(room);
         return respond(404, { error: "Room not found. Check the invite link or create a table." });
+      }
+      // The key is a bearer credential, generated before joining. Recover its
+      // accepted seat before full/name checks or clock processing can mutate it.
+      if (key && !room.practice) {
+        const claimed = room.players.findIndex(player => matchesToken(player.tokenHash, key));
+        if (claimed >= 0) {
+          if (!sameSeatRequest(room.players[claimed], input)) receiptConflict();
+          return respond(200, { token: key, recovered: true, state: state(room, claimed, durable) });
+        }
       }
       const token = request.headers.authorization?.replace(/^Bearer /, "");
       const index = token ? room.players.findIndex(player => matchesToken(player.tokenHash, token)) : -1;
@@ -205,7 +247,7 @@ export function createPokerHandler({ store = createMemoryRoomStore() } = {}) {
       transaction = { room, previous: structuredClone(room) };
       advanceClock(room);
       if (operation === "join") {
-        const token = addPlayer(room, input.name, input.avatarId);
+        const token = addPlayer(room, input.name, input.avatarId, false, key);
         room.revision++;
         room.touched = Date.now();
         return respond(200, { token, state: state(room, room.players.length - 1, durable) });

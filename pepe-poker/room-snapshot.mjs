@@ -144,6 +144,10 @@ export function validateRoom(room) {
     }
   }
   requireValue(ownedChips === boughtChips, 'chip conservation');
+  if (room.creationKeyHash !== undefined) {
+    requireValue(typeof room.creationKeyHash === 'string' && /^[a-f0-9]{64}$/.test(room.creationKeyHash) &&
+      room.creationKeyHash === room.players[0].tokenHash && !room.players[0].bot, 'creation receipt');
+  }
   seat(room.turn, 'turn', count); seat(room.button, 'dealer', count);
   seat(room.smallBlind, 'small blind seat', count, true); seat(room.bigBlind, 'big blind seat', count, true);
   cards(room.board, 'board', boardLengths);

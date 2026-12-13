@@ -4,6 +4,7 @@ import { headsUpCallOdds, potRaiseTo, raiseCommitment } from "./bet-sizing.mjs?v
 import { formatHandExport, potBreakdownLines } from "./hand-export.mjs?v=2";
 import { REPLAY_STREETS, replayStreetStarts } from "./hand-replay.mjs?v=1";
 import { REACTIONS, REACTION_COOLDOWN } from "./reaction-catalog.mjs?v=1";
+import { newSeatKey, encodeSeatRecovery, decodeSeatRecovery, readPendingSeat } from "./seat-recovery.mjs?v=1";
 
 const $ = id => document.getElementById(id);
 const api = "/api/pepe-poker";
@@ -26,6 +27,10 @@ if (!watching && !token && room) {
   try { token = localStorage.getItem("pepe-poker:seat:" + room); } catch { /* Optional reconnect storage. */ }
 }
 let state;
+const pendingSeatKey = "pepe-poker:pending-seat";
+let pendingSeat;
+let pendingSeatStored = true;
+try { pendingSeat = readPendingSeat(sessionStorage.getItem(pendingSeatKey)); } catch { /* Pending recovery remains available in this tab's memory. */ }
 let busy = false;
 let raiseDraftKey = null;
 let submission = 0;
@@ -33,6 +38,7 @@ let polling = false;
 let missingRoom = false;
 let recovering = false;
 let seenRestoration = null;
+let restoreGeneration = 0;
 let reacting = false;
 let reactionNotice = "";
 let sendingChat = false;
@@ -666,9 +672,41 @@ function renderPersistence() {
   if (status.textContent !== message) status.textContent = message;
 }
 
+function renderSeatRecovery() {
+  $("pending-seat").hidden = !pendingSeat || watching;
+  $("pending-seat-message").textContent = pendingSeat
+    ? `A seat request for ${pendingSeat.input.name} is unconfirmed. Recover it before creating another seat.${pendingSeatStored ? ' This request survives a reload in this tab.' : ' Browser storage is blocked; keep this tab open until recovered.'}` : "";
+  $("retry-seat").disabled = busy;
+  $("discard-seat").disabled = busy;
+  $("show-seat-code").hidden = !(state?.index >= 0 && token);
+  $("restore-seat").disabled = busy;
+}
+
+function savePendingSeat(value) {
+  pendingSeat = value;
+  try {
+    if (value) sessionStorage.setItem(pendingSeatKey, JSON.stringify(value));
+    else sessionStorage.removeItem(pendingSeatKey);
+    pendingSeatStored = true;
+  } catch { pendingSeatStored = false; }
+  renderSeatRecovery();
+}
+
+function rememberSeat() {
+  try { sessionStorage.setItem("pepe-poker:" + room, token); } catch { /* Active seat still works in memory. */ }
+  if (!state.practice) {
+    try { localStorage.setItem("pepe-poker:seat:" + room, token); } catch { /* Reload can use session storage. */ }
+  }
+  const url = new URL(location.href);
+  url.searchParams.set("room", room);
+  url.searchParams.delete("watch");
+  history.replaceState(null, "", url);
+}
+
 function render() {
   renderPersistence();
   const seated = state?.index >= 0;
+  renderSeatRecovery();
   $("turn-sound").hidden = !seated || !window.AudioContext;
   renderChat(seated && !state.practice);
   renderRecap();
@@ -688,7 +726,8 @@ function render() {
   $("invite").hidden = !room || missingRoom || Boolean(state?.practice);
   $("exit-practice").hidden = !state?.practice;
   $("new-table").hidden = !missingRoom;
-  $("enter").disabled = missingRoom || recovering || Boolean(room && !state);
+  $("enter").disabled = missingRoom || recovering || Boolean(room && !state) || Boolean(pendingSeat);
+  $("practice").disabled = Boolean(pendingSeat);
   $("enter").textContent = room ? (!state && !missingRoom ? "Connecting…" : "Join table") : "Create table";
   $("preset-label").hidden = Boolean(room);
   $("practice").hidden = Boolean(room);
@@ -810,8 +849,8 @@ function updateClock() {
   $("turn-indicator").hidden = !$("waiting").textContent;
 }
 
-async function request(path, input) {
-  const headers = token ? { authorization: "Bearer " + token } : {};
+async function request(path, input, seatToken = token) {
+  const headers = seatToken ? { authorization: "Bearer " + seatToken } : {};
   if (input) headers["content-type"] = "application/json";
   let response;
   try {
@@ -949,40 +988,45 @@ async function poll() {
   }
 }
 
-async function submit(path, input) {
-  if (busy || recovering) return;
+async function submit(path, input, receiptRecovery = false) {
+  if (busy || (recovering && !receiptRecovery)) return;
   pauseReplayPlayback();
   submission += 1;
   busy = true;
   resetAutoDeal();
   for (const button of document.querySelectorAll(".controls button")) button.disabled = true;
   try {
-    const result = await request(path, input);
-    state = tableState(result);
+    // A pending request may belong to a different table from the active seat.
+    // Do not replace that seat or send its credential while checking a receipt.
+    const result = await request(path, input, receiptRecovery ? null : token);
+    const expectedRoom = receiptRecovery ? (path ? path.split('/')[1] : null) : room;
+    const update = tableState(result, expectedRoom);
+    if (receiptRecovery && (result.token !== input.seatKey || !(update.index >= 0))) {
+      throw Object.assign(new Error("The pending seat could not be confirmed."), { unconfirmed: true });
+    }
+    state = update;
     if (result.token) {
+      watching = missingRoom = recovering = false;
+      $("actions").inert = false;
       showConnection("");
       room = state.id;
       token = result.token;
       seenRestoration = restorationKey(state);
-      try {
-        sessionStorage.setItem("pepe-poker:" + room, token);
-      } catch { /* The in-memory token still keeps this seat active. */ }
-      if (!state.practice) {
-        try { localStorage.setItem("pepe-poker:seat:" + room, token); } catch { /* Reload still uses session storage. */ }
-      }
+      rememberSeat();
+      if (pendingSeat?.input.seatKey === token) savePendingSeat(null);
       try {
         const player = state.players[state.index];
         localStorage.setItem(profileKey, JSON.stringify({ name: player.name, avatarId: input.avatarId }));
       } catch { /* A stored profile is optional. */ }
-      const url = new URL(location.href);
-      url.searchParams.set("room", room);
-      history.replaceState(null, "", url);
     }
     $("notice").textContent = "";
     render();
     return true;
   } catch (error) {
-    if (room && (error.connectionFailed || error.unconfirmed)) {
+    if (pendingSeat && (path === "" || path.endsWith("/join")) && !error.connectionFailed && !error.unconfirmed && error.status >= 400 && error.status < 500) savePendingSeat(null);
+    if (receiptRecovery) {
+      $("notice").textContent = "Could not recover the pending seat. Your current seat is unchanged. " + error.message;
+    } else if (room && (error.connectionFailed || error.unconfirmed)) {
       startRecovery(error.connectionFailed ? connectionLostMessage() : "The action could not be confirmed. Checking the latest table state.");
       $("notice").textContent = "That action is not repeated automatically. Check the table state before trying again.";
     } else {
@@ -992,7 +1036,9 @@ async function submit(path, input) {
   } finally {
     busy = false;
     for (const button of document.querySelectorAll(".controls button")) button.disabled = false;
-    $("enter").disabled = missingRoom || recovering || Boolean(room && !state);
+    $("enter").disabled = missingRoom || recovering || Boolean(room && !state) || Boolean(pendingSeat);
+    $("practice").disabled = Boolean(pendingSeat);
+    renderSeatRecovery();
     updateRaiseLabel();
   }
 }
@@ -1000,6 +1046,7 @@ async function submit(path, input) {
 $("join").addEventListener("submit", event => {
   event.preventDefault();
   if (watching) return;
+  if (pendingSeat) return;
   if (missingRoom || (room && !state)) return;
   const selected = $("avatar-options").querySelector("input:checked");
   const input = {
@@ -1010,9 +1057,90 @@ $("join").addEventListener("submit", event => {
     input.preset = $("preset").value;
     input.practice = event.submitter === $("practice");
   }
-  void submit(room ? "/" + room + "/join" : "", input);
+  try { input.seatKey = newSeatKey(); }
+  catch { $("notice").textContent = "Seat recovery needs a secure browser connection. Open this arcade over HTTPS or localhost."; return; }
+  const path = room ? "/" + room + "/join" : "";
+  savePendingSeat({ path, input });
+  void submit(path, input);
+});
+$("retry-seat").onclick = () => {
+  if (busy || !pendingSeat) return;
+  const attempt = pendingSeat;
+  void submit(attempt.path, attempt.input, true);
+};
+$("discard-seat").onclick = () => {
+  if (busy) return;
+  savePendingSeat(null);
+  $("notice").textContent = "Pending request forgotten. If it was accepted, that seat still exists; forgetting does not remove it.";
+  render();
+};
+$("seat-recovery").onclick = () => {
+  renderSeatRecovery();
+  $("seat-recovery-status").textContent = "";
+  $("seat-recovery-dialog").showModal();
+};
+$("close-seat-recovery").onclick = () => { restoreGeneration++; $("seat-recovery-dialog").close(); };
+$("seat-recovery-dialog").addEventListener("keydown", event => event.stopPropagation());
+$("seat-recovery-dialog").addEventListener("cancel", () => { restoreGeneration++; });
+$("seat-recovery-dialog").addEventListener("close", () => {
+  restoreGeneration++;
+  $("seat-code").value = "";
+  $("restore-seat-code").value = "";
+  $("seat-code-backup").hidden = true;
+  $("seat-recovery").focus({ preventScroll: true });
+});
+$("show-seat-code").onclick = () => {
+  if (!(state?.index >= 0) || !token) return;
+  $("seat-code").value = encodeSeatRecovery({ room, token });
+  $("seat-code-backup").hidden = false;
+};
+$("copy-seat-code").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("seat-code").value);
+    $("seat-recovery-status").textContent = "Private code copied. Keep it out of chats and invite links.";
+  } catch {
+    $("seat-code").focus(); $("seat-code").select();
+    $("seat-recovery-status").textContent = "Copy the selected private code and store it securely.";
+  }
+};
+$("restore-seat-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy) return;
+  let seat;
+  try { seat = decodeSeatRecovery($("restore-seat-code").value); }
+  catch (error) { $("seat-recovery-status").textContent = error.message; return; }
+  submission++; busy = true;
+  const generation = ++restoreGeneration;
+  $("restore-seat").disabled = true;
+  $("seat-recovery-status").textContent = "Checking your saved seat…";
+  try {
+    // Validate with the host before replacing this tab's private credential.
+    const update = tableState(await request("/" + seat.room, undefined, seat.token), seat.room);
+    if (generation !== restoreGeneration || !$("seat-recovery-dialog").open) return;
+    if (!(update.index >= 0)) throw new Error("That code did not restore a seated player.");
+    pauseReplayPlayback(); resetAutoDeal();
+    room = seat.room; token = seat.token; state = update;
+    watching = missingRoom = recovering = false;
+    seenRestoration = restorationKey(state);
+    $("actions").inert = false;
+    rememberSeat();
+    $("seat-code").value = "";
+    $("seat-code-backup").hidden = true;
+    $("restore-seat-code").value = "";
+    $("seat-recovery-dialog").close();
+    showConnection("Private seat restored. Save your recovery code somewhere private.");
+    $("notice").textContent = "";
+    render();
+  } catch (error) {
+    if (generation !== restoreGeneration || !$("seat-recovery-dialog").open) return;
+    $("seat-recovery-status").textContent = error.connectionFailed
+      ? "Could not reach the host. Your current seat is unchanged; try again when connected."
+      : "The host could not restore that seat. Check the code and whether the table is still available.";
+  } finally { busy = false; render(); }
 });
 $("new-table").onclick = () => {
+  restoreGeneration++;
+  // Changing the lobby never repeats a pending seat request.
   room = token = null;
   watching = false; state = undefined;
   missingRoom = false;
