@@ -24,3 +24,6 @@ playwright-report/
 __pycache__/
 *.pyc
 *.blend1
+
+# Private host state: shuffled decks, hole cards and hashed seat credentials.
+/.local/

@@ -32,6 +32,7 @@ let submission = 0;
 let polling = false;
 let missingRoom = false;
 let recovering = false;
+let seenRestoration = null;
 let reacting = false;
 let reactionNotice = "";
 let sendingChat = false;
@@ -133,7 +134,9 @@ function buildAvatarPicker() {
   try {
     profile = JSON.parse(localStorage.getItem(profileKey) || "null");
   } catch { /* The default works when storage is unavailable. */ }
-  if (typeof profile?.name === "string") $("name").value = profile.name.slice(0, 20);
+  // A new tab can become interactive before module imports finish loading.
+  // Preserve a name already entered while the avatar/profile picker starts.
+  if (typeof profile?.name === "string" && !$("name").value) $("name").value = profile.name.slice(0, 20);
   const selected = avatarsById.get(profile?.avatarId) ?? defaultAvatar;
   previewAvatar(selected);
   $("avatar-options").replaceChildren(...AVATARS.map(avatar => {
@@ -645,7 +648,26 @@ function renderPracticeDecision(allowed, player) {
   }
 }
 
+function restorationKey(update) {
+  const restoredAt = update?.persistence?.restoredAt;
+  return Number.isFinite(restoredAt) && restoredAt > 0 ? `${update.id}:${restoredAt}` : null;
+}
+
+function renderPersistence() {
+  const durability = state?.persistence;
+  const label = $("durability-label");
+  label.hidden = !durability?.durable;
+  label.title = "This host saves the table between restarts. This browser keeps your private seat key.";
+  const status = $("persistence-status");
+  status.hidden = !durability;
+  const message = !durability ? "" : durability.durable
+    ? "This table is saved by its host. Reopen its link in this browser to restore your seat while the room remains available. Keep this browser’s site data to retain your seat key."
+    : "This host keeps the table only while its server is running. A host restart can remove it.";
+  if (status.textContent !== message) status.textContent = message;
+}
+
 function render() {
+  renderPersistence();
   const seated = state?.index >= 0;
   $("turn-sound").hidden = !seated || !window.AudioContext;
   renderChat(seated && !state.practice);
@@ -767,6 +789,7 @@ function updateRaiseLabel() {
 }
 
 function updateClock() {
+  if (recovering) { updateTurnCue(false); return; }
   if (!(state?.index >= 0)) return;
   const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
   updateTurnCue(Boolean(state.options && seconds > 0));
@@ -800,11 +823,25 @@ async function request(path, input) {
     throw Object.assign(new Error("Couldn’t reach the table. Check your connection and try again."), { connectionFailed: true });
   }
   if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("This table needs the Pepe Poker server. Start the arcade with npm run dev.");
+    throw Object.assign(new Error("This table needs the Pepe Poker server. Start the arcade with npm run dev."), { status: response.status, unconfirmed: Boolean(input) });
   }
-  const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status });
+  let result;
+  try { result = await response.json(); }
+  catch { throw Object.assign(new Error("The table response was interrupted. Check the latest table state."), { unconfirmed: true, status: response.status }); }
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw Object.assign(new Error("The table sent an incomplete response. Check the latest table state."), { unconfirmed: true, status: response.status });
+  }
+  if (!response.ok) throw Object.assign(new Error(typeof result.error === "string" ? result.error : "The table could not complete that request."), { status: response.status, unconfirmed: response.status >= 500 });
   return result;
+}
+
+function tableState(result, expectedRoom = room) {
+  const update = result?.state;
+  if (!update || typeof update.id !== "string" || !Array.isArray(update.players) ||
+      !Number.isSafeInteger(update.revision) || (expectedRoom && update.id !== expectedRoom)) {
+    throw Object.assign(new Error("The table sent an incomplete response. Check the latest table state."), { unconfirmed: true });
+  }
+  return update;
 }
 
 function resetAutoDeal() {
@@ -842,6 +879,8 @@ function showConnection(message, warning = false) {
 
 function startRecovery(message) {
   pauseReplayPlayback();
+  resetAutoDeal();
+  updateTurnCue(false);
   recovering = true;
   $("actions").inert = true;
   $("enter").disabled = true;
@@ -850,7 +889,7 @@ function startRecovery(message) {
 
 function connectionLostMessage() {
   return state?.index >= 0
-    ? "Connection lost. Reconnecting automatically. The hand clock keeps running."
+    ? "Connection lost. Reconnecting automatically. The hand clock can still run while the host is online."
     : "Could not reach the table. Retrying automatically.";
 }
 
@@ -861,11 +900,18 @@ async function poll() {
   const checkedRoom = room;
   const beforeSubmission = submission;
   try {
-    const { state: update } = await request("/" + checkedRoom);
+    const update = tableState(await request("/" + checkedRoom), checkedRoom);
     if (!busy && checkedRoom === room && beforeSubmission === submission && (!state || update.revision >= state.revision)) {
-      if (!state && token && update.index >= 0) showConnection("Seat restored.");
+      const restored = restorationKey(update);
+      if (restored && restored !== seenRestoration && token && update.index >= 0) {
+        showConnection(update.turn >= 0
+          ? "Seat restored after host restart. Your hand and saved turn time are ready."
+          : "Seat restored after host restart. Your table is ready.");
+      }
+      else if (!state && token && update.index >= 0) showConnection("Seat restored.");
       else if (recovering) showConnection(update.index >= 0 ? "Connection restored." : "Connected. Join when you’re ready.");
       else if (!state) showConnection("");
+      seenRestoration = restored;
 
       const needsRender = recovering || JSON.stringify(update) !== JSON.stringify(state);
       recovering = false;
@@ -912,11 +958,12 @@ async function submit(path, input) {
   for (const button of document.querySelectorAll(".controls button")) button.disabled = true;
   try {
     const result = await request(path, input);
-    state = result.state;
+    state = tableState(result);
     if (result.token) {
       showConnection("");
       room = state.id;
       token = result.token;
+      seenRestoration = restorationKey(state);
       try {
         sessionStorage.setItem("pepe-poker:" + room, token);
       } catch { /* The in-memory token still keeps this seat active. */ }
@@ -935,9 +982,9 @@ async function submit(path, input) {
     render();
     return true;
   } catch (error) {
-    if (room && error.connectionFailed) {
-      startRecovery(connectionLostMessage());
-      $("notice").textContent = "Check the table state before trying that action again.";
+    if (room && (error.connectionFailed || error.unconfirmed)) {
+      startRecovery(error.connectionFailed ? connectionLostMessage() : "The action could not be confirmed. Checking the latest table state.");
+      $("notice").textContent = "That action is not repeated automatically. Check the table state before trying again.";
     } else {
       $("notice").textContent = error.message;
     }
@@ -970,6 +1017,7 @@ $("new-table").onclick = () => {
   watching = false; state = undefined;
   missingRoom = false;
   recovering = false;
+  seenRestoration = null;
   showConnection("");
   $("actions").inert = false;
   const url = new URL(location.href);

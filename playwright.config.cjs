@@ -21,7 +21,7 @@ module.exports = defineConfig({
   },
   webServer: process.env.ARCADE_BROWSER_TEST_EXTERNAL_SERVER === '1' ? undefined : {
     command: 'node scripts/dev-server.mjs',
-    env: { HOST: '127.0.0.1', PORT: String(port) },
+    env: { HOST: '127.0.0.1', PORT: String(port), PEPE_POKER_EPHEMERAL: '1' },
     url: baseURL,
     reuseExistingServer: false,
   },

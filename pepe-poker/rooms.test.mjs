@@ -294,7 +294,8 @@ test("two private tables isolate identities, chips and hand progression",async()
  const a="/"+first.state.id,b="/"+second.state.id;
  await post(a+"/join",{name:"Guest A"});await post(b+"/join",{name:"Guest B"});
  assert.notEqual(first.state.id,second.state.id);assert.notEqual(first.token,second.token);
- assert.equal((await request(b,{token:first.token})).state.index,-1);
+ assert.equal((await request(b,{token:first.token})).status,403);
+ assert.equal((await request(b)).state.index,-1);
  assert.equal((await post(b+"/deal",{},first.token)).status,403);
  const deal=await post(a+"/deal",{},first.token);assert.equal(deal.status,200);
  const untouched=(await request(b,{token:second.token})).state;

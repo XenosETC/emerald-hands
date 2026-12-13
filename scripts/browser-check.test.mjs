@@ -37,7 +37,7 @@ test('the original dev-server CLI still starts and serves the arcade', { timeout
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
   const child = spawn(process.execPath, [fileURLToPath(new URL('./dev-server.mjs', import.meta.url))], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port) }, stdio: 'ignore', windowsHide: true,
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), PEPE_POKER_EPHEMERAL: '1' }, stdio: 'ignore', windowsHide: true,
   });
   const exited = once(child, 'exit');
   try {

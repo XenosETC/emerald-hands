@@ -12,7 +12,7 @@ export async function runBrowserChecks({ args = [], port = Number(process.env.AR
   if (!Number.isInteger(port) || (port !== 0 && port < 1024) || port > 65535) {
     throw new Error('ARCADE_BROWSER_TEST_PORT must be 0 or a port from 1024 to 65535.');
   }
-  const server = createArcadeServer();
+  const server = createArcadeServer({ pokerDataDirectory: null });
   let child;
   let signalCode = 0;
   const interrupt = signal => {
