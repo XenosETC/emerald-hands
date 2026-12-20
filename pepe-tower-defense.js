@@ -23,11 +23,16 @@
   const cancelPlacementButton = document.querySelector("#cancelPlacementButton");
   const towerCoverage = document.querySelector("#towerCoverage");
   let resumeCheckpoint = null;
+  let pendingRestart = null;
   const overlayTitle = document.querySelector("#overlayTitle");
   const overlayText = document.querySelector("#overlayText");
   const soundToggle = document.querySelector("#soundToggle");
   const waveButton = document.querySelector("#waveButton");
   const speedButton = document.querySelector("#speedButton");
+  const undoBuildButton = document.querySelector("#undoBuildButton");
+  const buildHistory = [];
+  const BUILD_HISTORY_LIMIT = 12;
+  let buildTime = 0;
   let combatSpeed = 1;
   const heroAbility = document.querySelector("#heroAbility");
   const heroNovaButton = document.querySelector("#heroNovaButton");
@@ -45,6 +50,11 @@
   const vaultCaption = document.querySelector("#vaultCaption");
   const relicThreatSummary = document.querySelector("#relicThreatSummary");
   const bestLabel = document.querySelector("#bestLabel");
+  const coverageButton = document.querySelector("#coverageButton");
+  const coverageDetail = document.querySelector("#coverageDetail");
+  const coverageSummary = document.querySelector("#coverageSummary");
+  let showCoverage = false;
+  let coverageCache = null;
   const statusLabel = document.querySelector("#statusLabel");
   const statusMeta = document.querySelector("#statusMeta");
   const campaignProgress = document.querySelector("#campaignProgress");
@@ -73,6 +83,14 @@
   const bossHealth = document.querySelector("#bossHealth");
   const bossHealthLabel = document.querySelector("#bossHealthLabel");
   const bossHealthBar = document.querySelector("#bossHealthBar");
+  const focusPanel = document.querySelector("#focusPanel");
+  const focusButton = document.querySelector("#focusButton");
+  const ambushButton = document.querySelector("#ambushButton");
+  const clearFocusButton = document.querySelector("#clearFocusButton");
+  const focusReadout = document.querySelector("#focusReadout");
+  const AMBUSH_RADIUS = 92;
+  let fireOrder = null;
+  const battleFx = window.EmeraldBattleFX?.create();
   const targetModeButton = document.querySelector("#targetModeButton");
   const targetModeHint = document.querySelector("#targetModeHint");
   const targetModes = ["first", "strong", "last", "close"];
@@ -369,19 +387,24 @@
     // All names, image paths and stats below come from the authored game catalog, never save input.
     scoutingRoster.innerHTML = scoutingRows(plan).map(row => `<li><img src="${enemySprites[row.kind].src}" alt="" width="48" height="48"><div><strong>${row.name} ×${row.count}</strong><span>${row.hp.toLocaleString()} HP · ${Math.round(row.armor * 100)}% armor</span><span>${Math.round((row.slowResistance || 0) * 100)}% slow resistance · breach: ${row.breachDamage} HP</span></div></li>`).join("");
   }
-  const mastery = loadMastery();
-
   function loadMastery() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(MASTERY_KEY));
-      return Object.fromEntries(Object.keys(towerTypes).map((type) => [type, {
-        placements: Number(saved?.[type]?.placements || 0),
-        upgrades: Number(saved?.[type]?.upgrades || 0),
-      }]));
-    } catch {
-      return Object.fromEntries(Object.keys(towerTypes).map((type) => [type, { placements: 0, upgrades: 0 }]));
-    }
+    const raw = localStorage.getItem(MASTERY_KEY);
+    let saved;
+    try { saved = JSON.parse(raw); } catch { /* Discard corrupt counters. */ }
+    return masteryCounts(saved);
   }
+
+  function masteryCounts(saved) {
+    const count = n => Number.isSafeInteger(n) && n > 0 ? n : 0;
+    return Object.fromEntries(Object.keys(towerTypes).map(type => [type, {
+      placements: count(saved?.[type]?.placements),
+      upgrades: count(saved?.[type]?.upgrades),
+    }]));
+  }
+
+  let mastery;
+  try { mastery = loadMastery(); } catch { mastery = masteryCounts(); }
+  const pendingMastery = masteryCounts();
 
   function readBest() {
     try { const value = Number(localStorage.getItem(STORAGE_KEY)); return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0; }
@@ -396,9 +419,21 @@
     return "Recruit";
   }
 
-  function recordMastery(type, field) {
-    mastery[type][field] += 1;
-    try { localStorage.setItem(MASTERY_KEY, JSON.stringify(mastery)); } catch { /* tab mastery remains usable */ }
+  function recordMastery(type, field, delta = 1) {
+    // Merge only this tab's edits. Another map may have earned mastery since
+    // launch. Blocked writes stay in memory and cancel out on undo.
+    pendingMastery[type][field] += delta;
+    try {
+      const latest = loadMastery();
+      for (const [name, changes] of Object.entries(pendingMastery)) {
+        for (const key of ["placements", "upgrades"]) {
+          latest[name][key] = Math.max(0, latest[name][key] + changes[key]);
+        }
+      }
+      localStorage.setItem(MASTERY_KEY, JSON.stringify(latest));
+      mastery = latest;
+      for (const changes of Object.values(pendingMastery)) changes.placements = changes.upgrades = 0;
+    } catch { mastery[type][field] = Math.max(0, mastery[type][field] + delta); }
     updateMasteryLabels();
   }
 
@@ -481,7 +516,12 @@
         cleared:value?.cleared===true,health:Number.isFinite(value?.health)?clamp(value.health,0,100):0};
     } catch { return {score:0,wave:0,cleared:false,health:0}; }
   }
+  function showMapRecord(record) {
+    mapRecord.textContent = `${record.cleared?"Cleared":"Best wave: "+record.wave+" / 50"} · ${format(record.score)} best score${record.cleared?" · "+record.health+" relic HP best clear":""}`;
+  }
   function refreshMapMenu() {
+    pendingRestart = null;
+    overlay.dataset.view = "maps";
     resumeCheckpoint = readBuildCheckpoint();
     resumeButton.hidden = !resumeCheckpoint;
     resumeButton.textContent = resumeCheckpoint ? `Resume wave ${resumeCheckpoint.wave}` : "Resume Defense";
@@ -491,22 +531,33 @@
     mapDescription.textContent = `${activeMap.routes.length} ${activeMap.routes.length===1?"route":"routes"} · ${pads.length} build pads · ${activeMap.description}`;
     const record=readMapRecord();
     state.best=activeMap===mapCatalog.legacy?readBest():record.score;
-    mapRecord.textContent = `${record.cleared?"Cleared":"Best wave: "+record.wave+" / 50"} · ${format(record.score)} best score${record.cleared?" · "+record.health+" relic HP best clear":""}`;
+    showMapRecord(record);
+    updateMapBadges();
+  }
+
+  function updateMapBadges() {
+    for (const badge of document.querySelectorAll("#battlegrounds [data-save]")) {
+      const map = mapCatalog.get(badge.dataset.save);
+      const checkpoint = map && readBuildCheckpoint(map);
+      badge.hidden = !checkpoint;
+      badge.textContent = checkpoint ? "Wave " + checkpoint.wave : "";
+    }
   }
   function chooseBattleground(id) {
     const map=mapCatalog.get(id);
     if(!map || state.playing || window.EmeraldArcade?.isPaused?.())return false;
+    // The gallery is also reachable directly from the results screen. Retain
+    // the final battlefield there, but never draw its units on another map.
+    clearBattlefield();
     applyMap(map); state.wave=1;state.score=0;state.shards=180;state.vault=RELIC_MAX_HEALTH;
     state.best=readMapRecord().score;scoutingWave=0;lastWaveReport=null;waveMetrics=null;reportUnread=false;
     renderWaveReport();refreshMapMenu();updateHud();draw();return true;
   }
   function openMapMenu() {
     if(window.EmeraldArcade?.isPaused?.())return;
-    saveBuildCheckpoint();cancelAnimationFrame(raf);state.playing=false;state.waveActive=false;
-    for(const items of [enemies,towers,thornPatches,shots,bursts,floaters,motes])items.length=0;
-    inspectedTower=null;movingTower=null;plannedPad=null;planningPlacement=false;pointer.active=false;state.heroNovaCooldowns=[0,0];combatSpeed=1;
+    saveBuildCheckpoint();state.playing=false;state.waveActive=false;
     overlay.classList.remove("is-hidden");
-    chooseBattleground(activeMap.id);canvas.focus();
+    chooseBattleground(activeMap.id);mapSelect.focus();
   }
 
   function waveAdvice(report) {
@@ -542,23 +593,34 @@
     renderWaveReport();
   }
 
-  function readBuildCheckpoint() {
+  function readBuildCheckpoint(map = activeMap, throwOnBlocked = false) {
     if (!checkpointStore) return null;
     try {
-      const raw = localStorage.getItem(mapCatalog.key(activeMap));
+      const raw = localStorage.getItem(mapCatalog.key(map));
       if (raw !== null) {
-        const saved = checkpointStore.decode(raw, Object.keys(towerTypes), Object.keys(enemyTypes), activeMap);
-        return saved && (saved.version === 2 || activeMap === mapCatalog.legacy) ? saved : null;
+        const saved = checkpointStore.decode(raw, Object.keys(towerTypes), Object.keys(enemyTypes), map);
+        return saved && (saved.version === 2 || map === mapCatalog.legacy) ? saved : null;
       }
       // Legacy builds stay on their old geometry. A modern key (including a null tombstone) takes precedence.
-      if (activeMap.id === "courtyard" && activeMap !== mapCatalog.legacy)
+      if (map.id === "courtyard" && map !== mapCatalog.legacy)
         return checkpointStore.decode(localStorage.getItem(checkpointStore.KEY), Object.keys(towerTypes), Object.keys(enemyTypes));
       return null;
     }
-    catch { return null; }
+    catch (error) { if (throwOnBlocked) throw error; return null; }
+  }
+
+  // A background tab can still receive pagehide, finish a wave, or lose.
+  // Compare validated snapshots before each write, including a tombstone.
+  function ownsCheckpoint() {
+    try { return JSON.stringify(readBuildCheckpoint(activeMap, true)) === JSON.stringify(resumeCheckpoint); }
+    catch { return null; } // An unavailable store permits only in-memory edits.
   }
 
   function clearBuildCheckpoint() {
+    if (checkpointStore && !ownsCheckpoint()) {
+      refreshMapMenu();
+      return;
+    }
     resumeCheckpoint = null;
     resumeButton.hidden = true;
     if (!checkpointStore) return;
@@ -566,27 +628,42 @@
     catch { /* blocked storage does not stop the session */ }
   }
 
+  function checkpointWarning(message) {
+    checkpointHint.dataset.warning = "true";
+    checkpointHint.setAttribute("role", "alert");
+    checkpointHint.textContent = message;
+    return false;
+  }
+
   function saveBuildCheckpoint() {
     if (!state.playing || state.waveActive || movingTower) return false;
-    if (!checkpointStore) { checkpointHint.textContent = "Build-break saving is unavailable."; return false; }
+    if (!checkpointStore) return checkpointWarning("Build-break saving is unavailable.");
     const data = checkpointStore.normalize({ version: activeMap === mapCatalog.legacy ? 1 : 2, mapId:activeMap.id, layoutVersion:activeMap.version, wave: state.wave, score: state.score, shards: state.shards,
       vault: state.vault, selectedTower, heroNovaCooldowns: state.heroNovaCooldowns, lastWaveReport,
       towers: towers.map(tower => ({ type: tower.type, pad: pads.indexOf(tower.pad), tiers: tower.tiers,
         heroSlot: tower.heroSlot, cooldown: Math.max(0, tower.cooldown), aimAngle: tower.aimAngle,
         targetMode: tower.targetMode || "first", combatDamage: tower.combatDamage || 0, combatKills: tower.combatKills || 0 })) }, Object.keys(towerTypes), Object.keys(enemyTypes), activeMap);
-    if (!data) { checkpointHint.textContent = "This build break could not be saved."; return false; }
+    if (!data) return checkpointWarning("This build break could not be saved.");
+    const current = ownsCheckpoint();
+    if (current === null) return checkpointWarning("Saving is unavailable on this device. Keep this tab open.");
+    if (!current) {
+      return checkpointWarning("This build changed in another tab. Saving stopped. Open Maps to load the current build.");
+    }
     try {
       localStorage.setItem(mapCatalog.key(activeMap), JSON.stringify(data));
       resumeCheckpoint = data;
+      checkpointHint.dataset.warning = "false";
+      checkpointHint.setAttribute("role", "note");
       checkpointHint.textContent = `Saved: wave ${state.wave} build phase. Refresh returns here.`;
       return true;
-    } catch { checkpointHint.textContent = "Saving is unavailable on this device. Keep this tab open."; return false; }
+    } catch { return checkpointWarning("Saving is unavailable on this device. Keep this tab open."); }
   }
 
   function resumeDefense() {
     if (state.playing || window.EmeraldArcade?.isPaused?.()) return false;
     const saved = readBuildCheckpoint();
     if (!saved) { resumeButton.hidden = true; return false; }
+    resumeCheckpoint = saved;
     if (saved.version === 1) applyMap(mapCatalog.legacy);
     // Rebuild derived stats and refunds from current specs; never trust serialized combat values.
     const restored = saved.towers.map(item => {
@@ -612,21 +689,32 @@
     return true;
   }
 
-  function resetGame(saveCheckpoint = true) {
-    window.EmeraldArcade?.beginSession("towerDefense", "pepe-tower-defense.html");
+  function clearBattlefield() {
+    battleFx?.clear();
     cancelAnimationFrame(raf);
-    enemies.length = 0;
-    thornPatches.length = 0;
-    towers.length = 0;
+    buildHistory.length = 0;
+    updateUndoTitle();
+    buildTime = 0;
+    showCoverage = false;
+    coverageCache = null;
+    for (const items of [enemies, towers, thornPatches, shots, bursts, floaters, motes]) items.length = 0;
+    fireOrder = null;
+    pointer.active = false;
+    screenShake = 0;
+    combatSpeed = 1;
+    state.heroNovaCooldowns = [0, 0];
+    relicHitFlash = 0;
     inspectedTower = null;
     movingTower = null;
     planningPlacement = false; plannedPad = null;
+  }
+
+  function resetGame(saveCheckpoint = true) {
+    pendingRestart = null;
+    window.EmeraldArcade?.beginSession("towerDefense", "pepe-tower-defense.html");
+    clearBattlefield();
     waveMetrics = null; lastWaveReport = null; reportUnread = false;
     renderWaveReport();
-    shots.length = 0;
-    bursts.length = 0;
-    floaters.length = 0;
-    motes.length = 0;
     setCommandView("build");
     state.playing = true;
     state.waveActive = false;
@@ -634,9 +722,6 @@
     state.score = 0;
     state.shards = 180;
     state.vault = RELIC_MAX_HEALTH;
-    state.heroNovaCooldowns = [0,0];
-    combatSpeed = 1;
-    relicHitFlash = 0;
     state.spawnLeft = 0;
     state.waveSpawnTotal = 0;
     state.spawnTimer = 0;
@@ -650,16 +735,38 @@
     raf = requestAnimationFrame(loop);
   }
 
-  function resetAndLaunch() {
+  function resetAndLaunch(event) {
     if (state.playing || window.EmeraldArcade?.isPaused?.()) return;
+    const saved = readBuildCheckpoint();
+    if (saved) {
+      // Confirm the exact saved build shown. A newer checkpoint written by
+      // another tab or a different map must get its own confirmation.
+      const snapshot = JSON.stringify(saved);
+      if (pendingRestart !== snapshot) {
+        refreshMapMenu();
+        pendingRestart = snapshot;
+        overlay.dataset.view = "restart";
+        startButton.textContent = "Confirm restart";
+        const defenders = saved.towers.length === 1 ? "1 defender" : `${saved.towers.length} defenders`;
+        overlayText.textContent = `Restarting erases your wave ${saved.wave} save (${defenders}). Choose Resume to keep it or Esc to cancel.`;
+        return;
+      }
+      if (event?.detail > 1) return;
+    }
+    resumeCheckpoint = saved;
     resetGame();
     canvas.focus();
   }
 
   function endGame(title) {
     if (!state.playing) return;
+    buildHistory.length = 0;
+    updateUndoTitle();
+    fireOrder = null;
     if (state.waveActive && waveMetrics) finishWaveReport(false);
     clearBuildCheckpoint();
+    checkpointHint.dataset.warning = "false";
+    checkpointHint.setAttribute("role", "note");
     checkpointHint.textContent = "Defense finished. Start a new run to save a fresh build phase.";
     state.playing = false;
     state.waveActive = false;
@@ -676,6 +783,8 @@
       state.best = score;
       try { if(activeMap.id==="courtyard")localStorage.setItem(STORAGE_KEY, String(score)); } catch { /* session best is retained */ }
     }
+    showMapRecord(readMapRecord());
+    updateMapBadges();
     window.EmeraldArcade?.recordAndNotify("towerDefense", {
       played: true,
       score,
@@ -683,9 +792,10 @@
       wave: completedWave,
       shards: state.shards,
     });
+    overlay.dataset.view = "results";
     overlayTitle.textContent = title;
     overlayText.textContent = `${format(score)} score · ${completedWave} / ${CAMPAIGN_WAVES} waves cleared · ${state.vault} relic health · ${rank}.`;
-    startButton.textContent = "Rebuild Defense";
+    if (!resumeCheckpoint) startButton.textContent = "Rebuild Defense";
     overlay.classList.remove("is-hidden");
     startButton.focus();
     updateHud();
@@ -693,8 +803,13 @@
 
   function startWave() {
     if (window.EmeraldArcade?.isPaused?.()) return;
-    if (!state.playing) resetGame();
+    if (!state.playing) return;
     if (state.waveActive) return;
+    buildHistory.length = 0;
+    updateUndoTitle();
+    buildTime = 0;
+    showCoverage = false;
+    fireOrder = null;
     movingTower = null;
     plannedPad = null;
     saveBuildCheckpoint();
@@ -723,6 +838,7 @@
     const boss = spec.boss;
 
     if (boss) {
+      if (plan.majorBoss) battleFx?.entrance(enemies[enemies.length - 1]);
       statusLabel.textContent = spec.name + " entering";
       statusMeta.textContent = plan.majorBoss ? "Strong targeting: boss · First targeting: guards near the relic" : "focus fire the corrupted vault breaker";
       screenShake = Math.max(screenShake, 10);
@@ -730,6 +846,7 @@
   }
 
   function updateHud(refreshHiddenInspector = true) {
+    updateCoverage();
     mapSelect.disabled = state.playing || Boolean(window.EmeraldArcade?.isPaused?.());
     mapMenuButton.disabled = Boolean(window.EmeraldArcade?.isPaused?.());
     speedButton.textContent = `Speed ${combatSpeed}×`;
@@ -749,6 +866,7 @@
     vaultLabel.textContent = state.vault;
     mapPlanText.textContent = activeMap.tactics || "Cover the alternating bends and keep a finishing defender near the relic. Ballista and acid can focus bosses while rapid First fire catches guards.";
     updateRelicApproach();
+    updateFocusPanel();
     bestLabel.textContent = format(state.best);
     const deployedHeroes = towers.filter(tower => tower.type === "hero");
     heroAbility.hidden = !deployedHeroes.length;
@@ -811,6 +929,8 @@
     padControls.setAttribute("data-moving", String(Boolean(movingTower)));
     if (refreshHiddenInspector || !commandViews.manage.hidden) updateTowerPanel();
     updatePlacementPanel();
+    undoBuildButton.hidden = !state.playing || state.waveActive;
+    undoBuildButton.disabled = !canUndoBuild();
     waveButton.disabled = !state.playing || state.waveActive || Boolean(window.EmeraldArcade?.isPaused?.());
   }
 
@@ -907,6 +1027,77 @@
     return true;
   }
 
+  // Invert one accepted build edit. Holding tower references preserves the
+  // exact formation order, slot, independent targeting choices and timers.
+  // History never survives a wave or map transition.
+  function rememberBuild(action, tower, refund = 0, path = null) {
+    if (!state.playing || state.waveActive) return;
+    const patches = [];
+    if (action === "move" || action === "sale") {
+      thornPatches.forEach((patch, index) => {
+        if (patch.owner === tower) patches.push({patch, index});
+      });
+    }
+    buildHistory.push({action, tower, refund, path, index:towers.indexOf(tower), pad:tower.pad, patches, time:buildTime});
+    if (buildHistory.length > BUILD_HISTORY_LIMIT) buildHistory.shift();
+    updateUndoTitle();
+  }
+
+  function updateUndoTitle() {
+    const entry = buildHistory.at(-1);
+    undoBuildButton.title = entry
+      ? `Undo ${entry.action} · ${entry.tower.name} · pad ${pads.indexOf(entry.pad) + 1} (U)`
+      : "Undo a placement, upgrade, move or sale before the wave (U)";
+  }
+
+  function canUndoBuild() {
+    return state.playing && !state.waveActive && !movingTower && !plannedPad &&
+      buildHistory.length > 0 && !window.EmeraldArcade?.isPaused?.();
+  }
+
+  function undoLastBuild() {
+    if (!canUndoBuild()) return false;
+    if (ownsCheckpoint() === false) {
+      return checkpointWarning("This build changed in another tab. Open Maps to load the current build.");
+    }
+    const {action, tower, refund, path, index, pad, patches, time} = buildHistory.pop();
+    const elapsed = buildTime - time;
+    if (action === "placement") {
+      towers.splice(index, 1);
+      recordMastery(tower.type, "placements", -1);
+    } else if (action === "upgrade") {
+      tower.tiers[path]--;
+      tower.invested -= refund;
+      rebuildTowerStats(tower);
+      if (!PATH_KEYS.some(key => tower.tiers[key])) tower.path = null;
+      tower.upgradePulse = tower.evolvePulse = 0;
+      recordMastery(tower.type, "upgrades", -1);
+    } else if (action === "move") {
+      tower.pad = pad;
+      tower.x = pad.x;
+      tower.y = pad.y;
+    } else if (action === "sale") {
+      tower.cooldown = Math.max(0, tower.cooldown - elapsed);
+      towers.splice(index, 0, tower);
+    }
+    // A trap removed by a move/sale keeps aging while the player plans.
+    for (const item of patches) {
+      item.patch.life -= elapsed;
+      if (item.patch.life > 0) thornPatches.splice(item.index, 0, item.patch);
+    }
+    state.shards += refund;
+    coverageCache = null;
+    inspectedTower = action === "placement" ? null : tower;
+    setCommandView(inspectedTower ? "manage" : "build");
+    statusLabel.textContent = `Undid ${tower.name} ${action}`;
+    floaters.push({ x:pad.x, y:pad.y-54, text:"UNDONE", color:"#ffdf87", life:.85 });
+    updateUndoTitle();
+    saveBuildCheckpoint();
+    updateHud();
+    focusPadControl(pad);
+    return true;
+  }
+
   function buildOrUpgrade(pad, confirmed = false) {
     if (!state.playing || !pads.includes(pad) || window.EmeraldArcade?.isPaused?.()) return;
     const existing = towerAtPad(pad);
@@ -915,6 +1106,7 @@
         statusLabel.textContent = "Choose an empty destination";
         return;
       }
+      rememberBuild("move", movingTower);
       clearTowerPatches(movingTower);
       movingTower.pad = pad;
       movingTower.x = pad.x;
@@ -979,6 +1171,7 @@
       level: 1,
     });
     inspectedTower = towers[towers.length - 1];
+    rememberBuild("placement", inspectedTower, type.cost);
     if (inspectedTower.type === "druid") Object.assign(inspectedTower,{patchCharges:10,patchLife:8,patchCap:3,patchRadius:18});
     if (inspectedTower.type === "ballista") inspectedTower.pierceTargets=1;
     if (inspectedTower.type === "alchemist") Object.assign(inspectedTower, { armorBreak: .10, bossArmorBreak: .05, acidDuration: 2 });
@@ -1081,7 +1274,8 @@
     const previewTarget = coating === null ? target : { ...target, acidTimer: 1, armorBreak: coating };
     const hit = Math.min(target.hp, healthDamageAfterArmor(previewTarget, tower.damage, tower.type === "ballista" ? .5 : 0));
     const name = enemyTypes[target.kind]?.name || "Foe";
-    return `${name}: ${Math.ceil(target.hp)} HP · direct hit now ${hit.toFixed(1)}${window.EmeraldArcade?.isPaused?.() ? " · paused" : ""}`;
+    const order = prioritized(target) ? fireOrder.enemy ? "Focus · " : "Ambush · " : "";
+    return `${order}${name}: ${Math.ceil(target.hp)} HP · direct hit now ${hit.toFixed(1)}${window.EmeraldArcade?.isPaused?.() ? " · paused" : ""}`;
   }
   function updateTowerPanel() {
     towerPanel.hidden = !inspectedTower;
@@ -1145,6 +1339,7 @@
     const tower = inspectedTower;
     const cost = upgradeCost(tower, choice);
     if (!Number.isFinite(cost) || state.shards < cost) return false;
+    rememberBuild("upgrade", tower, cost, choice);
     const wasEvolved = tower.evolved;
     state.shards -= cost;
     tower.invested += cost;
@@ -1174,6 +1369,7 @@
     if (!canManageTower() || movingTower) return false;
     const tower = inspectedTower;
     const refund = Math.floor(tower.invested * .7);
+    rememberBuild("sale", tower, -refund);
     clearTowerPatches(tower);
     towers.splice(towers.indexOf(tower), 1);
     state.shards += refund;
@@ -1222,25 +1418,23 @@
     }
   }
 
-  function placeFromPoint(point, forcedTower = selectedTower) {
+  function placeFromPoint(point, droppedTower) {
+    if (!state.playing || window.EmeraldArcade?.isPaused?.()) return;
     pointer.x = point.x;
     pointer.y = point.y;
     pointer.active = true;
     if (portalHit(point)) {
-      startWave();
+      if (!droppedTower) startWave();
       return;
     }
-    if (!state.playing) return;
     const pad = padAt(point.x, point.y);
     if (!pad) {
       statusLabel.textContent = "No build pad there";
       statusMeta.textContent = "drop or click on one of the circular vault pads";
       return;
     }
-    const previous = selectedTower;
-    if (forcedTower && forcedTower !== selectedTower) selectTower(forcedTower);
+    if (droppedTower && droppedTower !== selectedTower) selectTower(droppedTower);
     buildOrUpgrade(pad);
-    if (forcedTower && previous !== forcedTower) selectTower(forcedTower);
   }
 
   function updateEnemies(dt) {
@@ -1277,6 +1471,7 @@
         enemy.pathIndex += 1;
         if (enemy.pathIndex >= path.length) {
           enemies.splice(i, 1);
+          if (fireOrder?.enemy === enemy) releaseMark(enemy, false);
           const damage = enemyBreachDamage(enemy);
           const before = state.vault;
           state.vault = Math.max(0, state.vault - damage);
@@ -1292,18 +1487,134 @@
     }
   }
 
+  // An order only changes the choice among legal direct targets. It never
+  // modifies a tower's own saved priority, damage, range or attack timer.
+  function prioritized(enemy) {
+    if (!fireOrder) return false;
+    const zone = fireOrder.zone;
+    return zone ? distance(zone.x, zone.y, enemy.x, enemy.y) <= AMBUSH_RADIUS : fireOrder.enemy === enemy;
+  }
+
+  function orderEffect(enemy) {
+    if (!prioritized(enemy)) return null;
+    return fireOrder.zone ? "ambush" : "focus";
+  }
+
+  function canOrder() {
+    return state.playing && state.waveActive && !window.EmeraldArcade?.isPaused?.();
+  }
+
+  function issueOrder(order) {
+    if (!canOrder()) return false;
+    fireOrder = order;
+    pointer.active = false;
+    updateHud();
+    return true;
+  }
+
+  function releaseMark(enemy, defeated) {
+    fireOrder = null;
+    floaters.push({ x: clamp(enemy.x, 75, W - 75), y: enemy.y - 56,
+      text: defeated ? "TARGET DOWN" : "BREACHED", color: defeated ? "#ffdf87" : "#ff9a91", life: .95 });
+  }
+
+  // Estimated travel time on the actual road at current speed. Include only
+  // the unexpired portion of a slow. Future hits and new effects are unknown.
+  function secondsToRelic(enemy) {
+    const route = activeMap.routes[enemy.routeId || 0] || path;
+    const normal = mapCatalog.remaining(enemy, route) / enemy.speed;
+    const slow = (enemy.slowStrength || 0) * (1 - (enemy.slowResistance || 0));
+    const slowedTime = Math.min(enemy.slowTimer || 0, normal / (1 - slow));
+    return (normal + slowedTime * slow) / combatSpeed;
+  }
+
+  function cycleFocus() {
+    if (!canOrder()) return false;
+    const rows = enemies.filter(enemy => enemy.hp > 0).map(enemy => ({ enemy, eta: secondsToRelic(enemy) }));
+    if (!rows.length) return false;
+    rows.sort((a,b) => a.eta - b.eta || enemyBreachDamage(b.enemy) - enemyBreachDamage(a.enemy));
+    const index = rows.findIndex(row => row.enemy === fireOrder?.enemy);
+    return issueOrder({ enemy: rows[(index + 1) % rows.length].enemy });
+  }
+
+  function nearestRoad(point, maxDistance = Infinity) {
+    let best = null;
+    for (const route of activeMap.routes) {
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1], b = route[i];
+        const near = pointOnSegment(point.x, point.y, a.x, a.y, b.x, b.y);
+        const gap = distance(point.x, point.y, near.x, near.y);
+        if (gap < maxDistance) { best = near; maxDistance = gap; }
+      }
+    }
+    return best;
+  }
+
+  function cycleAmbush() {
+    if (!canOrder()) return false;
+    const index = fireOrder?.padIndex === undefined ? Math.max(0, pads.indexOf(inspectedTower?.pad))
+      : (fireOrder.padIndex + 1) % pads.length;
+    return issueOrder({ zone: nearestRoad(pads[index]), padIndex: index });
+  }
+
+  function commandAt(point) {
+    // Pad taps always retain build and inspection behavior. Drag/drop never
+    // issues a command, even when a defender lands on the road by mistake.
+    if (!canOrder() || padAt(point.x, point.y) || point.x < 0 || point.x > W || point.y < 0 || point.y > H) return false;
+    let target = null, nearest = Infinity;
+    for (const enemy of enemies) {
+      if (enemy.hp <= 0) continue;
+      const gap = distance(point.x, point.y, enemy.x, enemy.y);
+      if (gap <= Math.max(36, enemy.radius + 14) && gap < nearest) { target = enemy; nearest = gap; }
+    }
+    if (target) return issueOrder(fireOrder?.enemy === target ? null : { enemy: target });
+    const zone = nearestRoad(point, 38);
+    if (!zone) return false;
+    const previous = fireOrder?.zone;
+    return issueOrder(previous && distance(previous.x, previous.y, zone.x, zone.y) < 28 ? null : { zone });
+  }
+
+  function updateFocusPanel() {
+    focusPanel.hidden = !state.playing || !state.waveActive;
+    if (focusPanel.hidden) return;
+    const enemy = fireOrder?.enemy;
+    const paused = Boolean(window.EmeraldArcade?.isPaused?.());
+    ambushButton.disabled = paused;
+    const alive = enemies.filter(foe => foe.hp > 0);
+    focusButton.disabled = paused || alive.length === 0 || Boolean(enemy && alive.length === 1);
+    focusButton.textContent = enemy ? "Next (F)" : "Focus (F)";
+    clearFocusButton.hidden = !fireOrder;
+    clearFocusButton.disabled = paused || !fireOrder;
+    focusPanel.dataset.order = enemy ? "focus" : fireOrder ? "ambush" : "auto";
+    let text = "Tap a foe to focus or a road to ambush.";
+    if (enemy) {
+      const count = towers.filter(t => t.type !== "druid" && distance(t.x,t.y,enemy.x,enemy.y) <= t.range).length;
+      const lane = arrivalLane(enemy);
+      const eta = arrivalTime(secondsToRelic(enemy));
+      text = `${lane ? lane + " · " : ""}${enemy.name} · ${Math.ceil(enemy.hp)} HP · ${count} in range · ${eta} to relic`;
+    } else if (fireOrder) {
+      const pad = fireOrder.padIndex === undefined ? "" : ` by pad ${fireOrder.padIndex + 1}`;
+      text = `Ambush${pad} · ${alive.filter(prioritized).length} inside · until wave end`;
+    }
+    if (focusReadout.textContent !== text) focusReadout.textContent = text;
+  }
+
   function targetFor(tower) {
     let best = null;
+    let ordered = false;
     let progress = -Infinity;
     let priority = -Infinity;
     for (const enemy of enemies) {
       if (enemy.hp <= 0) continue;
       const range = distance(tower.x, tower.y, enemy.x, enemy.y);
       if (range > tower.range) continue;
+      const preferred = fireOrder && tower.type !== "druid" && prioritized(enemy);
+      if (ordered && !preferred) continue;
       const enemyProgress = activeMap === mapCatalog.legacy ? enemy.pathIndex * 1000 - distance(enemy.x, enemy.y, path[enemy.pathIndex]?.x || enemy.x, path[enemy.pathIndex]?.y || enemy.y) : -mapCatalog.remaining(enemy,activeMap.routes[enemy.routeId || 0] || path);
       const candidate = tower.targetMode === "strong" ? (enemy.maxHp || enemy.hp) : tower.targetMode === "last" ? -enemyProgress : tower.targetMode === "close" ? -range : enemyProgress;
-      if (!best || candidate > priority || candidate === priority && enemyProgress > progress) {
+      if (!best || (preferred && !ordered) || candidate > priority || candidate === priority && enemyProgress > progress) {
         best = enemy;
+        ordered = preferred;
         progress = enemyProgress;
         priority = candidate;
       }
@@ -1378,6 +1689,7 @@
   }
 
   function fireShot(tower, target) {
+    battleFx?.hit(tower, target, orderEffect(target));
     const muzzle = tower.type === "hero" ? heroMuzzle(tower) : tower;
     const base = {
       x: muzzle.x,
@@ -1466,6 +1778,8 @@
       const enemy = enemies[i];
       if (enemy.hp > 0) continue;
       enemies.splice(i, 1);
+      battleFx?.defeat(enemy, orderEffect(enemy));
+      if (fireOrder?.enemy === enemy) releaseMark(enemy, true);
       if (state.waveActive && waveMetrics) waveMetrics.defeated++;
       state.score += 120 + enemy.reward * 12 + state.wave * 18;
       state.shards += enemy.reward;
@@ -1547,6 +1861,7 @@
       statusMeta.textContent = `${state.spawnLeft + enemies.length} corrupt units in this wave`;
     }
     if (state.spawnLeft <= 0 && enemies.length === 0) {
+      fireOrder = null;
       finishWaveReport(true);
       state.waveActive = false;
       state.score += 500 + state.wave * 100;
@@ -1561,6 +1876,8 @@
   }
 
   function updateEffects(dt) {
+    battleFx?.step(dt);
+    if (!state.waveActive) buildTime += dt;
     state.heroNovaCooldowns = state.heroNovaCooldowns.map(value => Math.max(0,value-dt));
     relicHitFlash = Math.max(0, relicHitFlash - dt * 2.5);
     screenShake = Math.max(0, screenShake - dt * 28);
@@ -1691,6 +2008,60 @@
     ctx.restore();
   }
 
+  function toggleCoverage() {
+    if (!state.playing || state.waveActive || window.EmeraldArcade?.isPaused?.()) return;
+    showCoverage = !showCoverage;
+    updateCoverage();
+    draw();
+  }
+
+  function updateCoverage() {
+    const canInspect = state.playing && !state.waveActive;
+    coverageButton.hidden = !canInspect;
+    coverageButton.disabled = !canInspect || Boolean(window.EmeraldArcade?.isPaused?.());
+    coverageButton.setAttribute("aria-pressed", String(canInspect && showCoverage));
+    coverageDetail.hidden = !canInspect || !showCoverage;
+    if (coverageDetail.hidden) return;
+
+    const preview = planningPlacement && plannedPad && !towerAtPad(plannedPad);
+    const key = towers.map(t => [t.type, t.x, t.y, t.range].join(",")).join("|") +
+      (preview ? ":" + selectedTower + pads.indexOf(plannedPad) : "");
+    if (coverageCache?.map === activeMap && coverageCache.key === key) return;
+    const projected = preview ? [...towers, {
+      type:selectedTower, x:plannedPad.x, y:plannedPad.y, range:towerTypes[selectedTower].range,
+    }] : towers;
+    const lanes = mapCatalog.fireCoverage(activeMap, projected);
+    coverageCache = { map:activeMap, key, lanes };
+    const label = lanes.map((lane, i) => {
+      const percent = length => Math.round(100 * length / (lane.total || 1)) + "%";
+      const name = lanes.length > 1 ? (i ? "Lower " : "Upper ") : "";
+      return name + percent(lane.covered) + " in range · " + percent(lane.overlap) + " overlap";
+    });
+    coverageSummary.textContent = (preview ? "Preview · " : "") + label.join(" / ");
+  }
+
+  function drawCoverage() {
+    if (coverageDetail.hidden || !coverageCache) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const lane of coverageCache.lanes) {
+      for (const {a, b, count} of lane.spans) {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.setLineDash([]);
+        ctx.lineWidth = count > 1 ? 17 : 13;
+        ctx.strokeStyle = "#071717da";
+        ctx.stroke();
+        if (!count) ctx.setLineDash([9, 14]);
+        ctx.strokeStyle = count > 1 ? "#ffdc66" : count ? "#5affce" : "#ff786a";
+        ctx.lineWidth = count > 1 ? 11 : 7;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawPath() {
     if (activeMap.baked && courtyard.complete && courtyard.naturalWidth) {
       if (!routePreviewToggle.checked) return;
@@ -1745,7 +2116,7 @@
       ctx.fillStyle = hovered ? "#fff5ce" : "#dfffee";
       ctx.font = "900 12px Arial";
       ctx.textAlign = "left";
-      ctx.fillText("START", 46, 4);
+      ctx.fillText(state.playing ? "START" : "ENTRY", 46, 4);
     }
     ctx.restore();
   }
@@ -1995,6 +2366,87 @@
     }
   }
 
+  function drawFireOrder() {
+    if (!fireOrder) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    if (fireOrder.zone) {
+      const { x, y } = fireOrder.zone;
+      const field = ctx.createRadialGradient(x, y, 0, x, y, AMBUSH_RADIUS);
+      field.addColorStop(0, "rgba(84,224,255,.03)");
+      field.addColorStop(1, "rgba(84,224,255,.33)");
+      ctx.fillStyle = field;
+      ctx.beginPath();
+      ctx.arc(x, y, AMBUSH_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#011319bb";
+      ctx.stroke();
+      ctx.setLineDash([14,9]);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#89f3ff";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#072731";
+      ctx.beginPath();
+      const labelX = clamp(x,58,W-58);
+      const labelTop = Math.max(4, y-AMBUSH_RADIUS-16);
+      ctx.roundRect(labelX-52, labelTop,104,28,8);
+      ctx.fill();
+      ctx.fillStyle = "#aafbff";
+      ctx.font = "bold 18px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("AMBUSH",labelX,labelTop+20);
+    } else {
+      const enemy = fireOrder.enemy;
+      // Trace the remaining route, including the correct Grove branch, and
+      // connect only defenders that can actually acquire this mark now.
+      const route = activeMap.routes[enemy.routeId || 0] || path;
+      ctx.beginPath();
+      ctx.moveTo(enemy.x, enemy.y);
+      for (let i = enemy.pathIndex; i < route.length; i++) ctx.lineTo(route[i].x, route[i].y);
+      ctx.lineWidth = 6;
+      ctx.setLineDash([8,14]);
+      ctx.strokeStyle = secondsToRelic(enemy) < 3 ? "#ff7970" : "#ffe58dbb";
+      ctx.stroke();
+      ctx.setLineDash([5,7]);
+      ctx.strokeStyle = "#ffe9a6";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (const tower of towers) {
+        if (tower.type === "druid" || distance(tower.x,tower.y,enemy.x,enemy.y) > tower.range) continue;
+        ctx.moveTo(tower.x, tower.y);
+        ctx.lineTo(enemy.x, enemy.y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFocusReticle() {
+    const enemy = fireOrder?.enemy;
+    if (!enemy) return;
+    const radius = enemy.boss ? enemy.size / 2 + 3 : enemy.radius + 21;
+    ctx.save();
+    ctx.translate(enemy.x, enemy.y);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      ctx.moveTo(radius * .93, 0);
+      ctx.lineTo(radius + 10, 0);
+      ctx.moveTo(radius * Math.cos(.28),radius * Math.sin(.28));
+      ctx.arc(0,0,radius,.28,Math.PI/2-.28);
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.strokeStyle = "#271a09";
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.strokeStyle = "#ffde70";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawEnemies() {
     for (const enemy of enemies) {
       const hp = clamp(enemy.hp / enemy.maxHp, 0, 1);
@@ -2036,8 +2488,15 @@
       }
       ctx.fillStyle = "rgba(2,8,6,0.86)";
       ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2, 5);
-      ctx.fillStyle = "#39ff9a";
+      ctx.fillStyle = prioritized(enemy) ? fireOrder.enemy ? "#ffdf72" : "#8af5ff" : "#39ff9a";
       ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2 * hp, 5);
+      if (enemy.slowTimer > 0) {
+        ctx.strokeStyle = "#9ce8ff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, enemy.radius + 5, enemy.radius + 5, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -2227,19 +2686,23 @@
 
   function draw() {
     ctx.save();
-    if (screenShake > 0) {
+    if (screenShake > 0 && !battleFx?.reducedMotion && !window.EmeraldArcade?.isPaused?.()) {
       ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
     }
     drawBackground();
     drawPath();
+    drawCoverage();
+    drawFireOrder();
     drawThorns();
     drawPortal();
     drawVault();
     drawPads();
     drawPlacementPreview();
     drawTowers();
+    battleFx?.draw(ctx);
     drawEnemies();
     drawEffects();
+    drawFocusReticle();
     drawFloaters();
     drawTowerHoverInfo();
     ctx.restore();
@@ -2262,7 +2725,7 @@
     last = now;
     advanceDefense(dt);
     draw();
-    raf = requestAnimationFrame(loop);
+    if (state.playing) raf = requestAnimationFrame(loop);
   }
 
   function scalePointer(event) {
@@ -2276,6 +2739,7 @@
 
   canvas.addEventListener("click", (event) => {
     const point = scalePointer(event);
+    if (commandAt(point)) return;
     placeFromPoint(point);
   });
   canvas.addEventListener("dragover", (event) => {
@@ -2302,13 +2766,23 @@
   });
 
   window.addEventListener("keydown", (event) => {
+    if (!state.playing) {
+      // The browser fires a second native click on key repeat. Starting over
+      // always requires a distinct activation, even with Enter held down.
+      if (event.repeat && event.target === startButton && event.key === "Enter") event.preventDefault();
+      if (pendingRestart && event.key === "Escape" && !window.EmeraldArcade?.isPaused?.()) refreshMapMenu();
+      return;
+    }
     // Escape is a planning action even when a toolbar button has focus.
     // Typing fields retain their native Escape behavior; paused dialogs own it.
     if (event.key === "Escape" && !event.target?.closest?.("input, select, textarea, [contenteditable]") && cancelBuildIntent()) {
       event.preventDefault();
       return;
     }
-    if (window.EmeraldArcade?.isPaused?.() || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("button, a, input, select, textarea, [contenteditable]")) return;
+    if (window.EmeraldArcade?.isPaused?.() || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("a, input, select, textarea, [contenteditable]")) return;
+    // Preserve native Enter / Space on buttons, but let players issue battle
+    // shortcuts immediately after placing, upgrading or starting a wave.
+    if (event.target?.closest?.("button") && !event.target.closest(".game-shell button")) return;
     if (event.key === "Escape") { movingTower = null; plannedPad = null; updateHud(); }
     if (event.key === "1") selectTower("pepe");
     if (event.key === "2") selectTower("shard");
@@ -2321,7 +2795,11 @@
     if (event.key === "9") selectTower("druid");
     if (event.key.toLowerCase() === "h") activateHeroNova();
     if (event.key.toLowerCase() === "w") startWave();
-    if (event.key === "Enter" && !state.playing) resetGame();
+    if (event.key.toLowerCase() === "f") cycleFocus();
+    if (event.key.toLowerCase() === "z") cycleAmbush();
+    if (event.key.toLowerCase() === "c") toggleCoverage();
+    if (event.key.toLowerCase() === "u") undoLastBuild();
+    if (event.key.toLowerCase() === "x" && fireOrder) issueOrder(null);
   });
 
   towerButtons.forEach((button) => {
@@ -2349,6 +2827,11 @@
   cancelMoveButton.addEventListener("click", cancelBuildIntent);
   heroNovaButton.addEventListener("click", () => activateHeroNova(0));
   heroNovaButton2.addEventListener("click", () => activateHeroNova(1));
+  focusButton.addEventListener("click", cycleFocus);
+  ambushButton.addEventListener("click", cycleAmbush);
+  coverageButton.addEventListener("click", toggleCoverage);
+  undoBuildButton.addEventListener("click", undoLastBuild);
+  clearFocusButton.addEventListener("click", () => issueOrder(null));
   waveButton.addEventListener("click", startWave);
   speedButton.addEventListener("click", () => {
     if (!state.playing || window.EmeraldArcade?.isPaused?.()) return;
@@ -2367,6 +2850,9 @@
   cancelPlacementButton.addEventListener("click",cancelBuildIntent);
   resumeButton.addEventListener("click", resumeDefense);
   window.addEventListener("pagehide", saveBuildCheckpoint);
+  window.addEventListener("storage", event => {
+    if (!state.playing && (!event.key || event.key.startsWith("pepe-tower-defense-"))) updateMapBadges();
+  });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveBuildCheckpoint(); });
   soundToggle.addEventListener("click", () => {
     soundOn = !soundOn;

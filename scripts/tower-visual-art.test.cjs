@@ -149,6 +149,44 @@ test('Live target preview follows all four modes, pause and active road-trap cha
   assert.equal(g.nodes.get('#towerTargetReadout').textContent,'Target preview appears during waves.');
 });
 
+test('Crossfire counts the union and overlap of direct attackers by lane, including coincident edges', () => {
+  const {fireCoverage} = require('../pepe-tower-maps.js');
+  const map = {routes:[
+    [{x:0,y:0},{x:0,y:0},{x:50,y:0},{x:100,y:0}],
+    [{x:0,y:25},{x:100,y:25}],
+  ]};
+  const defenders = [
+    {x:30,y:0,range:25}, {x:65,y:0,range:25}, {x:65,y:0,range:25},
+    {x:0,y:0,range:250,type:'druid'},
+  ];
+  const [first, second] = fireCoverage(map, defenders);
+  assert.equal(first.total, 100);
+  assert.equal(first.covered, 85);
+  assert.equal(first.overlap, 50);
+  assert.equal(second.covered, 0);
+  assert.equal(second.overlap, 0);
+  assert.ok(first.spans.every(({a,b}) => b.x > a.x));
+  assert.equal(fireCoverage(map, [])[0].covered, 0);
+});
+
+test('Coverage previews a planned tower without spending and closes for combat', () => {
+  const g = towerGame();
+  const readout = g.nodes.get('#coverageSummary');
+  g.nodes.get('#coverageButton').emit('click');
+  assert.equal(readout.textContent, '0% in range · 0% overlap');
+  g.nodes.get('#planPlacementButton').emit('click');
+  g.act('buildOrUpgrade(pads[0])');
+  const projected = readout.textContent;
+  assert.match(projected, /^Preview · [1-9]/);
+  assert.equal(g.act('state.shards'), 180);
+  g.act('confirmPlacement()');
+  assert.equal(readout.textContent, projected.replace('Preview · ', ''));
+  assert.equal(g.act('state.shards'), 105);
+  g.act('startWave()');
+  assert.equal(g.nodes.get('#coverageDetail').hidden, true);
+  assert.equal(g.nodes.get('#coverageButton').hidden, true);
+});
+
 test('Placement planning: circle coverage clips segments exactly without counting tangencies or zero-length points',()=>{
   const {coverage}=require('../pepe-tower-maps.js');
   const map={routes:[[{x:-100,y:0},{x:100,y:0}],[{x:-100,y:50},{x:100,y:50}]]};
@@ -247,8 +285,207 @@ test('Map integration: legacy builds retain geometry and modern tombstones preve
   const raw=g.saves.get('pepe-tower-defense-build-checkpoint-v1');
   const h=checkpointGame(g.saves);h.act('chooseBattleground("courtyard")');h.nodes.get('#resumeDefenseButton').emit('click');
   assert.equal(h.act('activeMap===mapCatalog.legacy'),true);assert.equal(h.act('towers[0].x'),230);
-  h.act('openMapMenu()');h.start();assert.equal(h.act('activeMap.version'),2);h.act('endGame("finish");openMapMenu()');
+  h.act('openMapMenu()');h.start();assert.equal(h.act('state.playing'),false);h.start();assert.equal(h.act('activeMap.version'),2);h.act('endGame("finish");openMapMenu()');
   assert.equal(h.act('readBuildCheckpoint()'),null);assert.equal(h.saves.get('pepe-tower-defense-build-checkpoint-v1'),raw);
+});
+
+test('Map restart confirms only the reviewed checkpoint and leaves other maps untouched',()=>{
+  const g=checkpointGame(undefined,false);
+  g.start();g.act('buildOrUpgrade(pads[0]);openMapMenu()');
+  const key = g.act('mapCatalog.key(activeMap)');
+  const prior = g.saves.get(key);
+  g.read('window.emit("keydown",{key:"w"});window.emit("keydown",{key:"Enter"})');
+  g.act('startWave();placeFromPoint(path[0])');
+  assert.equal(g.act('state.playing'),false);
+  g.start();
+  assert.equal(g.nodes.get('#startButton').textContent,'Confirm restart');
+  g.read('window.keyConsumed = false; window.emit("keydown", { key: "Enter", repeat: true, target: document.querySelector("#startButton"), preventDefault(){window.keyConsumed=true;} })');
+  assert.equal(g.read('window.keyConsumed'),true);
+  g.nodes.get('#startButton').emit('click',{detail:2});
+  assert.equal(g.saves.get(key),prior);
+  g.read('window.emit("keydown",{key:"Escape"})');
+  assert.equal(g.nodes.get('#startButton').textContent,'Start New Defense');
+  g.start();
+  const newer = JSON.stringify({...JSON.parse(prior),wave:3});
+  g.saves.set(key,newer);
+  g.start();assert.equal(g.saves.get(key),newer);
+  assert.match(g.nodes.get('#overlayText').textContent,/wave 3/);
+  g.act('chooseBattleground("sunscar-quarry");chooseBattleground("courtyard")');
+  g.start();assert.equal(g.act('state.playing'),false);
+  g.nodes.get('#resumeDefenseButton').emit('click');
+  assert.equal(g.act('towers.length'),1);assert.equal(g.act('state.wave'),3);
+  g.act('openMapMenu()');g.start();g.start();
+  assert.equal(g.act('towers.length'),0);assert.equal(g.act('state.wave'),1);
+  assert.equal(JSON.parse(g.saves.get(key)).towers.length,0);
+});
+
+test('A stale tab cannot roll back a newer checkpoint, clear it on defeat, or resurrect a finished build',()=>{
+  const stale=checkpointGame(undefined,false);
+  stale.start();stale.act('buildOrUpgrade(pads[0])');
+  const live=checkpointGame(stale.saves,false);
+  live.nodes.get('#resumeDefenseButton').emit('click');
+  live.act('buildOrUpgrade(pads[1])');
+  const key=live.act('mapCatalog.key(activeMap)');
+  const latest=live.saves.get(key);
+  assert.equal(JSON.parse(latest).towers.length,2);
+  stale.read('window.emit("pagehide")');
+  assert.equal(stale.saves.get(key),latest);
+  assert.match(stale.nodes.get('#checkpointHint').textContent,/another tab/);
+  stale.act('startWave(); endGame("Lost")');
+  assert.equal(stale.saves.get(key),latest);
+  assert.equal(stale.nodes.get('#resumeDefenseButton').hidden,false);
+  stale.nodes.get('#resumeDefenseButton').emit('click');
+  assert.equal(stale.act('towers.length'),2);
+  live.act('endGame("Finished")');
+  stale.act('openMapMenu()');
+  assert.equal(stale.saves.get(key),'null');
+  assert.equal(stale.nodes.get('#resumeDefenseButton').hidden,true);
+});
+
+test('The result shows the new record, freezes the final frame and clears its units on gallery selection',()=>{
+  const g=checkpointGame(undefined,false);
+  g.start();
+  g.act('buildOrUpgrade(pads[0]);state.wave=4;state.score=800;startWave();endGame("Finished")');
+  g.frame(0);
+  assert.equal(g.pending(),0);
+  assert.match(g.nodes.get('#mapRecord').textContent,/Best wave: 3 \/ 50 · 800/);
+  assert.equal(g.act('towers.length+enemies.length'),2);
+  g.act('chooseBattleground("twinroot-grove")');
+  assert.equal(g.act('towers.length+enemies.length+screenShake+relicHitFlash'),0);
+  assert.equal(g.act('inspectedTower'),null);
+  assert.equal(g.act('activeMap.id'),'twinroot-grove');
+});
+
+test('Dropping a defender on the entry portal neither spends nor starts a wave, but tapping it still launches',()=>{
+  const g=towerGame();
+  const canvas=g.nodes.get('#gameCanvas');
+  canvas.getBoundingClientRect=()=>({left:0,top:0,width:1280,height:720});
+  const hit={clientX:g.act('path[0].x'),clientY:g.act('path[0].y')};
+  canvas.emit('drop',{...hit,dataTransfer:{getData:()=> 'archer'}});
+  assert.equal(g.act('state.shards'),180);
+  assert.equal(g.act('state.waveActive'),false);
+  canvas.emit('click',hit);
+  assert.equal(g.act('state.waveActive'),true);
+  canvas.emit('drop',{...hit,dataTransfer:{getData:()=> 'archer'}});
+  assert.equal(g.act('fireOrder'),null);
+});
+
+test('Build undo restores exact checkpoints after a sale, move, upgrade and placement, once each',()=>{
+  const g=checkpointGame(undefined,false);
+  g.start();
+  const undo=g.nodes.get('#undoBuildButton');
+  const snapshot=()=>g.act('JSON.stringify(readBuildCheckpoint())');
+  assert.equal(undo.disabled,true);
+  const empty=snapshot();
+  g.act('buildOrUpgrade(pads[0])');
+  const placed=snapshot();
+  assert.match(undo.title,/placement/);
+  assert.equal(undo.disabled,false);
+  g.act('upgradeSelected("special")');
+  const upgraded=snapshot();
+  g.act('beginMove();buildOrUpgrade(pads[1])');
+  const moved=snapshot();
+  g.act('sellSelected()');
+  assert.equal(g.act('state.shards'),135);
+  undo.emit('click');
+  assert.equal(snapshot(),moved);
+  assert.equal(g.read('document.activeElement')===g.nodes.get('pad:1'),true);
+  g.read('window.emit("keydown",{key:"u"})');
+  assert.equal(snapshot(),upgraded);
+  g.read('window.emit("keydown",{key:"U"})');
+  assert.equal(snapshot(),placed);
+  assert.equal(g.act('towers[0].path'),null);
+  undo.emit('click');
+  assert.equal(snapshot(),empty);
+  assert.equal(g.act('undoLastBuild()'),false);
+  assert.equal(g.act('state.shards'),180);
+  assert.equal(undo.disabled,true);
+  assert.deepEqual(JSON.parse(g.saves.get('pepe-tower-defense-mastery-v1')).pepe,{placements:0,upgrades:0});
+  assert.equal(g.sessions.length,1);
+  assert.equal(g.records.length,0);
+});
+
+test('Build undo restores derived stats, targeting, crosspaths, investment and combat data for all defenders',()=>{
+  const g=towerGame();
+  for(const type of g.act('Object.keys(towerTypes)')){
+    g.act(`state.shards=5000;selectTower("${type}");buildOrUpgrade(pads[0]);towers[0].combatDamage=21.5;
+      towers[0].combatKills=3;for(let i=0;i<4;i++)upgradeSelected("special");upgradeSelected("power")`);
+    const stats='JSON.stringify([towers[0].tiers,towers[0].invested,towers[0].damage,towers[0].rate,towers[0].range,towers[0].armorBreak,towers[0].pierceTargets,towers[0].patchCharges,towers[0].splash,towers[0].slow,towers[0].path,towers[0].level,towers[0].evolved,state.shards])';
+    const before=g.act(stats);
+    g.act('upgradeSelected("special");towers[0].targetMode="last";sellSelected();undoLastBuild();undoLastBuild()');
+    assert.equal(g.act(stats),before,type);
+    assert.equal(g.act('towers[0].targetMode'),"last");
+    assert.equal(g.act('readBuildCheckpoint().towers[0].combatKills'),3);
+    g.act('while(undoLastBuild()){}');
+    assert.equal(g.act('towers.length'),0);
+  }
+});
+
+test('Build undo preserves elapsed cooldowns, ages removed traps, and leaves other slots and targeting alone',()=>{
+  const g=towerGame();
+  g.act(`state.shards=4000;selectTower("hero");buildOrUpgrade(pads[0]);buildOrUpgrade(pads[1]);
+    selectTower("druid");buildOrUpgrade(pads[2]);startWave();plantThorns(towers[2]);
+    enemies.length=0;state.spawnLeft=0;updateWave(0);state.heroNovaCooldowns=[12,7];
+    towers[0].cooldown=.4;buildOrUpgrade(pads[0]);sellSelected();update(.25);towers[0].targetMode="strong";undoLastBuild()`);
+  assert.equal(g.act('towers[0].heroSlot'),0);
+  assert.equal(g.act('towers[1].targetMode'),'strong');
+  assert.ok(Math.abs(g.act('towers[0].cooldown')-.15)<1e-8);
+  assert.equal(g.act('JSON.stringify(state.heroNovaCooldowns)'),'[11.75,6.75]');
+  const life=g.act('thornPatches[0].life');
+  g.act('buildOrUpgrade(pads[2]);beginMove();buildOrUpgrade(pads[3]);update(.5);undoLastBuild()');
+  assert.equal(g.act('thornPatches[0].life'),life-.5);
+  assert.equal(g.act('thornPatches[0].owner===towers[2]'),true);
+  g.act('sellSelected();update(10);undoLastBuild()');
+  assert.equal(g.act('thornPatches.length'),0);
+});
+
+test('Build undo excludes previews, paused controls, failed purchases, repeated keys, combat edits and reloads',()=>{
+  const g=towerGame();
+  g.act('buildOrUpgrade(pads[0]);beginMove()');
+  assert.equal(g.act('undoLastBuild()'),false);
+  g.act('cancelBuildIntent();planningPlacement=true;buildOrUpgrade(pads[1])');
+  assert.equal(g.act('undoLastBuild()'),false);
+  g.act('cancelBuildIntent();planningPlacement=false;selectTower("hero");buildOrUpgrade(pads[1])');
+  g.read('window.emit("keydown",{key:"u",repeat:true});window.emit("keydown",{key:"u",ctrlKey:true});window.EmeraldArcade.isPaused=()=>true');
+  g.nodes.get('#undoBuildButton').emit('click');
+  assert.equal(g.act('buildHistory.length'),1);
+  g.read('window.EmeraldArcade.isPaused=()=>false');
+  g.act('startWave();buildOrUpgrade(pads[0]);upgradeSelected("power");sellSelected()');
+  assert.equal(g.nodes.get('#undoBuildButton').hidden,true);
+  assert.equal(g.act('undoLastBuild()'),false);
+  g.act('enemies.length=0;state.spawnLeft=0;updateWave(0);updateHud()');
+  assert.equal(g.act('undoLastBuild()'),false);
+  assert.equal(g.nodes.get('#undoBuildButton').hidden,false);
+  g.act('selectTower("pepe");buildOrUpgrade(pads[0]);for(let i=0;i<15;i++){beginMove();buildOrUpgrade(pads[(i+1)%2])}');
+  assert.equal(g.act('buildHistory.length'),12);
+  const h=checkpointGame(g.saves);
+  h.nodes.get('#resumeDefenseButton').emit('click');
+  assert.equal(h.act('towers.length'),1);
+  assert.equal(h.act('undoLastBuild()'),false);
+  g.act('openMapMenu()');
+  assert.equal(g.act('buildHistory.length'),0);
+});
+
+test('Build undo handles blocked storage, rejects stale layouts and merges mastery from other maps',()=>{
+  const blocked=towerGame();
+  blocked.read('localStorage.getItem=localStorage.setItem=()=>{throw Error("offline")}');
+  blocked.act('buildOrUpgrade(pads[0]);upgradeSelected("power");undoLastBuild();undoLastBuild()');
+  assert.equal(blocked.act('state.shards'),180);
+  assert.equal(blocked.act('mastery.pepe.placements+mastery.pepe.upgrades'),0);
+  assert.match(blocked.nodes.get('#checkpointHint').textContent,/unavailable/);
+  const g=checkpointGame(undefined,false);
+  g.start();g.act('buildOrUpgrade(pads[0])');
+  const other=checkpointGame(g.saves,false);
+  other.act('chooseBattleground("tideglass-harbor")');other.start();
+  other.act('buildOrUpgrade(pads[1]);upgradeSelected("power")');
+  assert.equal(g.act('undoLastBuild()'),true);
+  assert.deepEqual(JSON.parse(g.saves.get('pepe-tower-defense-mastery-v1')).pepe,{placements:1,upgrades:1});
+  g.act('buildOrUpgrade(pads[0])');
+  other.act('openMapMenu();chooseBattleground("courtyard");resumeDefense();buildOrUpgrade(pads[2])');
+  const prior=JSON.stringify([...g.saves]);
+  assert.equal(g.act('undoLastBuild()'),false);
+  assert.equal(JSON.stringify([...g.saves]),prior);
+  assert.match(g.nodes.get('#checkpointHint').textContent,/another tab/);
 });
 
 test('Map integration: modern saves reject wrong maps, versions and nonexistent Harbor pads',()=>{
@@ -368,7 +605,7 @@ test('Scouting shows starting stats despite damage and debuffs, updates at build
   g.act('state.wave=36;state.waveActive=false;updateHud()');assert.match(g.nodes.get('#scoutingTitle').textContent,/Wave 36 roster/);
   assert.doesNotMatch(g.nodes.get('#scoutingRoster').innerHTML,/Jade Tyrant/);
   g.act('state.wave=51;updateHud()');assert.equal(g.nodes.get('#waveScouting').hidden,true);
-  g.act('state.playing=false');g.start();assert.equal(g.nodes.get('#waveScouting').hidden,false);assert.match(g.nodes.get('#scoutingTitle').textContent,/Wave 1 roster/);
+  g.act('endGame("Vault defended")');g.start();assert.equal(g.nodes.get('#waveScouting').hidden,false);assert.match(g.nodes.get('#scoutingTitle').textContent,/Wave 1 roster/);
 });
 
 test('Scouting is derived from the resumed wave, without adding saved combat or progression state',()=>{
@@ -724,6 +961,93 @@ test('Letterboxed battlefield taps map to the original world coordinates',()=>{
   const p=JSON.parse(g.act('JSON.stringify(pads[0])')),scale=200/720;
   g.nodes.get('#gameCanvas').emit('click',{clientX:10+(500-1280*scale)/2+p.x*scale,clientY:20+p.y*scale});
   assert.equal(g.act('towers.length'),1);assert.equal(g.act('towers[0].pad===pads[0]'),true);
+});
+
+test('Focus Fire diverts actual volleys without changing tower priorities, attack clocks or saved builds',()=>{
+  for (const mode of ['first','strong','last','close']) {
+    const g=towerGame();
+    g.act(`buildOrUpgrade(pads[0]);towers[0].targetMode='${mode}';startWave();enemies.length=0;
+      for(const x of [275,330])enemies.push({...enemyTypes.grunt,kind:"grunt",hp:500,maxHp:500,x,y:260,pathIndex:2});
+      window.ordinary=targetFor(towers[0]);window.ordered=enemies.find(e=>e!==window.ordinary)`);
+    const saved=JSON.stringify([...g.saves]);
+    assert.equal(g.act('commandAt(window.ordered)'),true);
+    assert.equal(g.act('targetFor(towers[0])===window.ordered'),true);
+    assert.equal(g.act('towers[0].targetMode'),mode);
+    assert.equal(g.act('towers[0].cooldown'),0);
+    assert.equal(JSON.stringify([...g.saves]),saved);
+    g.act('updateTowers(0);draw()');
+    assert.equal(g.act('window.ordinary.hp'),500);
+    assert.equal(g.act('window.ordered.hp'),478);
+    const cooldown=g.act('towers[0].cooldown');
+    g.nodes.get('#clearFocusButton').emit('click');
+    assert.equal(g.act('towers[0].cooldown'),cooldown);
+    assert.equal(g.act('targetFor(towers[0])===window.ordinary'),true);
+    g.act('commandAt(window.ordered);window.ordered.x=1200');
+    assert.equal(g.act('targetFor(towers[0])===window.ordinary'),true);
+    g.act('window.ordered.hp=0;collectDefeatedEnemies();updateHud()');
+    assert.equal(g.act('fireOrder'),null);
+    assert.equal(g.nodes.get('#clearFocusButton').hidden,true);
+    assert.equal(g.act('state.shards'),118);
+  }
+});
+
+test('Focus Fire ranks approaching foes by road travel with active slow, handles speed and clears on breach',()=>{
+  const g=towerGame();
+  g.act(`startWave();enemies.length=0;
+    for(const dx of [50,80])enemies.push({...enemyTypes.grunt,kind:"grunt",speed:100,x:relicBase.x-dx,y:relicBase.y,pathIndex:path.length-1,slowTimer:0,spin:0,hitFlash:0});
+    applySlow(enemies[0],.8,1)`);
+  assert.ok(Math.abs(g.act('secondsToRelic(enemies[0])')-1.3)<1e-8);
+  g.nodes.get('#focusButton').emit('click');
+  assert.equal(g.act('fireOrder.enemy===enemies[1]'),true);
+  g.nodes.get('#speedButton').emit('click');
+  assert.equal(g.act('secondsToRelic(enemies[1])'),.4);
+  g.read('window.emit("keydown",{key:"f"})');
+  assert.equal(g.act('fireOrder.enemy===enemies[0]'),true);
+  g.read('window.EmeraldArcade.isPaused=()=>true;window.emit("keydown",{key:"x"})');
+  g.nodes.get('#focusButton').emit('click');g.nodes.get('#clearFocusButton').emit('click');
+  assert.equal(g.act('fireOrder.enemy===enemies[0]'),true);
+  g.read('window.EmeraldArcade.isPaused=()=>false');
+  g.act('updateEnemies(1.5)');
+  assert.equal(g.act('fireOrder'),null);
+  assert.equal(g.act('state.vault'),98);
+});
+
+test('Road ambush prioritizes the circle, keeps in-zone preferences and falls back when empty',()=>{
+  const g=towerGame();
+  g.act(`selectTower("archer");buildOrUpgrade(pads[0]);startWave();enemies.length=0;
+    for(const x of [170,240,370])enemies.push({...enemyTypes.grunt,kind:"grunt",x,y:170,pathIndex:3});
+    commandAt({x:205,y:200})`);
+  assert.equal(g.act('fireOrder.zone.y'),170);
+  assert.equal(g.act('targetFor(towers[0])===enemies[1]'),true);
+  g.act('towers[0].targetMode="last";draw()');
+  assert.equal(g.act('targetFor(towers[0])===enemies[0]'),true);
+  g.act('enemies[0].hp=0;enemies[1].hp=0');
+  assert.equal(g.act('targetFor(towers[0])===enemies[2]'),true);
+  g.act('enemies.length=0;state.spawnLeft=0;updateWave(0)');
+  assert.equal(g.act('fireOrder'),null);
+});
+
+test('Orders respect board coordinates, pad input, pause and map boundaries on all six battlegrounds',()=>{
+  for(const map of require('../pepe-tower-maps.js').maps){
+    const g=checkpointGame(undefined,false);
+    g.act(`chooseBattleground('${map.id}')`);g.start();
+    assert.equal(g.act('cycleAmbush()'),false);
+    g.act('startWave()');
+    g.read('window.emit("keydown",{key:"z"})');
+    assert.equal(g.act('fireOrder.padIndex'),0);
+    assert.equal(g.act('commandAt(pads[0])'),false);
+    const canvas=g.nodes.get('#gameCanvas');
+    canvas.getBoundingClientRect=()=>({left:10,top:20,width:640,height:360});
+    canvas.emit('click',{clientX:10+map.routes[0][0].x/2,clientY:20+map.routes[0][0].y/2});
+    assert.equal(g.act('fireOrder.enemy===enemies[0]'),true);
+    g.read('window.emit("keydown",{key:"x"})');
+    assert.equal(g.act('fireOrder'),null);
+    g.act('cycleFocus();openMapMenu()');
+    assert.equal(g.act('fireOrder'),null);
+    g.nodes.get('#resumeDefenseButton').emit('click');
+    assert.equal(g.nodes.get('#focusPanel').hidden,true);
+    assert.equal(g.act('state.waveActive'),false);
+  }
 });
 
 test('Major bosses have fixed guard rosters and spaced, disclosed entrances',()=>{

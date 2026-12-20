@@ -7,7 +7,7 @@
     <title>Emerald Galactic Heroes</title>
     <link rel="preload" href="assets/emerald-galactic-heroes/space-background.png" as="image">
     <link rel="preload" href="assets/emerald-galactic-heroes/sprite-sheet.png" as="image">
-    <link rel="stylesheet" href="emerald-galactic-heroes.css?v=flight-guide-2">
+    <link rel="stylesheet" href="emerald-galactic-heroes.css?v=rift-run-1">
     <link rel="stylesheet" href="game-polish.css?v=1">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
@@ -32,6 +32,7 @@
           <p id="flightBest"></p>
           <button id="finishFlight" type="button" aria-label="Finish flight and bank score" aria-describedby="battleObjective" disabled>Bank flight</button>
           <p id="battleObjective" role="status" aria-atomic="true">Auto-fire upgrades with waves or score.</p>
+          <div id="riftTrack" aria-hidden="true" hidden></div>
           <div id="bossStatus" hidden><span id="bossAttackLabel">Boss Cruiser</span><progress id="bossHealth" max="1" value="1" aria-label="Boss Cruiser health"></progress></div>
         </section>
         <div class="galaxy-stage">
@@ -51,11 +52,11 @@
             </div>
             <div>
               <span id="waveLabel">1</span>
-              <small>wave</small>
+              <small id="waveCaption">wave</small>
             </div>
             <div>
               <span id="rankLabel">Cadet</span>
-              <small>rank</small>
+              <small id="rankCaption">rank</small>
             </div>
             <div>
               <span id="weaponLabel">Mk I</span>
@@ -65,13 +66,29 @@
               <span id="allyLabel">0s</span>
               <small>wingmen</small>
             </div>
+            <div id="riftClock" hidden>
+              <span id="riftTimer">45s</span>
+              <small>time left</small>
+            </div>
           </section>
+          <div class="hero-rail" id="heroRail" aria-hidden="true" hidden>
+            <span>‹</span><span>Drag to steer</span><span>›</span>
+          </div>
           <section class="galaxy-overlay" id="galaxyOverlay">
-            <p class="eyebrow">Gas Empire Incoming</p>
+            <div class="flight-modes" role="group" aria-label="Flight mode">
+              <button type="button" id="defenseMode" aria-pressed="true">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 7v10q-2 8-12 13Q6 25 4 17V7z"/><path d="m9 19 7-10 7 10-7-3zM16 19v5"/></svg>
+                <span>Defense<small>Endless</small></span>
+              </button>
+              <button type="button" id="riftMode" aria-pressed="false">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 9h6v14H1M31 9h-6v14h6M16 9l5 7-5 7-5-7zM16 1v4m0 22v4"/></svg>
+                <span>Rift Run<small>45 seconds</small></span>
+              </button>
+            </div>
             <h2 id="overlayTitle">Defend the Emerald Sector</h2>
             <p id="overlayText">Move with mouse, touch, arrow keys, or WASD. Auto-fire upgrades from Mk I-IV as score and waves climb. Purple shots break charge; empty charge breaks a shield cell.</p>
             <button id="overlayStartButton" class="galaxy-play-button" type="button">Launch Hero</button>
-            <p class="flight-start-hint">Or focus the playfield and press Space</p>
+            <p class="flight-start-hint" id="flightHint">Or focus the playfield and press Space</p>
             <div class="run-stats" id="runStats" hidden></div>
           </section>
         </div>
@@ -152,14 +169,15 @@
 
     <footer class="game-guide" aria-label="How to play">
       <div><span class="game-guide__label">Survival shooter</span><p><strong>Protect the Emerald Sector.</strong> Dodge incoming fire while your weapons shoot automatically.</p></div>
-      <div id="game-controls"><span class="game-guide__label">Controls</span><p>Drag to fly, or use <kbd>WASD</kbd> / arrow keys. Touch is supported.</p></div>
+      <div id="game-controls"><span class="game-guide__label">Controls</span><p>Drag to fly, or use <kbd>WASD</kbd> / arrow keys. On tall phones, slide along the steering strip below the field to fly left and right.</p></div>
       <div><span class="game-guide__label">Read the battlefield</span><p>Shield pickups restore protection. Collect wingmen for temporary backup. The flight manual identifies each pickup.</p></div>
+      <div><span class="game-guide__label">Rift Run</span><p>Survive 45 seconds of enemy fire and 12 laser gates. Get the ship’s center through a gap for 1,000 points. Hit the gold diamond for 2,000 instead and three seconds of wingmen. Missing a gate always costs one shield cell. The same route returns on every retry. Only completed trials count toward your best until you leave the page. No arcade rewards.</p></div>
     </footer>
 
     <script src="canvas-game-screen.js?v=1"></script>
     <script src="arcade.js?v=sanctuary-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
-    <script src="emerald-galactic-heroes.js?v=reachable-loot-1"></script>
-  <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
+    <script src="emerald-galactic-heroes.js?v=rift-run-1"></script>
+    <script src="arcade-library.js?v=library-4"></script><script src="arcade-visit.js?v=library-4"></script>
 </body>
 </html>

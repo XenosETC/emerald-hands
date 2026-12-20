@@ -205,6 +205,113 @@ test('Tower Defense replay starts its first enemy at the portal without duplicat
 });
 
 
+test('Emerald Run honors a jump between Start and the first animation frame', () => {
+  const g = game('pepecoin-run.js');
+  g.start();
+  const ground = g.read('player.y');
+  g.read('jump()');
+  g.frame(1000);
+  assert.equal(g.read('player.grounded'), false);
+  g.frame(1016);
+  assert.ok(g.read('player.y') < ground);
+  assert.equal(g.read('state.vault.jumps.length'), 1);
+});
+
+test('Emerald Run cyan cue earns a perfect vault, with an accurate retry trace and no bonus score', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20],false,"flat")'); g.start();
+  g.read(`emeralds.length=0; const marker=takeoffMarker(hazards[0]);
+    while(state.distance + player.x < marker) update(1/60);
+    jump(); for(let i=0;i<60;i++)update(1/60)`);
+  assert.equal(g.read('state.vault.perfect'),1);
+  assert.equal(g.read('state.vault.charges'),1);
+  assert.equal(g.nodes.get('#dashButton').textContent, 'Dash 1/2');
+  assert.ok(g.read('Math.abs(state.score - state.distance*.045) < .0001'));
+  assert.ok(g.read('state.vault.jumps[0].length > 10'));
+  const trace = g.read('JSON.stringify(state.vault.jumps)');
+  g.read('crash({});startGame({sameRoad:true});drawJumpGuides()');
+  assert.equal(g.read('state.vault.charges+state.vault.perfect+state.vault.jumps.length'),0);
+  assert.equal(g.read('JSON.stringify(currentRoad.previousJumps)'),trace);
+  assert.ok(g.drawingCalls.some(c => c.method === 'setLineDash' && c.args[0][0] === 9));
+  g.read('crash({});startGame()');
+  assert.equal(g.read('currentRoad.previousJumps'),undefined);
+});
+
+test('Emerald Run banks two dashes maximum, excluding late jumps and powered clears', () => {
+  const g = game('pepecoin-run.js'); g.read('applyMarketSeries([20,20],false,"flat")');g.start();
+  g.read(`hazards.length=emeralds.length=statues.length=0;
+    for(const lead of [.22, .39, .39, .39]){
+      hazards.push({x:state.distance+player.x+state.speed*lead,width:48,height:52});
+      jump(); for(let i=0;i<80;i++)update(1/60);
+    }`);
+  assert.equal(g.read('state.mode'),'running');
+  assert.equal(g.read('state.vault.perfect'),3);
+  assert.equal(g.read('state.vault.charges'),2);
+  g.read('collectStatue({collected:false},245,478);dash();jump();updateHud()');
+  assert.equal(g.read('state.vault.timer'),0);
+  assert.equal(g.read('state.vault.arc'), null);
+  assert.equal(g.nodes.get('#dashButton').disabled,true);
+});
+
+test('Emerald Run Crystal Dash breaks just one spike without extending Cosmic Disco or bypassing pause', () => {
+  const g = game('pepecoin-run.js');g.read('applyMarketSeries([20,20],false,"flat")'); g.start();
+  g.read(`state.vault.charges=2; hazards.length=emeralds.length=statues.length=0;
+    window.emit('keydown',{key:'X',repeat:true});window.emit('keydown',{key:'X',ctrlKey:true})`);
+  const dash = g.nodes.get('#dashButton');
+  dash.emit('pointerdown',{isPrimary:false,button:0});
+  assert.equal(g.read('state.vault.charges'),2);
+  dash.emit('pointerdown',{button:0});dash.emit('click',{detail:1});
+  g.read('window.EmeraldArcade.isPaused=()=>true; update(.6); dash()');
+  assert.equal(g.read('state.vault.timer'),1.2);
+  assert.equal(g.read('state.vault.charges'),1);
+  g.read(`window.EmeraldArcade.isPaused=()=>false;
+    hazards.push({x:255,width:52,height:80}); update(.016)`);
+  assert.equal(g.read('state.mode'),'running');
+  assert.equal(g.read('state.vault.smashes'),1);
+  assert.equal(g.read('state.vault.timer+state.boost+state.burstSmashes+state.cosmicTime'),0);
+  assert.equal(g.read('state.speed'),310+.016*7.2);
+  g.read('hazards.push({x:260,width:52,height:80});update(.016)');
+  assert.equal(g.read('state.mode'),'gameover');
+  assert.equal(g.records.length,1);
+});
+
+test('Emerald Run X activates a timed dash and fresh ride protection returns an unspent dash', () => {
+  const g = game('pepecoin-run.js');g.start();
+  g.read(`state.vault.charges=2; hazards.length=emeralds.length=statues.length=0;
+    window.emit("keydown",{key:"x"}); for(let i=0;i<73;i++)update(1/60)`);
+  assert.equal(g.read('state.vault.charges'),1);
+  assert.equal(g.read('state.vault.timer'),0);
+  g.read('window.emit("keydown",{key:"X"});collectCrown({collected:false},245,478);update(.016)');
+  assert.equal(g.read('state.vault.charges'),1);
+  assert.equal(g.read('state.vault.timer'),0);
+});
+
+test('Emerald Run always offers a safe first vault on flat roads without changing statue spacing', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20],false,"flat")');
+  for (let seed = 0; seed < 12; seed++) {
+    g.read(`Math.random=()=>${seed}/12;startGame()`);
+    assert.equal(g.read('hazards[0].x'),760);
+    assert.equal(g.read('statues[0].x'),1600);
+    assert.equal(g.read('route.pickupSpacing.statue'),16800);
+    g.read('for(let i=0;i<125 && state.mode==="running";i++)update(1/60)');
+    assert.equal(g.read('state.mode'),'gameover');
+    assert.ok(g.read('state.score')<25);
+  }
+});
+
+test('Emerald Run filters later extreme slopes without touching prices or changing the practiced terrain', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20.1,20.2,20.1],false,"abrupt")');
+  g.start();
+  assert.equal(g.read('terrainAt(760)'),350);
+  assert.equal(g.read('marketValueAt(3192)'),20.2);
+  assert.ok(g.read('Math.abs(terrainAt(3192)-terrainAt(3116))')<31);
+  const height = g.read('terrainAt(3192)');
+  g.read('crash({});startGame({sameRoad:true})');
+  assert.equal(g.read('terrainAt(3192)'),height);
+});
+
 test('Emerald Run appends its course without overlapping the existing horizon', () => {
   const g = game('pepecoin-run.js'); g.start();
   const end = g.read('courseEnd');
@@ -316,18 +423,33 @@ test('Emerald Run rejects an unjumpable chart-peak spike without reshuffling the
   const guarded = g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))');
   const shards = g.read('JSON.stringify(emeralds)');
   assert.equal(g.read('hazards.some(h=>h.x===760)'),false,'170px rise plus 84px spike exceeds the native jump');
-  assert.ok(g.read('hazards.length')>0,'ordinary passable candidates remain');
-  g.read('for(let tick=0;tick<360&&state.mode==="running";tick++)update(1/60)');
+  assert.equal(g.read('hazards[0].x'),850);
+  assert.equal(g.read('(()=>{const profile=roadProfile;roadProfile=null;const passable=hasJumpApproach({...hazards[0],x:760});roadProfile=profile;return passable})()'),false);
+  g.read('for(let tick=0;tick<360&&state.mode==="running";tick++){if(tick===89) jump();update(1/60)}');
   assert.equal(g.read('state.mode'),'running');
+  assert.equal(g.read('state.vault.perfect'),1);
   assert.equal(g.read('state.statuesCaught'),1,'the first gold reward stays reachable');
   g.read('state.mode="gameover";startGame({sameRoad:true})');
   assert.equal(g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))'),guarded);
   assert.equal(g.read('JSON.stringify(emeralds)'),shards);
-  g.read('const nativeApproachGuard=hasJumpApproach;hasJumpApproach=()=>true;state.mode="gameover";startGame({sameRoad:true})');
+  g.read('playableProfile=()=>null;hasJumpApproach=()=>true;state.mode="gameover";startGame({sameRoad:true})');
   const original = JSON.parse(g.read('JSON.stringify(hazards.map(({x,width,height})=>({x,width,height})))'));
   assert.equal(original[0].x,760,'unguarded generator reproduces the impossible obstacle');
-  for(const hazard of JSON.parse(guarded))assert.ok(original.some(old=>JSON.stringify(old)===JSON.stringify(hazard)));
+  for(const hazard of JSON.parse(guarded).slice(1))assert.ok(original.some(old=>JSON.stringify(old)===JSON.stringify(hazard)));
   assert.equal(g.read('JSON.stringify(emeralds)'),shards,'rejection never changes later random draws or emerald trails');
+});
+
+test('Emerald Run abrupt tapes cannot carry an idle coin into a free shield and rank', () => {
+  const g = game('pepecoin-run.js');
+  for (const prices of [[20,20.1,20.2,20.1],[1,99],[99,1,99,1,1]]) {
+    g.read(`applyMarketSeries(${JSON.stringify(prices)},false,"abrupt")`);
+    for (let seed=0; seed<6; seed++) {
+      g.read(`Math.random=()=>${seed}/6;startGame();for(let i=0;i<145 && state.mode==="running";i++)update(1/60)`);
+      assert.equal(g.read('state.mode'),'gameover');
+      assert.equal(g.read('state.statuesCaught'),0);
+      assert.ok(g.read('state.score')<30);
+    }
+  }
 });
 
 test('Emerald Run keeps normal sloped-chart challenge through lunar transitions and the Grand Tour', () => {
@@ -2122,6 +2244,130 @@ test('Paradox Continue responds to a secondary touch without a compatibility cli
   next.emit('pointerdown',{pointerId:31,pointerType:'touch'});next.emit('pointercancel',{pointerId:31,pointerType:'touch'});next.emit('pointerup',{pointerId:31,pointerType:'touch'});
   assert.equal(read('state.cutsceneStep'),1,'cancelled touch must not advance dialogue');
   next.emit('click',{detail:0});assert.equal(read('state.cutsceneStep'),2,'keyboard activation stays usable');
+});
+
+test('Runner practice can clear the entire expedition at 60 Hz using only the jump cues', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries(Array.from({length:96}, (_,i)=>20+.2*Math.sin(i/12)),false,"rolling")');
+  const results = g.read(`route.chapters.map(chapter => {
+    startGame({practiceId:chapter.id});
+    let frames = 0;
+    while (state.mode === "running" && frames++ < 2000) {
+      const position = state.distance + player.x;
+      const threat = hazards.find(h => !h.hit && h.x > position && h.x - position < 900);
+      if (player.grounded && threat && !protectedRide()) {
+        const cue = takeoffMarker(threat);
+        if (cue !== null && position >= cue) jump();
+      }
+      update(1/60);
+    }
+    return {id:chapter.id, cleared:state.distance === currentRoad.practice.to};
+  })`);
+  for (const result of results) assert.ok(result.cleared, result.id);
+  assert.equal(g.read('regionsCleared()'), 24);
+  assert.equal(g.sessions.length + g.records.length, 0);
+});
+
+test('Runner Lineage coin means spike protection, including Dash but excluding a magnet alone', () => {
+  const g = game('pepecoin-run.js');
+  g.start();
+  const face = () => {
+    g.drawingCalls.length = 0;
+    g.read('drawPlayer()');
+    return g.drawingCalls.filter(c => c.method === 'drawImage').at(-1).args[0].src;
+  };
+  g.read('coinImage.complete=true; coinImage.naturalWidth=1024; state.vault.charges=1; dash()');
+  assert.match(face(), /pepecoin-classic\.png$/);
+  g.read('lineageCoin.complete=true; lineageCoin.naturalWidth=320');
+  assert.match(face(), /lineage-coin-v1\.webp$/);
+  g.read('state.vault.timer=0; state.rushTime=5');
+  assert.match(face(), /pepecoin-classic\.png$/);
+  g.read('collectStatue({collected:false},245,400)');
+  assert.match(face(), /lineage-coin-v1\.webp$/);
+});
+
+test('Runner practice advances only on request, keeps section bests and stops after the last region', () => {
+  const g = game('pepecoin-run.js');
+  const next = g.nodes.get('#nextRegionButton');
+  const retry = g.nodes.get('#retryRoadButton');
+  const stop = g.nodes.get('#stopPractice');
+  g.read('startGame({practiceId:"valley"})');
+  const firstSeed = g.read('currentRoad.seed');
+  assert.match(g.nodes.get('#routeDetail').textContent, /cyan arrows/);
+  g.read('state.score=175;state.distance=currentRoad.practice.to-1;update(.016)');
+  assert.equal(g.read('state.mode'), 'gameover');
+  assert.equal(g.read('regionsCleared()'), 1);
+  assert.equal(g.nodes.get('#nextRegionName').textContent, 'Cosmic Causeway');
+  assert.match(g.nodes.get('#resultPeak').textContent, /First clear · 175/);
+  assert.equal(next.hidden, false);
+  g.read('window.EmeraldArcade.isPaused=()=>true');
+  next.emit('click');
+  assert.equal(g.read('state.mode'), 'gameover');
+  g.read('window.EmeraldArcade.isPaused=()=>false');
+  retry.emit('click');
+  assert.equal(next.hidden, true);
+  assert.equal(g.read('currentRoad.seed'), firstSeed);
+  g.read('state.score=5000;crash({})');
+  next.emit('click');
+  assert.equal(g.read('state.mode'), 'gameover');
+  assert.equal(g.read('practiceResults.get("valley").bestScore'), 175);
+  retry.emit('click');
+  g.read('state.score=275;state.distance=currentRoad.practice.to-1;update(.016)');
+  assert.match(g.nodes.get('#resultPeak').textContent, /New region best · 275/);
+  assert.equal(g.read('regionsCleared()'), 1);
+  next.emit('click');
+  assert.equal(g.read('currentRoad.practice.id'), 'cosmic');
+  assert.notEqual(g.read('currentRoad.seed'), firstSeed);
+  assert.equal(g.read('currentRoad.attempt'), 1);
+  g.read('state.distance+=220;update(.016)');
+  stop.emit('click');
+  assert.equal(g.read('practiceResults.get("cosmic").bestScore'), null);
+  assert.equal(g.read('practiceResults.get("cosmic").farthest'), 22);
+  assert.equal(next.hidden, true);
+  retry.emit('click');
+  for (const id of g.read('route.chapters.slice(1).map(c=>c.id)')) {
+    assert.equal(g.read('currentRoad.practice.id'), id);
+    g.read('state.distance=currentRoad.practice.to-1;update(.016)');
+    assert.equal(next.hidden, id === 'endless');
+    next.emit('click');
+  }
+  assert.equal(g.read('state.mode'), 'gameover');
+  assert.equal(g.read('regionsCleared()'), 24);
+  assert.match(g.nodes.get('#resultRoute').textContent, /Expedition complete/);
+  assert.equal(g.sessions.length + g.records.length, 0);
+  assert.equal(g.read('localStorage.getItem("pepecoin-emerald-run-v1")'), null);
+  assert.equal(game('pepecoin-run.js').read('regionsCleared()'), 0);
+});
+
+test('Runner section practice isolates every region, including failure, completion and immediate retry', () => {
+  const g = game('pepecoin-run.js');
+  g.read('state.best=1400');
+  for (const id of g.read('route.chapters.map(c => c.id)')) {
+    g.read(`startGame({practiceId:${JSON.stringify(id)}}); update(.016)`);
+    const road = g.read('currentRoad');
+    assert.equal(g.read('state.mode'), 'running', id);
+    assert.equal(g.read('route.chapterAt(state.distance + player.x).id'), id);
+    assert.ok(g.read('hazards.length < 24 && hazards.every(h => h.x > state.distance + player.x)'));
+    assert.ok(g.read('[...statues,...crowns,...rushStatues,...hazards,...emeralds].every(item=>item.x<currentRoad.practice.to + player.x)'), id);
+    const layout = g.read('JSON.stringify(hazards)');
+    g.read('state.score=100000; crash({})');
+    assert.equal(g.read('state.mode'), 'gameover');
+    g.nodes.get('#retryRoadButton').emit('click');
+    assert.equal(g.read('currentRoad.seed'), road.seed);
+    assert.equal(g.read('JSON.stringify(hazards)'), layout);
+    assert.equal(g.read('currentRoad.attempt'), 2);
+    g.read('state.distance=currentRoad.practice.to-1; update(.016)');
+    assert.equal(g.nodes.get('#overlayTitle').textContent, 'Region cleared');
+    assert.equal(g.read('state.best'), 1400);
+    assert.equal(g.sessions.length, 0);
+    assert.equal(g.records.length, 0);
+  }
+  g.start();
+  assert.equal(g.read('state.distance'), 0);
+  assert.equal(g.read('currentRoad.practice'), undefined);
+  assert.equal(g.sessions.length, 1);
+  g.read('crash({})');
+  assert.equal(g.records.length, 1);
 });
 
 test('Paradox Pause responds to a secondary touch and does not toggle twice',()=>{

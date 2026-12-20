@@ -64,21 +64,62 @@
     return index%map.routes.length;
   }
   function key(map){return map.id==="courtyard"&&map.version===1?"pepe-tower-defense-build-checkpoint-v1":`pepe-tower-defense-map-${map.id}-v${map.version}`;}
-  // Exact centerline length inside a circular range, clipped independently per lane.
+  // Clip a defender's circle to the segment, using distance along the road.
+  function interval(a, dx, dy, length, center, radius) {
+    if (!length || !Number.isFinite(radius) || radius <= 0) return null;
+    const x = center.x - a.x, y = center.y - a.y;
+    const middle = (x * dx + y * dy) / length;
+    const offset = (x * dy - y * dx) / length;
+    if (Math.abs(offset) >= radius) return null;
+    const half = Math.sqrt(radius * radius - offset * offset);
+    const from = Math.max(0, middle - half), to = Math.min(length, middle + half);
+    return from < to ? [from, to] : null;
+  }
+
+  // Sweep circle boundaries along each lane to count direct-fire coverage once,
+  // even when several upgraded defenders share the same bend.
+  function fireCoverage(map, towers) {
+    const direct = towers.filter(tower => tower.type !== "druid");
+    return map.routes.map(route => {
+      const spans = [];
+      let total = 0, covered = 0, overlap = 0;
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i-1], dx = route[i].x - a.x, dy = route[i].y - a.y;
+        const length = Math.hypot(dx, dy);
+        if (!length) continue;
+        total += length;
+        const edges = [[length, 0]];
+        for (const tower of direct) {
+          const hit = interval(a, dx, dy, length, tower, tower.range);
+          if (hit) edges.push([hit[0], 1], [hit[1], -1]);
+        }
+        const point = d => ({ x:a.x + dx*d/length, y:a.y + dy*d/length });
+        let count = 0, last = 0;
+        for (const [at, change] of edges.sort((a,b) => a[0] - b[0])) {
+          if (at > last) {
+            spans.push({a:point(last), b:point(at), count});
+            if (count > 0) covered += at - last;
+            if (count > 1) overlap += at - last;
+          }
+          count += change;
+          last = at;
+        }
+      }
+      return {spans, total, covered, overlap};
+    });
+  }
+
   function coverage(map,point,radius){
     return map.routes.map(route=>{
       let covered=0,total=0;
       for(let i=1;i<route.length;i++){
         const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
-        total+=length;if(!length||!Number.isFinite(radius)||radius<=0)continue;
-        const px=a.x-point.x,py=a.y-point.y,projection=-(px*dx+py*dy)/(length*length);
-        const perpendicular=Math.max(0,px*px+py*py-projection*projection*length*length);
-        if(perpendicular>=radius*radius)continue;
-        const half=Math.sqrt((radius*radius-perpendicular)/(length*length));
-        covered+=Math.max(0,Math.min(1,projection+half)-Math.max(0,projection-half))*length;
+        total+=length;
+        const hit=interval(a,dx,dy,length,point,radius);
+        if(hit)covered+=hit[1]-hit[0];
       }
       return {covered,total,percent:total?Math.min(100,covered/total*100):0};
     });
   }
-  return {maps,legacy,get,remaining,routeFor,key,coverage};
+  return {maps,legacy,get,remaining,routeFor,key,coverage,fireCoverage};
 });

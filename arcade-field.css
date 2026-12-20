@@ -1,0 +1,49 @@
+/* Shared game chrome for the runner and tower campaign. */
+body.arcade-game:is([data-game="tower"],[data-game="runner"]) {
+  background:#061014; color:#f1fbf6; font-family:"Segoe UI",system-ui,sans-serif;
+  --accent:#56efb1; --panel:#0a1a20; --edge:#23403f;
+}
+body.arcade-game .game-shell {
+  width:min(100%,1730px); padding:0 clamp(6px,1.4vw,26px) max(6px,env(safe-area-inset-bottom)); margin:auto;
+}
+body.arcade-game header.arcade-topbar {
+  display:flex; flex-flow:row nowrap; align-items:center; justify-content:flex-start; gap:8px;
+  min-height:0; padding:8px 0; background:none; border:0; box-shadow:none;
+}
+body.arcade-game header.arcade-topbar .brand {
+  text-align:left; margin:0 auto 0 7px; min-width:0; flex:1; width:auto; order:0;
+}
+body.arcade-game header.arcade-topbar .brand strong {
+  margin:0; font-size:clamp(.87rem,1.5vw,1.13rem); font-weight:850; letter-spacing:-.03em;
+}
+body.arcade-game .arcade-topbar .strategy-screen-tools {
+  width:auto; padding:0; margin:0; border:none; background:none; flex:none;
+}
+body.arcade-game header.arcade-topbar :is(a,button,.strategy-screen-tools button) {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap;
+  flex:none; margin:0; padding:0 14px; min-width:0; min-height:42px; font:700 .82rem "Segoe UI",system-ui,sans-serif;
+  color:#d0e1dd; background:#102126; border:1px solid #294145; border-radius:9px; box-shadow:none;
+}
+body.arcade-game header.arcade-topbar .back { color:var(--accent); }
+.arcade-topbar .back::before {
+  content:""; display:inline-block; width:8px; height:8px; border:solid currentColor;
+  border-width:0 0 2px 2px; transform:rotate(45deg);
+}
+body.arcade-game header.arcade-topbar :is(a,button):hover { border-color:var(--accent); color:#fff; }
+body.arcade-game :is(button,a,select,input):focus-visible { outline:2px solid #fcdb80; outline-offset:2px; }
+body.arcade-game .stage-wrap { border-radius:14px; border:1px solid var(--edge); box-shadow:none; }
+@media (max-width:690px) {
+  body.arcade-game header.arcade-topbar .brand { display:none; }
+  body.arcade-game header.arcade-topbar { gap:4px; justify-content:space-between; padding:4px 0; }
+  body.arcade-game header.arcade-topbar :is(a,button,.strategy-screen-tools button) {
+    padding:0 clamp(5px,2vw,12px); font-size:clamp(.66rem,3vw,.78rem); min-height:42px;
+  }
+}
+@media (max-height:480px) {
+  body.arcade-game header.arcade-topbar { padding:2px 0; gap:5px; }
+  body.arcade-game header.arcade-topbar :is(a,button,.strategy-screen-tools button) { min-height:36px; padding:0 9px; font-size:.72rem; }
+}
+@media (max-width:360px) {
+  body.arcade-game header.arcade-topbar :is(a,button,.strategy-screen-tools button) { padding:0 5px; }
+  .arcade-topbar .back::before { display:none; }
+}

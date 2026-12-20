@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="pepecoin-run.css?v=discovery-3">
     <link rel="stylesheet" href="game-polish.css?v=1">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
+    <link rel="stylesheet" href="arcade-field.css?v=1">
+    <link rel="stylesheet" href="pepecoin-atlas.css?v=expedition-2">
   </head>
   <body data-no-arcade-pet="true" class="arcade-game" data-game="runner">
     <main class="game-shell">
@@ -17,7 +19,7 @@
         <a class="back" href="index.html" aria-label="Return to Emerald Arcade">← Arcade</a>
         <div class="brand">
           <span>ETC Mini Games Lab</span>
-          <strong>PepeCoin Classic: Emerald Run</strong>
+          <strong>PepeCoin Classic · Emerald Run</strong>
         </div>
         <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" aria-label="Toggle sound">Sound: on</button>
       </header>
@@ -29,7 +31,7 @@
           <div><span id="scoreLabel">0</span><small>score</small></div>
           <div><span id="shardLabel">0</span><small>emeralds</small></div>
           <div><span id="comboLabel">x1</span><small>combo</small><progress id="comboMeter" max="3.2" value="0" aria-label="Combo time remaining"></progress></div>
-          <div><span id="bestLabel">0</span><small>best</small></div>
+          <div><span id="bestLabel">0</span><small id="bestCaption">best</small></div>
         </section>
 
         <div class="market-pill" id="marketPill">
@@ -51,10 +53,9 @@
         </div>
 
         <section class="overlay" id="gameOverlay">
-          <img src="assets/pepecoin-run/pepecoin-classic.png" alt="PepeCoin Classic">
-          <p class="eyebrow">One-tap market runner</p>
-          <h1 id="overlayTitle">Ride the ETC chart.</h1>
-          <p id="overlayText">Tap to jump over purple spikes and collect emeralds. Gold frogs grant eight seconds of protection. Keep collecting to build your combo, then explore new worlds. Open Game info for power-ups and route details.</p>
+          <p class="eyebrow">PepeCoin Classic</p>
+          <h1 id="overlayTitle">Emerald <em>Run</em></h1>
+          <p id="overlayText">Jump at the cyan arrows to clear purple spikes. Time it perfectly to charge a Crystal Dash.</p>
           <section id="runResults" class="run-results" aria-label="Run results" tabindex="0" hidden>
             <strong id="resultBadge">RUN COMPLETE</strong>
             <dl>
@@ -65,24 +66,49 @@
               <div><dt>Spikes smashed</dt><dd id="resultSmashes">0</dd></div>
               <div><dt>Gold frogs</dt><dd id="resultStatues">0</dd></div>
             </dl>
+            <p id="resultVaults"></p>
             <p id="resultPeak"></p>
             <p id="resultRoute"></p>
             <p id="resultCompare" hidden></p>
             <p id="crashTip"></p>
           </section>
-          <div class="run-actions"><button id="startButton" type="button">Start Run</button><button id="retryRoadButton" class="retry-road" type="button" hidden>Retry Same Road</button></div>
-          <small>Tap / click / spacebar · points only · no wallet required</small>
+          <div class="run-actions">
+            <button id="nextRegionButton" type="button" hidden><span>Next Region</span><strong id="nextRegionName"></strong></button>
+            <button id="startButton" type="button">Start Run</button>
+            <button id="retryRoadButton" class="retry-road" type="button" hidden>Retry Same Road</button>
+            <button id="openAtlas" type="button" aria-haspopup="dialog" aria-controls="routeAtlas" hidden>Practice</button>
+          </div>
+          <small><kbd>Space</kbd> or tap to jump <b>·</b> <kbd>X</kbd> to dash</small>
         </section>
 
         <div class="tap-hint" id="tapHint">TAP TO JUMP</div>
       </section>
-      <section class="run-controls" aria-label="Jump and next rank">
+      <section class="run-controls" aria-label="Run controls">
+        <button id="stopPractice" type="button" hidden>End practice</button>
         <p id="runGoal">1,800 points to Shard Hopper.</p>
+        <button type="button" id="dashButton" disabled aria-describedby="game-controls">Dash 0/2</button>
         <button id="jumpButton" type="button" disabled aria-describedby="game-controls">Jump ↑</button>
       </section>
     </main>
 
+    <dialog id="routeAtlas" aria-labelledby="atlasTitle">
+      <header>
+        <div><p class="eyebrow">Route atlas</p><h2 id="atlasTitle">Practice a region</h2></div>
+        <form method="dialog"><button autofocus type="submit">Close</button></form>
+      </header>
+      <p>Reach the next marker to advance. Practice earns no arcade records or rewards.<span id="practiceRetryNotice" hidden> Picking a region replaces your current retry.</span></p>
+      <div class="atlas-progress">
+        <label for="atlasProgress" id="atlasCount">0 regions cleared</label>
+        <progress id="atlasProgress" value="0" max="24"></progress>
+        <small>Resets on reload</small>
+      </div>
+      <div id="atlasRegions"></div>
+    </dialog>
+
     <footer class="game-guide" aria-label="How to play">
+      <div><span class="game-guide__label">Practice</span><p>Choose a region and cross the gold finish line. Next Region continues your expedition. Your clears last until reload and stay separate from arcade rewards.</p></div>
+      <div><span class="game-guide__label">Lineage coin</span><p>Look for the gold smile on the coin when you can smash spikes. A dash protects against one hit. A ride protects you until it ends. The magnet alone leaves you vulnerable.</p></div>
+      <div><span class="game-guide__label">Perfect vaults</span><p>Jump at the cyan arrows. Clear a spike near the top of your jump to bank a dash. Store up to two. Use <kbd>X</kbd> or Dash to break one spike within 1.2 seconds. A dashed arc shows your previous jumps when you retry the same road.</p></div>
       <div><span class="game-guide__label">One-tap runner</span><p><strong>Read the road. Time the jump.</strong> Collect emeralds and avoid purple spikes. Gold frog statues turn the world cosmic for 8 seconds: run 35% faster and smash spikes. A gold ring shows your shield through a brief protected slowdown. An exit pulse clears nearby spikes once as protection ends; jump the purple shards beyond it.</p></div>
       <div id="game-controls"><span class="game-guide__label">Controls</span><p><kbd>Tap</kbd>, <kbd>Click</kbd>, or <kbd>Space</kbd> or the Jump button to jump. A tap just before landing is remembered briefly. Crowns grant protected Skyride; emerald frogs grant a seven-second magnet. Act Two's eight-second Comet Express lets you tap to vault and land protected. Lunar jumps have lower gravity and wider spike spacing; a jump keeps its physics until landing. Emerald Eclipse grants seven seconds of wider attraction, without protection. Cosmic and rail speed boosts use the stronger value rather than multiplying. Blue storm auras keep the same spike collisions.</p></div>
       <div><span class="game-guide__label">Arcade points only</span><p>Each run keeps one fixed chart road, using recent ETC prices or a simulated fallback. After a run, Retry Same Road repeats its terrain and object placements; Run It Back starts a new route. Same-road retries stay available until you reload or leave. Scores are fictional; no wallet or wagering.</p></div>
@@ -116,7 +142,8 @@
     <script src="pepecoin-weather.js?v=1"></script>
     <script src="pepecoin-rush.js?v=1"></script>
     <script src="pepecoin-act-two.js?v=bells-1"></script>
-    <script src="pepecoin-run.js?v=jump-approach-5"></script>
+    <script src="pepecoin-run.js?v=expedition-4"></script>
+    <script src="pepecoin-atlas.js?v=expedition-2"></script>
   <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
 </body>
 </html>

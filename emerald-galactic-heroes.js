@@ -2,6 +2,16 @@ const canvas = document.querySelector("#galaxyCanvas");
 const ctx = canvas.getContext("2d");
 
 const els = {
+  game: document.querySelector('.galaxy-game'),
+  defenseMode: document.querySelector('#defenseMode'),
+  riftMode: document.querySelector('#riftMode'),
+  riftClock: document.querySelector('#riftClock'),
+  riftTimer: document.querySelector('#riftTimer'),
+  riftTrack: document.querySelector('#riftTrack'),
+  waveCaption: document.querySelector('#waveCaption'),
+  rankCaption: document.querySelector('#rankCaption'),
+  hint: document.querySelector('#flightHint'),
+  rail: document.querySelector('#heroRail'),
   startButton: document.querySelector("#startButton"),
   overlayStartButton: document.querySelector('#overlayStartButton'),
   finishButton: document.querySelector('#finishFlight'),
@@ -44,8 +54,22 @@ const weaponThresholds = Object.freeze([
   {wave:2,score:5000}, {wave:3,score:16000}, {wave:4,score:36000},
 ]);
 
+// The gate time is when its beam passes the launch position (y = 620).
+// A different firing lane beside each gate rewards a detour before lining up.
+const riftDuration = 45;
+const perfectRadius = 42;
+const riftCourse = [
+  // time, opening, flanking ship
+  [4.5, 360, 650], [8.5, 900, 480], [12.5, 470, 740], [16.5, 1050, 660],
+  [20.25, 610, 950], [24, 220, 520], [27.75, 820, 410], [31.5, 430, 720],
+  [34.5, 780, 560], [37.5, 1030, 880], [40.5, 540, 760], [43.5, 250, 420],
+].map(([time, x, flank], index) => ({
+  time, x, flank, halfWidth: [155, 135, 115][Math.floor(index / 4)],
+}));
+let riftBest = 0;
+
 const keys = new Set();
-const pointer = { active: false, id: null, x: canvas.width / 2, y: canvas.height - 105 };
+const pointer = { active: false, id: null, owner: null, x: canvas.width / 2, y: canvas.height - 105 };
 const enemies = [];
 const heroShots = [];
 const enemyShots = [];
@@ -55,32 +79,12 @@ const popups = [];
 
 const state = {
   running: false,
-  ended: false,
-  score: 0,
-  shieldCharge: 100,
-  shieldCells: 3,
-  wave: 1,
-  weaponLevel: 1,
-  kills: 0,
-  bossKills: 0,
-  pickupsCollected: 0,
-  shieldCellsLost: 0,
-  allyTimer: 0,
-  wingmenDropCooldown: 0,
-  pickupDropCooldown: 0,
-  bossWarningShown: false,
-  elapsed: 0,
-  spawnTimer: 0,
-  shotTimer: 0,
-  bossSpawned: false,
-  lastFrame: null,
-  hero: { x: canvas.width / 2, y: canvas.height - 100, invuln: 0 },
+  rift: null,
+  hero: {},
 };
 
-function startGame() {
-  if (state.running) return;
+function resetFlight(isRift) {
   resetInput();
-  window.EmeraldArcade?.beginSession("galaxy", "emerald-galactic-heroes.html");
   enemies.length = 0;
   heroShots.length = 0;
   enemyShots.length = 0;
@@ -88,7 +92,7 @@ function startGame() {
   particles.length = 0;
   popups.length = 0;
   Object.assign(state, {
-    running: true,
+    rift: isRift ? { outcomes: [], perfect: 0, cleared: 0, spawns: 0 } : null,
     ended: false,
     score: 0,
     shieldCharge: 100,
@@ -102,22 +106,65 @@ function startGame() {
     allyTimer: 0,
     wingmenDropCooldown: 0,
     pickupDropCooldown: 0,
-    bossWarningShown: false,
     elapsed: 0,
     spawnTimer: 0,
     shotTimer: 0,
     bossSpawned: false,
     lastFrame: null,
   });
-  Object.assign(state.hero, { x: canvas.width / 2, y: canvas.height - 100, invuln: 1.2 });
-  els.overlay.classList.add("is-hidden");
+  Object.assign(state.hero, { x: canvas.width / 2, y: canvas.height - 100, invuln: 0 });
   els.runStats.hidden = true;
   els.runStats.innerHTML = "";
+  els.overlay.scrollTop = 0;
+}
+
+function chooseMode(isRift, syncUrl = true) {
+  if (state.running || (syncUrl && Boolean(state.rift) === isRift)) return;
+  resetFlight(isRift);
+  els.game.setAttribute('data-flight', isRift ? 'rift' : 'defense');
+  els.defenseMode.setAttribute('aria-pressed', String(!isRift));
+  els.riftMode.setAttribute('aria-pressed', String(isRift));
+  els.overlayTitle.textContent = isRift ? 'Thread the laser gates' : 'Defend the Emerald Sector';
+  els.overlayText.textContent = isRift
+    ? 'Drag or use arrows to steer through 12 gaps. Center on gold for double points and wingmen. Each missed gate costs a shield cell.'
+    : 'Drag to fly or use WASD or the arrow keys. Auto-fire upgrades as your score climbs. Reach wave 5 or 70,000 points for Emerald Ace.';
+  els.hint.textContent = isRift
+    ? 'Practice only · No arcade rewards · Best lasts until you leave'
+    : 'Or focus the playfield and press Space';
+  els.startButton.textContent = els.overlayStartButton.textContent = isRift ? 'Start Rift Run' : 'Launch Hero';
+  els.finishButton.textContent = isRift ? 'End trial' : 'Bank flight';
+  els.finishButton.setAttribute('aria-label', isRift ? 'End trial early' : 'Finish flight and bank score');
+  els.waveCaption.textContent = isRift ? 'gates passed' : 'wave';
+  els.rankCaption.textContent = isRift ? 'perfect' : 'rank';
+  els.riftClock.hidden = !isRift;
+  updateHud();
+  showBest();
+  if (syncUrl && window.location) {
+    const url = new URL(window.location.href);
+    if (isRift) url.searchParams.set('mode', 'rift');
+    else url.searchParams.delete('mode');
+    window.history.replaceState(window.history.state, '', url);
+    window.dispatchEvent(new Event('arcade:modechange'));
+  }
+}
+
+function startGame() {
+  if (state.running || window.EmeraldArcade?.isPaused?.()) return;
+  resetFlight(Boolean(state.rift));
+  if (!state.rift) window.EmeraldArcade?.beginSession("galaxy", "emerald-galactic-heroes.html");
+  state.running = true;
+  state.hero.invuln = 1.2;
+  els.overlay.classList.add("is-hidden");
+  els.rail.hidden = false;
+  if (state.rift) {
+    els.riftTrack.hidden = false;
+    renderRiftTrack();
+  }
   els.startButton.disabled = true;
   els.finishButton.disabled = false;
   els.startButton.textContent = 'Flight in progress';
   canvas.focus({preventScroll:true});
-  document.querySelector('.galaxy-game').scrollIntoView({block:'start',behavior:'auto'});
+  els.game.scrollIntoView({block:'start',behavior:'auto'});
   updateHud();
 }
 
@@ -126,10 +173,25 @@ function endGame(reason = 'defeat') {
   state.ended = true;
   state.running = false;
   resetInput();
+  els.rail.hidden = true;
+  els.riftTrack.hidden = true;
+  if (state.rift) showRiftResult(reason);
+  else bankDefenseScore(reason);
+  els.overlay.classList.remove("is-hidden");
+  els.runStats.hidden = false;
+  els.startButton.disabled = false;
+  els.finishButton.disabled = true;
+  els.startButton.textContent = els.overlayStartButton.textContent = state.rift ? 'Retry Rift Run' : 'Launch again';
+  updateHud();
+  showBest();
+  els.overlayStartButton.focus({preventScroll:true});
+  els.overlay.scrollTop = 0;
+}
+
+function bankDefenseScore(reason) {
   const rank = rankForScore(state.score, state.wave);
   els.overlayTitle.textContent = `${rank} ${reason === 'retired' ? 'Flight' : 'Stand'}`;
   els.overlayText.textContent = `${reason === 'retired' ? 'Flight finished.' : 'Last shield cell lost.'} Final score: ${format(state.score)}. You held wave ${state.wave} against the Gas Empire.`;
-  els.runStats.hidden = false;
   els.runStats.innerHTML = `
     <div><span>${format(state.score)}</span><small>score</small></div>
     <div><span>${state.wave}</span><small>wave held</small></div>
@@ -138,11 +200,6 @@ function endGame(reason = 'defeat') {
     <div><span>${state.bossKills}</span><small>bosses broken</small></div>
     <div><span>${state.pickupsCollected}</span><small>pickups used</small></div>
   `;
-  els.overlay.classList.remove("is-hidden");
-  els.startButton.disabled = false;
-  els.finishButton.disabled = true;
-  els.startButton.textContent = 'Launch again';
-  els.overlayStartButton.textContent = 'Launch again';
   try {
     window.EmeraldArcade?.recordAndNotify("galaxy", {
       score: state.score,
@@ -154,9 +211,76 @@ function endGame(reason = 'defeat') {
   } catch {
     els.overlayText.textContent += " Arcade progress could not be saved.";
   }
-  updateHud();
-  showBest();
-  els.overlayStartButton.focus({preventScroll:true});
+}
+
+function showRiftResult(reason) {
+  const rift = state.rift;
+  const completed = reason === 'cleared';
+  const newBest = completed && state.score > riftBest;
+  if (newBest) riftBest = state.score;
+  els.overlayTitle.textContent = completed ? 'Rift cleared' : 'Trial ended';
+  const result = completed ? (newBest ? 'New session best!' : 'You survived all 45 seconds.')
+    : reason === 'retired' ? 'You left the course early.' : 'Last shield cell lost.';
+  els.overlayText.textContent = `${result} ${state.score.toLocaleString()} points · ${rift.perfect} perfect gates.`;
+  els.runStats.innerHTML = `
+    <div><span>${rift.cleared}/${riftCourse.length}</span><small>gates passed</small></div>
+    <div><span>${state.kills}</span><small>ships cracked</small></div>
+    <div><span>${riftBest ? riftBest.toLocaleString() : '—'}</span><small>best finish</small></div>
+  `;
+}
+
+function renderRiftTrack() {
+  const results = state.rift.outcomes;
+  els.riftTrack.innerHTML = riftCourse.map((gate, i) =>
+    `<span class="${results[i] || (i === results.length ? 'next' : '')}"></span>`
+  ).join('');
+}
+
+function spawnRiftShips() {
+  // Two scripted targets per gate. Particle randomness never affects the route.
+  const index = Math.floor(state.rift.spawns / 2);
+  const gate = riftCourse[index];
+  const flank = state.rift.spawns % 2 === 0;
+  if (!gate || state.elapsed < gate.time - (flank ? 4.5 : 2.75)) return;
+  const meteor = flank && index % 3 === 2;
+  enemies.push({
+    type: meteor ? 'meteor' : 'fighter',
+    x: flank ? gate.flank : gate.x, y: -48,
+    size: meteor ? 78 : 86, hp: 2 + state.wave,
+    speed: flank ? 169 : 146, shotTimer: 1,
+  });
+  state.rift.spawns++;
+}
+
+function gateHeight(gate) {
+  return canvas.height - 100 + (state.elapsed - gate.time) * 280;
+}
+
+function crossRiftGate() {
+  const rift = state.rift;
+  const gate = riftCourse[rift.outcomes.length];
+  if (!gate || gateHeight(gate) < state.hero.y) return;
+
+  // Resolve once at the ship's center, even when the player flies forward.
+  const offset = Math.abs(state.hero.x - gate.x);
+  const result = offset <= perfectRadius ? 'perfect' : offset <= gate.halfWidth ? 'clear' : 'miss';
+  rift.outcomes.push(result);
+  rift.lastCrossing = state.elapsed;
+  renderRiftTrack();
+  if (result === 'miss') {
+    hitShip('gate');
+    return;
+  }
+  const perfect = result === 'perfect';
+  if (perfect) {
+    rift.perfect++;
+    state.allyTimer = 3;
+  }
+  rift.cleared++;
+  state.score += perfect ? 2000 : 1000;
+  const color = perfect ? '#ffda71' : '#74ffc5';
+  burst(state.hero.x, state.hero.y, color, perfect ? 20 : 10);
+  notify(perfect ? 'Perfect +2,000' : 'Clear +1,000', gate.x, state.hero.y - 90, color);
 }
 
 function spawnEnemy() {
@@ -184,6 +308,7 @@ function spawnEnemy() {
 
 function update(delta) {
   if (!state.running) return;
+  if (state.rift) delta = Math.min(delta, riftDuration - state.elapsed);
   state.elapsed += delta;
   state.hero.invuln = Math.max(0, state.hero.invuln - delta);
   state.shieldCharge = Math.min(100, state.shieldCharge + delta * 4.5);
@@ -191,11 +316,13 @@ function update(delta) {
   state.wingmenDropCooldown = Math.max(0, state.wingmenDropCooldown - delta);
   state.pickupDropCooldown = Math.max(0, state.pickupDropCooldown - delta);
 
-  state.wave = Math.min(5, Math.max(state.wave, 1 + Math.floor(state.elapsed / 24)));
+  state.wave = state.rift ? Math.min(3, 1 + Math.floor(state.elapsed / 15))
+    : Math.min(5, Math.max(state.wave, 1 + Math.floor(state.elapsed / 24)));
   updateWeaponLevel();
   state.spawnTimer -= delta;
   state.shotTimer -= delta;
-  if (state.spawnTimer <= 0) {
+  if (state.rift) spawnRiftShips();
+  else if (state.spawnTimer <= 0) {
     spawnEnemy();
     state.spawnTimer = Math.max(0.34, 1.08 - state.wave * 0.12);
   }
@@ -205,6 +332,8 @@ function update(delta) {
   }
 
   moveHero(delta);
+  if (state.rift) crossRiftGate();
+  if (!state.running) return;
   updateShots(delta);
   if (!state.running) return;
   updateEnemies(delta);
@@ -212,7 +341,8 @@ function update(delta) {
   updatePickups(delta);
   updateParticles(delta);
   updatePopups(delta);
-  updateHud();
+  if (state.rift && state.elapsed >= riftDuration) endGame('cleared');
+  else updateHud();
 }
 
 function moveHero(delta) {
@@ -294,7 +424,7 @@ function destroyEnemy(enemy) {
   if (boss) state.bossKills += 1;
   state.score += boss ? 9000 : enemy.type === "meteor" ? 450 : 850;
   burst(enemy.x, enemy.y, boss ? "#d8b45f" : "#74ffc5", boss ? 22 : 10);
-  maybeDropPickup(enemy);
+  if (!state.rift) maybeDropPickup(enemy);
   if (boss) {
     state.bossSpawned = false;
     state.wave = Math.min(5, state.wave + 1);
@@ -352,14 +482,15 @@ function hitShield() {
 }
 
 function hitShip(type) {
-  if (!state.running || state.hero.invuln > 0) return;
+  const gate = type === 'gate';
+  if (!state.running || (!gate && state.hero.invuln > 0)) return;
   const cellsLost = Math.min(state.shieldCells, type === "boss" ? 2 : 1);
   state.shieldCells -= cellsLost;
   state.shieldCellsLost += cellsLost;
-  state.shieldCharge = Math.max(0, state.shieldCharge - 28);
+  if (!gate) state.shieldCharge = Math.max(0, state.shieldCharge - 28);
   state.hero.invuln = 1.2;
   burst(state.hero.x, state.hero.y, "#ff5975", 14);
-  notify("Shield Cell Hit", state.hero.x, state.hero.y - 82, "#ff5975");
+  notify(gate ? 'Miss −1 cell' : 'Shield Cell Hit', clamp(state.hero.x, 125, 1155), state.hero.y - 82, "#ff5975");
   if (state.shieldCells <= 0) endGame();
 }
 
@@ -476,6 +607,8 @@ function draw() {
   for (const shot of enemyShots) drawEnemyShot(shot);
   for (const pickup of pickups) drawPickup(pickup);
   for (const enemy of enemies) drawSprite(enemy.type, enemy.x, enemy.y, enemy.size, Math.PI);
+  const gate = state.running && state.rift && riftCourse[state.rift.outcomes.length];
+  if (gate) drawRiftGate(gate);
   drawWingmen();
 
   ctx.save();
@@ -485,6 +618,83 @@ function draw() {
 
   drawParticles();
   drawPopups();
+  if (gate) {
+    const onGold = Math.abs(state.hero.x - gate.x) <= perfectRadius;
+    ctx.save();
+    ctx.fillStyle = onGold ? '#ffda71' : '#effff7';
+    ctx.strokeStyle = '#041218';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(state.hero.x, state.hero.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRiftGate(gate) {
+  const y = gateHeight(gate);
+  const left = gate.x - gate.halfWidth;
+  const right = gate.x + gate.halfWidth;
+  const preview = y < 150;
+  ctx.save();
+  ctx.translate(0, Math.max(150, y));
+  // Telegraph the safe corridor before the beam reaches the field.
+  ctx.fillStyle = '#44ffcb24';
+  ctx.fillRect(left, 0, right - left, canvas.height);
+  ctx.strokeStyle = '#8dffdcbb';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([10, 12]);
+  ctx.beginPath();
+  for (const edge of [left, right]) {
+    ctx.moveTo(edge, 0);
+    ctx.lineTo(edge, canvas.height);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Twin emitters and inward chevrons keep the gap legible without color.
+  ctx.globalAlpha = preview ? .55 : 1;
+  ctx.shadowBlur = 16;
+  ctx.shadowColor = '#ff2879';
+  for (const [edge, direction] of [[left, -1], [right, 1]]) {
+    ctx.save();
+    ctx.translate(edge, 0);
+    ctx.scale(direction, 1);
+    ctx.fillStyle = '#fc2869';
+    ctx.fillRect(0, -9, canvas.width, 18);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffe7ec';
+    ctx.fillRect(0, -3, canvas.width, 6);
+    ctx.fillRect(0, -27, 10, 54);
+    ctx.strokeStyle = '#ffb4cb';
+    for (const x of [22, 44]) {
+      ctx.beginPath();
+      ctx.moveTo(x + 12, -24);
+      ctx.lineTo(x, 0);
+      ctx.lineTo(x + 12, 24);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  ctx.translate(gate.x, 0);
+  ctx.shadowColor = '#ffb217';
+  ctx.strokeStyle = '#ffe589';
+  ctx.fillStyle = '#44280c';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-perfectRadius, 0);
+  ctx.lineTo(0, -26);
+  ctx.lineTo(perfectRadius, 0);
+  ctx.lineTo(0, 26);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffda71';
+  ctx.rotate(Math.PI / 4);
+  ctx.fillRect(-9, -9, 18, 18);
+  ctx.restore();
 }
 
 function shotWarning(enemy) {
@@ -656,16 +866,45 @@ function rankForScore(score, wave) {
   return "Cadet";
 }
 
+function updateRiftHud() {
+  const rift = state.rift;
+  const gateNumber = rift.outcomes.length + 1;
+  els.wave.textContent = `${rift.cleared}/${riftCourse.length}`;
+  els.rank.textContent = rift.perfect;
+  els.riftTimer.textContent = `${Math.ceil(riftDuration - state.elapsed)}s`;
+  els.bossStatus.hidden = true;
+  let message = 'Rift Run · 12 gates · 45 seconds';
+  if (state.running) {
+    if (rift.lastCrossing && state.elapsed - rift.lastCrossing < 1.1) {
+      message = {
+        perfect: 'Perfect +2,000 · Wingmen active',
+        clear: 'Gate cleared +1,000',
+        miss: 'Missed gate · One shield cell lost',
+      }[rift.outcomes.at(-1)];
+    } else {
+      message = gateNumber > riftCourse.length ? 'Last gate crossed · Survive the final seconds'
+        : `Gate ${gateNumber}/${riftCourse.length} · Aim for the gold diamond`;
+    }
+  }
+  if (els.battleObjective.textContent !== message) els.battleObjective.textContent = message;
+  els.objective.textContent = 'Survive 45 seconds. The center of your ship must cross each beam inside its opening.';
+}
+
 function updateHud() {
-  const firingBoss = enemies.find(enemy => enemy.type === 'boss' && enemy.hp > 0);
-  els.bossAttackLabel.textContent = firingBoss && shotWarning(firingBoss) > 0 ? 'Cruiser charging · leave the violet lane' : 'Boss Cruiser';
-  els.score.textContent = format(state.score);
+  els.score.textContent = state.rift ? state.score.toLocaleString() : format(state.score);
   els.shields.textContent = `${Math.round(state.shieldCharge)}%`;
   els.armor.textContent = state.shieldCells;
-  els.wave.textContent = state.wave;
-  els.rank.textContent = rankForScore(state.score, state.wave);
   els.weapon.textContent = `Mk ${roman(state.weaponLevel)}`;
   els.allies.textContent = state.allyTimer > 0 ? `${Math.ceil(state.allyTimer)}s` : "0s";
+  if (state.running) els.rail.style?.setProperty?.('--ship-x', `${state.hero.x / canvas.width * 100}%`);
+  if (state.rift) {
+    updateRiftHud();
+    return;
+  }
+  const firingBoss = enemies.find(enemy => enemy.type === 'boss' && enemy.hp > 0);
+  els.bossAttackLabel.textContent = firingBoss && shotWarning(firingBoss) > 0 ? 'Cruiser charging · leave the violet lane' : 'Boss Cruiser';
+  els.wave.textContent = state.wave;
+  els.rank.textContent = rankForScore(state.score, state.wave);
   els.objective.textContent = !state.running
     ? state.ended ? 'Flight ended · Launch again to improve your score and wave record.' : 'Reach wave 5 or 70,000 points for Emerald Ace. Auto-fire is always on.'
     : state.wave >= 5 ? 'Wave 5 · Emerald Ace reached · Endless sector defense'
@@ -687,6 +926,11 @@ function updateHud() {
 }
 
 function showBest() {
+  if (state.rift) {
+    els.best.textContent = riftBest ? `Your best Rift finish this session: ${riftBest.toLocaleString()} points`
+      : 'Finish the entire trial to set your first session best.';
+    return;
+  }
   try {
     const best=window.EmeraldArcade?.load?.()?.best?.galaxy;
     els.best.textContent=best && Number.isFinite(best.score) && best.score > 0
@@ -733,11 +977,14 @@ function roman(value) {
 els.startButton.addEventListener("click", startGame);
 els.overlayStartButton.addEventListener('click', startGame);
 els.finishButton.addEventListener('click',()=>endGame('retired'));
+els.defenseMode.addEventListener('click', () => chooseMode(false));
+els.riftMode.addEventListener('click', () => chooseMode(true));
 
 function releasePointer() {
-  const id=pointer.id;
-  pointer.active=false; pointer.id=null;
-  if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  const {owner, id} = pointer;
+  pointer.active = false;
+  pointer.id = pointer.owner = null;
+  if (owner?.hasPointerCapture(id)) owner.releasePointerCapture(id);
 }
 function resetInput() { keys.clear(); releasePointer(); }
 function isInteractiveTarget(target) { return target?.isContentEditable || target?.closest?.('button, a, input, textarea, select'); }
@@ -761,20 +1008,34 @@ window.addEventListener('blur',resetInput);
 window.addEventListener('emeraldarcade:pause',resetInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) resetInput();});
 
-canvas.addEventListener("pointerdown", (event) => {
-  if (!state.running || window.EmeraldArcade?.isPaused?.() || event.isPrimary === false || event.button !== 0) return;
-  event.preventDefault(); keys.clear(); canvas.focus({preventScroll:true});
-  pointer.active = true;
-  pointer.id=event.pointerId;
-  Object.assign(pointer, canvasPoint(event));
-  canvas.setPointerCapture(event.pointerId);
-});
+function setAim(event) {
+  if (pointer.owner === canvas) Object.assign(pointer, canvasPoint(event));
+  else {
+    const rail = els.rail.getBoundingClientRect();
+    pointer.x = (event.clientX - rail.left) / rail.width * canvas.width;
+    pointer.y = state.hero.y;
+  }
+}
 
-canvas.addEventListener("pointermove", (event) => {
-  if (pointer.active && pointer.id === event.pointerId) Object.assign(pointer, canvasPoint(event));
-});
-
-for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,event=>{if(event.pointerId===pointer.id) releasePointer();});
+for (const surface of [canvas, els.rail]) {
+  surface.addEventListener("pointerdown", (event) => {
+    if (!state.running || pointer.active || window.EmeraldArcade?.isPaused?.() || event.isPrimary === false || event.button !== 0) return;
+    event.preventDefault();
+    keys.clear();
+    canvas.focus({preventScroll:true});
+    Object.assign(pointer, { active: true, id: event.pointerId, owner: surface });
+    setAim(event);
+    surface.setPointerCapture(event.pointerId);
+  });
+  surface.addEventListener("pointermove", (event) => {
+    if (pointer.owner === surface && pointer.id === event.pointerId) setAim(event);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    surface.addEventListener(type, event => {
+      if (pointer.owner === surface && pointer.id === event.pointerId) releasePointer();
+    });
+  }
+}
 
 background.addEventListener("load", draw);
 sprites.addEventListener("load", () => {
@@ -782,6 +1043,5 @@ sprites.addEventListener("load", () => {
   drawAssetGuide();
 });
 if (sprites.complete) drawAssetGuide();
-updateHud();
-showBest();
+chooseMode(new URLSearchParams(window.location?.search).get('mode') === 'rift', false);
 requestAnimationFrame(loop);

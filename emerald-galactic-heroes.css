@@ -306,3 +306,141 @@ canvas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Flight selector and trial instruments */
+.canvas-screen .galaxy-stage .galaxy-overlay {
+  width: min(610px, calc(100% - 16px));
+  padding: clamp(14px, 2vw, 26px);
+  border: 1px solid #72ecba70;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #0c2822f7, #030e12f7 76%);
+  box-shadow: 0 16px 64px #000a;
+}
+.canvas-screen .galaxy-stage .galaxy-overlay h2 {
+  font-size: clamp(1.35rem, 3.4vw, 2.1rem);
+  letter-spacing: -.025em;
+  margin: 20px 0 0;
+}
+.canvas-screen .galaxy-stage #overlayText { font-size: .9rem; line-height: 1.5; }
+.canvas-screen .galaxy-overlay .flight-start-hint { font-size: .75rem; text-align: center; color: #aff1d5; }
+.galaxy-stage:has(.galaxy-overlay:not(.is-hidden)) .galaxy-hud { visibility: hidden; }
+.canvas-screen .galaxy-game .flight-brief #battleObjective { font-size: .8rem; }
+.canvas-screen .galaxy-stage .galaxy-hud small { font-size: .68rem; }
+.canvas-screen .galaxy-stage .galaxy-hud span { font-size: .93rem; }
+.flight-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.flight-modes button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: .98rem;
+  text-align: left;
+  border: 1px solid #76938e77;
+  border-radius: 10px;
+  color: #cedfdc;
+  background: #040f13;
+  cursor: pointer;
+}
+.flight-modes svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 2; }
+.flight-modes small { display: block; font-weight: 500; margin-top: 2px; letter-spacing: .04em; }
+.flight-modes button:hover { border-color: currentColor; }
+.flight-modes button[aria-pressed="true"] {
+  color: #93ffce;
+  border-color: currentColor;
+  background: linear-gradient(120deg, #0d3f32, #0a201c);
+}
+.flight-modes #riftMode[aria-pressed="true"] {
+  color: #ffe599;
+  background: linear-gradient(120deg, #4d381c, #211525);
+}
+[data-flight="rift"] .galaxy-play-button {
+  background: linear-gradient(100deg, #ffd37c, #fff1b6);
+  color: #30210a;
+  border-color: #ffe397;
+}
+[data-flight="rift"] .galaxy-stage .galaxy-overlay { border-color: #ffd37c88; }
+@media (min-height: 700px) {
+  [data-flight="rift"] .galaxy-overlay:has(#runStats[hidden])::before {
+    content: "";
+    display: block;
+    height: clamp(112px, 19svh, 176px);
+    background: url("assets/emerald-arcade/rift-run-896.webp") 68% center / cover;
+    margin: -16px -16px 16px;
+    border-radius: 10px;
+  }
+}
+.galaxy-play-button:hover { filter: brightness(1.1); }
+.galaxy-stage #riftClock { color: #ffe599; border-color: #ffe59955; }
+#riftTrack { display: flex; gap: 4px; width: min(38%, 365px); }
+#riftTrack span { height: 9px; flex: 1; border-radius: 3px; background: #344c49; }
+#riftTrack .next { outline: 1px solid #ecfffc; }
+#riftTrack .clear { background: #5de2bf; }
+#riftTrack .perfect { background: #ffda71; }
+#riftTrack .miss { background: #ff677f; }
+.hero-rail { display: none; }
+@media (orientation: portrait) {
+  .canvas-screen .galaxy-stage:has(.galaxy-overlay:not(.is-hidden))::before { filter: brightness(.8); }
+  .galaxy-stage:has(.galaxy-overlay:not(.is-hidden)) #galaxyCanvas { opacity: 0; }
+}
+@media (max-width: 600px) {
+  #riftTrack { width: 100%; }
+  .canvas-screen .galaxy-game .flight-brief #battleObjective { font-size: .72rem; }
+  .canvas-screen .galaxy-stage .galaxy-hud small { font-size: .59rem; }
+  .canvas-screen .galaxy-stage .galaxy-hud span { font-size: .8rem; }
+  .flight-modes button { font-size: .88rem; gap: 7px; padding: 10px; }
+  .flight-modes svg { width: 23px; }
+}
+@media (max-width: 375px) {
+  .galaxy-topbar #startButton { display: none; }
+}
+@media (max-width: 600px) and (max-height: 660px) {
+  #riftTrack { display: none; }
+}
+@media (max-width: 600px) and (min-height: 540px) and (max-aspect-ratio: 2/3) {
+  .hero-rail {
+    position: absolute;
+    inset: auto 3% 5%;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: clamp(58px, 10svh, 88px);
+    border: 1px solid #7dfad683;
+    border-radius: 14px;
+    background: repeating-linear-gradient(90deg,#58ffca26 0 1px,transparent 1px 10%) #061914dc;
+    color: #d0fdef;
+    padding-inline: 12px;
+    font-size: 1.5rem;
+    touch-action: none;
+    user-select: none;
+  }
+  .hero-rail span:nth-child(2) { font-size: .83rem; font-weight: 700; }
+  .hero-rail::after {
+    content: "";
+    position: absolute;
+    width: 30px;
+    height: 5px;
+    top: 5px;
+    left: var(--ship-x, 50%);
+    transform: translateX(-50%);
+    border-radius: 5px;
+    background: #81ffcd;
+    box-shadow: 0 0 14px #42f8ae;
+  }
+}
+@media (max-height: 480px) {
+  .canvas-screen .galaxy-stage .galaxy-overlay { padding: 10px 14px; }
+  .flight-modes button { padding: 5px 10px; font-size: .84rem; }
+  .canvas-screen .galaxy-stage .galaxy-overlay h2 { font-size: 1.3rem; margin-top: 8px; }
+  .canvas-screen .galaxy-stage #overlayText { font-size: .78rem; line-height: 1.3; margin-top: 5px; }
+  .galaxy-play-button { margin-top: 8px; min-height: 44px; }
+}
+@media (min-aspect-ratio: 16/9) and (min-width: 610px) and (min-height: 350px) and (max-height: 500px) {
+  .canvas-screen .galaxy-stage .galaxy-hud {
+    display: grid;
+    grid-template-columns: repeat(2, min(12vw, 110px));
+    justify-content: space-between;
+    gap: 4px;
+  }
+}

@@ -1,0 +1,250 @@
+body[data-strategy-screen="tower"] .game-shell { grid-template-rows:auto minmax(0,1fr); gap:0; }
+body[data-strategy-screen="tower"] .stage-wrap {
+  --dock:clamp(325px,27vw,402px);
+  grid-template-columns:minmax(0,1fr) var(--dock); grid-template-rows:minmax(0,1fr); background:#081316;
+}
+body[data-game="tower"] .playfield { min-width:0; background:linear-gradient(135deg,#142e28,#030f11); }
+body[data-game="tower"] .strategy-canvas-slot { background:transparent; }
+body[data-game="tower"] .hud { margin:0; gap:0; border:0; border-radius:0; background:var(--panel); }
+body[data-game="tower"] .hud div { text-align:center; padding:7px 4px; border-radius:0; background:transparent; border-width:0 1px 0 0; }
+body[data-game="tower"] .hud span { font-size:1.1rem; line-height:1.15; }
+body[data-game="tower"] .hud small { color:#bbceca; font-size:.64rem; }
+#shardLabel { color:#65f3b3; }
+#waveLabel { color:#ffd270; }
+body[data-game="tower"] .pad-controls { background:var(--panel); padding:7px; }
+body[data-game="tower"] .pad-controls button { min-height:40px; border-color:#407667; border-radius:8px; }
+body[data-game="tower"] .stage-wrap:has(#gameOverlay:not(.is-hidden)) :is(.hud,.pad-controls,.command-bay,.status-pill),
+#gameOverlay.is-hidden, .stage-wrap:has(#gameOverlay.is-hidden) #battlegrounds { display:none; }
+
+/* Scouting uses the real game canvas. This keeps the path and pad positions exact. */
+#battlegrounds {
+  position:relative; display:flex; gap:9px; padding:12px; min-width:0; grid-area:3 / 1;
+  overflow:auto hidden; scrollbar-width:thin; scrollbar-color:#3d655c #091812; background:#081719;
+}
+#battlegrounds button {
+  position:relative; flex:1 0 100px; margin:0; padding:0; overflow:hidden; font:inherit; cursor:pointer;
+  aspect-ratio:1.36; max-height:135px; color:white; border-radius:9px; border:2px solid #284741; background:#132a28;
+}
+#battlegrounds img { display:block; width:100%; height:100%; object-fit:cover; opacity:.76; }
+#battlegrounds img[hidden] { display:none; }
+#battlegrounds span {
+  display:flex; justify-content:center; align-items:end; position:absolute; inset:0;
+  padding:4px 4px 10px; color:#fbfffa; background:linear-gradient(transparent 24%,#041418fa);
+  font-size:clamp(.71rem,1vw,.95rem); line-height:1.12; font-weight:750; text-shadow:0 1px 3px #000;
+}
+#battlegrounds button[aria-pressed=true] { border-color:#5af6bf; }
+#battlegrounds button[aria-pressed=true] span { color:#7bffd0; }
+#battlegrounds button:is(:hover,[aria-pressed=true]) img { opacity:1; }
+#battlegrounds button:hover { border-color:#fff2bd; }
+#battlegrounds small:not([hidden]) {
+  position:absolute; top:4px; left:4px; padding:3px 6px; background:#ffdb84;
+  color:#132727; font-size:.65rem; font-weight:800; border-radius:5px;
+}
+#coverageButton {
+  pointer-events:auto; border:1px solid #408171; color:#79ffc6; background:#143a32;
+  border-radius:7px; font:750 clamp(.62rem,1.2vw,.84rem) "Segoe UI",system-ui,sans-serif;
+  cursor:pointer; padding:0; margin:1px; min-width:0;
+}
+#coverageButton[aria-pressed=true] { background:#70f3be; color:#051c16; }
+.hud:has(#coverageButton:not([hidden])) > div:has(#bestLabel),
+.hud #coverageDetail[hidden], #coverageButton[hidden] { display:none; }
+body[data-game="tower"] .hud #coverageDetail {
+  grid-column:1 / -1; background:#03171b; border:0; padding:4px; line-height:1.2;
+}
+body[data-game="tower"] .hud #coverageSummary {
+  display:block; color:#f9fcf5; font-size:clamp(.73rem,1.4vw,.9rem); text-wrap:balance;
+}
+body[data-game="tower"] .hud #coverageDetail small { text-transform:none; font-size:.65rem; }
+#coverageDetail b:first-child { color:#ff8e81; }
+#coverageDetail b:nth-child(2) { color:#5affce; }
+#coverageDetail b:nth-child(3) { color:#ffdc66; }
+#gameOverlay.overlay {
+  position:static; display:flex; flex-flow:column; align-items:stretch; justify-content:center;
+  gap:clamp(14px,3vh,34px); min-height:0; overflow:auto; text-align:left; margin:0;
+  padding:clamp(16px,2vw,36px); background:linear-gradient(#0b201de8,#081418fa),url("assets/pepe-tower-defense/command-stone-v1.webp") center/cover;
+  border:0; border-left:1px solid #21443e; backdrop-filter:none; border-radius:0;
+}
+#gameOverlay.overlay.is-hidden { display:none; }
+#gameOverlay .mission-info { overflow:auto; min-height:0; scrollbar-width:thin; }
+#gameOverlay .campaign-kicker { display:flex; align-items:center; gap:12px; color:#ffd681; font-weight:800; font-size:.9rem; text-transform:uppercase; letter-spacing:.08em; }
+#gameOverlay .campaign-kicker img { display:block; width:70px; height:70px; object-fit:contain; }
+#gameOverlay .campaign-kicker small { display:block; color:#a9c6ba; letter-spacing:.01em; font-size:.78rem; text-transform:none; margin-top:3px; }
+#gameOverlay h1 { color:#f4fff7; margin:20px 0 14px; font-size:clamp(1.5rem,2.6vw,2.55rem); font-weight:900; line-height:1.04; letter-spacing:-.035em; text-wrap:balance; }
+#gameOverlay .mission-info p { display:block; margin:12px 0; font:.91rem/1.5 "Segoe UI",system-ui,sans-serif; color:#c1d8d5; }
+#gameOverlay #mapRecord { color:#65edba; font-size:.84rem; font-weight:700; }
+#gameOverlay #overlayText { font-size:.83rem; margin-bottom:0; }
+#gameOverlay:is([data-view="restart"],[data-view="results"]) #overlayText { display:block; }
+#gameOverlay:is([data-view="restart"],[data-view="results"]) #mapDescription,
+#gameOverlay[data-view="restart"] #mapRecord { display:none; }
+#gameOverlay[data-view="restart"] #overlayText { color:#ffda82; }
+#gameOverlay .mission-controls { flex:none; display:grid; gap:9px; align-content:end; }
+#gameOverlay .map-picker { width:100%; text-align:left; }
+#gameOverlay .map-picker span { color:#a0beb7; text-transform:uppercase; font-weight:800; letter-spacing:.1em; font-size:.66rem; }
+#gameOverlay #mapSelect { width:100%; min-width:0; padding:8px 10px; min-height:44px; background:#122b2a; border-color:#3b655b; font-size:.86rem; }
+#gameOverlay .route-toggle { padding:2px 0; color:#deeae3; min-height:34px; cursor:pointer; font-size:.86rem; }
+#gameOverlay .route-toggle input { width:18px; height:18px; margin:0; accent-color:#56efb1; }
+.mission-start { display:flex; flex-wrap:wrap; gap:8px; }
+#gameOverlay .mission-start button {
+  flex:1 0 100%; padding:10px; width:100%; min-height:48px; min-width:0;
+  color:#041910; background:#51ebad; border:1px solid #8fffd0; box-shadow:inset 0 -3px #20b984;
+  border-radius:10px; font-size:1rem; font-weight:850;
+}
+#gameOverlay .mission-start button[hidden] { display:none; }
+#gameOverlay .mission-start #resumeDefenseButton:not([hidden]) + #startButton { background:#16272c; color:#fbdfac; border-color:#5b5444; box-shadow:none; }
+#gameOverlay[data-view="restart"] .mission-start #resumeDefenseButton + #startButton {
+  color:#ffdbb0; background:#48281c; border-color:#ffac73;
+}
+#gameOverlay .mission-start button:hover { filter:brightness(1.12); }
+body[data-game="tower"] .command-bay { background:var(--panel); padding:10px; border-color:#254039; }
+body[data-game="tower"] .command-tabs button { min-height:42px; font-size:.8rem; }
+body[data-game="tower"] .command-tabs:has(#undoBuildButton:not([hidden])) {
+  grid-template-columns:1fr 1fr 1.22fr 1.24fr .9fr; gap:4px;
+}
+body[data-game="tower"] .command-tabs:has(#undoBuildButton:not([hidden])) button {
+  padding-inline:2px; font-size:clamp(.66rem,1vw,.75rem);
+}
+#undoBuildButton[hidden] { display:none; }
+#undoBuildButton:not(:disabled) { border-color:#d2b36b; color:#ffe1a2; background:#332a1e; }
+#undoBuildButton:disabled { opacity:.56; }
+body[data-game="tower"] .command-tabs button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); }
+body[data-game="tower"] .command-view { scrollbar-gutter:stable; }
+body[data-game="tower"] #buildView:not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; gap:6px; align-content:start;
+}
+#buildView > :not(.tower-button) { grid-column:1 / -1; }
+#buildView .placement-tools { display:flex; gap:6px; align-items:center; margin:0; }
+#buildView #planPlacementButton { flex:1 0 auto; font-size:.74rem; min-height:36px; padding:5px 6px; width:auto; }
+#buildView #planPlacementHelp { line-height:1.25; font-size:.68rem; }
+#buildView .tower-button {
+  display:flex; align-items:center; justify-content:start; text-align:left; gap:5px;
+  min-width:0; min-height:77px; margin:0; padding:7px 5px; background:#102827; border:1px solid #375854; border-radius:9px;
+}
+#buildView .tower-button > span { display:block; }
+#buildView .tower-button:hover { border-color:#8fd8c1; }
+#buildView .tower-button.is-selected { background:#153d35; border-color:#5affc2; box-shadow:inset 0 0 0 1px #5affc2; }
+#buildView .tower-button img { flex:none; width:30%; height:53px; object-fit:contain; }
+#buildView .tower-button :is(strong,small) { display:block; margin:0; color:#f6fff9; line-height:1.25; }
+#buildView .tower-button strong { font-size:.76rem; }
+#buildView .tower-button small { color:#abe6d0; font-size:.68rem; margin-top:3px; }
+#focusPanel:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+#focusPanel button { min-height:36px; flex:1; color:#fce6ae; border:1px solid #857555; border-radius:7px; background:#342d22; font-size:.78rem; font-weight:750; cursor:pointer; }
+#focusReadout { flex-basis:100%; color:#f4e6bb; font-size:.73rem; line-height:1.2; }
+#focusPanel[hidden],#focusPanel button[hidden] { display:none; }
+#focusPanel[data-order=ambush] #ambushButton, #focusPanel[data-order=focus] #focusButton {
+  color:#17211b; background:#ffdb84;
+}
+body[data-game="tower"] .tower-panel .tower-actions { grid-template-columns:1fr 1fr; }
+#targetModeHint { grid-column:1 / -1; grid-row:2; }
+body[data-game="tower"] .command-footer { max-height:min(24vh,188px); }
+body[data-game="tower"] .wave-button { font-weight:850; border-radius:8px; background:#51ebad; color:#021e16; border:none; }
+@media (max-width:900px), (max-height:660px) {
+  body[data-strategy-screen="tower"] .stage-wrap { --dock:clamp(260px,34vw,320px); }
+  #gameOverlay.overlay { padding:12px; gap:10px; }
+  #gameOverlay .campaign-kicker img { width:50px; height:50px; }
+  #gameOverlay h1 { margin:8px 0; font-size:1.42rem; }
+  #gameOverlay .mission-info p { font-size:.8rem; margin:5px 0; }
+  #gameOverlay .mission-controls { gap:4px; }
+  #gameOverlay .map-picker span { position:absolute; clip-path:inset(50%); }
+  #battlegrounds { padding:7px; gap:6px; }
+  #battlegrounds button { max-height:84px; }
+  #buildView .tower-button img { width:27%; height:42px; }
+  #buildView .tower-button { min-height:80px; }
+  #buildView .tower-button strong { font-size:.72rem; }
+  #buildView .tower-button small { font-size:.61rem; }
+}
+@media (max-width:760px) and (min-height:481px), (max-width:600px) {
+  body[data-strategy-screen="tower"] .stage-wrap {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:min(56dvh, calc(56vw + 79px)) minmax(0,1fr);
+  }
+  body[data-strategy-screen="tower"] .stage-wrap:has(#coverageDetail:not([hidden])) {
+    grid-template-rows:min(50dvh, calc(56vw + 132px)) minmax(0,1fr);
+  }
+  body[data-strategy-screen="tower"] .stage-wrap:has(#gameOverlay:not(.is-hidden)) {
+    grid-template-rows:min(53dvh, calc(56vw + 92px)) minmax(0,1fr);
+  }
+  #battlegrounds { padding:6px; scroll-snap-type:x proximity; }
+  #battlegrounds button { flex-basis:96px; height:76px; scroll-snap-align:center; }
+  #battlegrounds span { padding-bottom:6px; }
+  #gameOverlay.overlay { padding:clamp(9px,4vw,22px); justify-content:center; gap:clamp(12px,4vh,42px); border-width:1px 0 0; }
+  #gameOverlay .mission-info { display:block; }
+  #gameOverlay h1 { font-size:clamp(1.24rem,5.5vw,1.6rem); margin:12px 0; }
+  #gameOverlay .mission-info p { font-size:.88rem; margin:8px 0; }
+  #gameOverlay .mission-controls { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  #gameOverlay .mission-controls .map-picker { min-width:0; }
+  #gameOverlay #mapSelect { font-size:.73rem; padding:4px; min-height:40px; }
+  #gameOverlay .route-toggle { gap:4px; font-size:.72rem; }
+  #gameOverlay .mission-start { grid-column:1 / -1; }
+  #gameOverlay .mission-start button { flex:1 1 0; padding:6px; font-size:.9rem; }
+  body[data-game="tower"] .command-bay { padding:5px; gap:4px; }
+  body[data-game="tower"] .hud div { padding:3px; }
+  body[data-game="tower"] .hud span { font-size:.87rem; }
+  body[data-game="tower"] .hud small { font-size:.54rem; }
+  body[data-game="tower"] .pad-controls { padding:4px; }
+  body[data-game="tower"] .command-tabs button { min-height:38px; font-size:.74rem; }
+  body[data-game="tower"] .tower-dock__header { display:none; }
+  body[data-game="tower"] .command-footer { max-height:min(14dvh,108px); padding-top:2px; }
+  body[data-game="tower"] .command-footer:not(:has(>section:not([hidden]))) { display:none; }
+  .strategy-wave-action { display:flex; align-items:center; gap:8px; }
+  .strategy-wave-action :is(.wave-button,small) { flex:1; }
+  body[data-game="tower"] .command-view { scrollbar-gutter:auto; padding:0; }
+  #buildView .tower-button { flex-direction:row; justify-content:flex-start; text-align:left; gap:4px; min-height:64px; }
+  #buildView .tower-button img { width:30%; height:auto; max-height:56px; }
+  #buildView .tower-button small { white-space:normal; }
+  #buildView #planPlacementHelp { font-size:.59rem; }
+  #focusPanel button { min-height:34px; }
+}
+@media (max-height:730px) and (max-width:760px), (max-height:530px) {
+  #gameOverlay .campaign-kicker { display:none; }
+  #gameOverlay h1 { margin:0 0 6px; font-size:1.1rem; }
+  #gameOverlay .mission-info p { line-height:1.28; font-size:.73rem; }
+  #gameOverlay .mission-info #overlayText { font-size:.72rem; }
+  #gameOverlay .mission-start button { min-height:42px; font-size:.8rem; }
+  #gameOverlay.overlay { padding:9px; gap:6px; }
+  #gameOverlay .mission-controls { gap:4px; }
+  #battlegrounds button { height:62px; }
+  #battlegrounds span { font-size:.65rem; }
+  body[data-game="tower"] .command-tabs button { min-height:34px; font-size:.68rem; }
+  body[data-game="tower"] .command-bay { padding:3px; gap:3px; }
+  body[data-game="tower"] .tower-dock__header { display:none; }
+  body[data-game="tower"] .command-footer { max-height:70px; }
+}
+@media (max-height:530px) and (min-width:601px) {
+  #gameOverlay .mission-start { flex-wrap:nowrap; }
+  #gameOverlay #mapSelect { min-height:34px; padding:5px; font-size:.78rem; }
+  #gameOverlay .route-toggle { min-height:28px; }
+  #gameOverlay .mission-start button { flex:1; padding:4px; }
+  body[data-game="tower"] .command-bay { grid-template-rows:auto auto minmax(0,1fr) auto auto; }
+  body[data-game="tower"] .hud div { padding-block:1px; }
+  body[data-game="tower"] .hud span { font-size:.87rem; }
+  body[data-game="tower"] .pad-controls { padding:2px; }
+  body[data-game="tower"] .command-footer:not(:has(>section:not([hidden]))) { display:none; }
+  #battlegrounds button { flex:1 0 84px; }
+  #battlegrounds { padding:4px; gap:4px; }
+  .strategy-wave-action { display:flex; align-items:center; gap:6px; }
+  .strategy-wave-action :is(.wave-button,small) { flex:1; }
+}
+/* Compact layouts hide routine save confirmations. Keep failures visible. */
+body[data-game="tower"] .command-footer:has(#checkpointHint[data-warning="true"]) { display:grid; }
+body[data-game="tower"] .command-footer #checkpointHint[data-warning="true"] {
+  display:block; order:-1; color:#ffda82; font-size:.75rem; line-height:1.3;
+}
+/* Keep the preview's build and cancel buttons in view together. */
+body[data-game="tower"] #placementPanel { order:-2; }
+body[data-game="tower"] #confirmPlacementButton:enabled { background:#55efae; color:#042417; font-weight:800; }
+body[data-game="tower"] .command-bay:has(#placementPanel:not([hidden])) .strategy-wave-action { display:none; }
+@media (max-width:900px), (max-height:680px) {
+  body[data-game="tower"] .command-footer:has(#placementPanel:not([hidden])) {
+    max-height:142px !important; padding:0; border:none;
+  }
+  body[data-game="tower"] #placementPanel { gap:3px; padding:5px; }
+  body[data-game="tower"] #placementPanel button { font-size:.74rem; padding-inline:2px; }
+  body[data-game="tower"] .command-footer:has(#focusPanel:not([hidden])):has(#heroAbility:not([hidden])) {
+    max-height:142px !important;
+  }
+  body[data-game="tower"] #heroAbility:not([hidden]) {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); padding:0; gap:4px;
+  }
+  body[data-game="tower"] #heroAbility small { display:none; }
+  body[data-game="tower"] #heroAbility button { min-height:40px; font-size:.7rem; padding:3px; }
+}

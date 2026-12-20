@@ -1,4 +1,25 @@
-# Emerald Galactic Heroes finishing pass — October 11, 2026
+# Emerald Galactic Heroes
+
+## Rift Run
+
+Choose **Rift Run** before launch or open [the trial](emerald-galactic-heroes.html?mode=rift). Defense remains the default endless shooter. Each mode uses the same ship, auto-fire, keyboard movement, direct dragging and pause controls. On tall phones, the steering strip below the playfield moves the ship horizontally without covering it.
+
+Survive 45 seconds through 12 narrowing laser gates. Use the dot on the ship to line up with the dashed corridor, then move to intercept the next fighter. Steering forward brings the next crossing sooner. The gates and enemy formations repeat on every attempt.
+
+- Passing through the opening earns 1,000 points. Centering on the gold diamond earns 2,000 instead and activates wingmen for three seconds.
+- Each miss costs one of three shield cells, even during the brief protection after a hit. Enemy missiles still drain shield charge and hull collisions still cost cells.
+- Fighters and meteors use existing combat scores. The trial has no random drops or bosses. Weapons advance with points or at the 15- and 30-second marks.
+- Only surviving the full trial counts toward the best score on this page. The best lasts across retries and mode switches until reload or navigation. Ending early is unranked.
+
+The arcade library can remember a mode choice as navigation history. The trial skips shared session and reward calls. It adds no save keys, currency, badges or changes to Defense scores.
+
+### Checks
+
+Run `node --test scripts/galactic-heroes.test.cjs` to exercise the controller, including exact gate edges, idle defeat, a complete course at keyboard speed, input release, deep links and score isolation. Run `npm run test:browser -- --grep "Galactic|galactic|Emerald Ace"` for the existing Defense and screen-layout checks.
+
+A local Chrome run used emulated touch input on a 390 × 844 viewport to steer the full course, pause, resume, hit all 12 centers, retry and switch to Defense. The shared arcade profile stayed unchanged throughout the trial. Separate checks covered compact portrait, landscape and desktop layouts. Human balance and physical-device comfort still need playtesting.
+
+## Defense finishing pass — October 11, 2026
 
 The third game in the oldest-to-newest queue retains its endless survival-shooter identity. Reach the existing Emerald Ace rank at wave 5 or 70,000 points, then continue defending until the last shield cell is lost. This pass adds no campaign victory, new currency, or save format.
 

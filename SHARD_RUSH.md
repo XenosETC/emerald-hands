@@ -1,4 +1,18 @@
-# Shard Rush finishing pass — October 11, 2026
+# Shard Rush
+
+## Key Rush
+
+Open [Key Rush](shard-rush.html?mode=keys) or select it before starting a sprint. Drag the collector or steer with A/D or the arrow keys. On tall screens, a second drag surface below the playfield lets you aim without covering the keys.
+
+Line up twelve keys in 30 seconds. Each row is judged once when the key reaches the bar. A center catch scores two, an edge scores one, an empty lane scores zero and a red cross costs one. Scores cannot fall below zero. The last second shows the final catch. Finish with **16** to open the vault or **24** for a perfect run. The result strip records each catch, miss or trap in order.
+
+The challenge uses the existing fixed 120 Hz simulation clock. Its three four-key waves use 3, 2.5 and 1.75 seconds per key. The center tolerance tightens from 46 to 36 to 28 virtual pixels on a 1,280-pixel field. The outer catch radius stays at 78. These timings, widths and the 16-point goal are prototype balance choices for human playtesting.
+
+Key Rush stores only a completed personal best from 0 to 24 in `shard-rush-keys-v1`. A blocked write keeps the record in the tab and displays a warning. Retries use the same route. The mode grants no arcade rewards, uses no pet assist and leaves Classic and Daily records and ghosts alone. Its local record is separate from the shared arcade reset.
+
+Run `node --test scripts/shard-rush*.test.cjs`. The controller tests exercise a full pointer route at 30, 60 and 144 FPS, keyboard steering to the opening threshold, scoring boundaries, record handling and mode isolation. For a browser check, pause with P during a drop, resume, finish, retry, reload and switch modes. Verify the route restarts, the best survives a reload, and the Classic and Daily clocks return to 60 seconds.
+
+## Finishing pass — October 11, 2026
 
 The second game in the oldest-to-newest queue now connects its existing Classic and Daily score loops to clearer instruction and retry feedback.
 

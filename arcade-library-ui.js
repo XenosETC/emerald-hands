@@ -18,12 +18,16 @@
   const sort = document.querySelector("#gameSort");
   const notice = document.querySelector("#libraryNotice");
   const defaultNotice = notice.textContent;
+  const grid = document.querySelector(".game-grid");
+  const viewButtons = [...document.querySelectorAll("[data-view]")];
+  const modeNames = { daily: "Daily Vault", keys: "Key Rush", rift: "Rift Run" };
+  let view = "grid";
   const clearFilters = document.createElement("button");
   clearFilters.type = "button";
   clearFilters.id = "clearLibraryFilters";
   clearFilters.textContent = "Clear filters";
   clearFilters.hidden = true;
-  document.querySelector(".library-options").append(clearFilters);
+  document.querySelector(".filter-feedback").append(clearFilters);
   clearFilters.addEventListener("click", resetFilters);
   const retryFavorites = document.createElement("button");
   retryFavorites.type = "button";
@@ -31,7 +35,7 @@
   retryFavorites.textContent = "Retry saving favorites";
   retryFavorites.setAttribute("aria-describedby", "libraryNotice");
   retryFavorites.hidden = true;
-  document.querySelector(".library-options").append(retryFavorites);
+  document.querySelector(".filter-feedback").append(retryFavorites);
   retryFavorites.addEventListener("click", () => {
     // Merge pending star choices over the newest device state so another
     // tab's recent visit or unrelated favorite is never replaced by a stale copy.
@@ -73,6 +77,7 @@
 
   function readUrl() {
     const params = new URL(location.href).searchParams;
+    view = params.get("view") === "list" ? "list" : "grid";
     genre = genreButtons.some(button => button.dataset.filter === params.get("genre")) ? params.get("genre") : "all";
     search.value = (params.get("q") || "").slice(0, 100);
     favorites.checked = params.get("favorites") === "1";
@@ -82,6 +87,8 @@
 
   function updateUrl(anchor) {
     const url = new URL(location.href);
+    if (view === "list") url.searchParams.set("view", "list");
+    else url.searchParams.delete("view");
     for (const [key, value] of Object.entries({ genre: genre === "all" ? "" : genre, q: search.value.trim(), favorites: favorites.checked ? "1" : "", touch: touch.checked ? "1" : "", sort: sort.value === "featured" ? "" : sort.value })) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
@@ -98,8 +105,20 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "favorite-game";
+    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>';
     button.addEventListener("click", () => changeFavorite(game.id));
     card.append(button);
+    const title = document.createElement("strong");
+    title.className = "list-title";
+    title.textContent = game.title;
+    card.querySelector(".game-body").prepend(title);
+    const play = card.querySelector(".game-body > a");
+    const action = document.createElement("span");
+    action.className = "full-play";
+    action.textContent = play.textContent;
+    play.setAttribute("aria-label", play.textContent);
+    play.innerHTML = '<span class="short-play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play</span>';
+    play.append(action);
     const controls = document.createElement("p");
     controls.className = "control-label";
     controls.textContent = game.controls;
@@ -117,15 +136,18 @@
     const active = document.activeElement;
     const focusedCard = active?.closest(".game-card");
     const progress = window.ArcadeProgress?.read(storage) || {};
+    grid.classList.toggle("is-list", view === "list");
+    for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+    notice.classList.toggle("visually-hidden", !temporaryFavorites.size);
     visibleGames = library.select(state, { genre, query: search.value, favorites: favorites.checked, touch: touch.checked, sort: sort.value, descriptions });
     const visible = new Set(visibleGames.map(game => game.id));
     for (const [id, card] of cards) {
       card.hidden = !visible.has(id);
       const saved = state.favorites.includes(id);
       const button = card.querySelector(".favorite-game");
-      button.textContent = saved ? "★ Saved" : "☆ Save";
       button.setAttribute("aria-pressed", String(saved));
       button.setAttribute("aria-label", `${saved ? "Remove" : "Save"} ${library.byId(id).title}${saved ? " from favorites" : " to favorites"}`);
+      button.title = button.getAttribute("aria-label");
       const summary = card.querySelector("[data-save-summary]");
       if (summary) {
         summary.hidden = !progress[id];
@@ -133,7 +155,6 @@
       }
     }
     // DOM order keeps keyboard navigation aligned with the selected visual sort.
-    const grid = document.querySelector(".game-grid");
     const currentOrder = [...grid.children].filter(card => !card.hidden);
     if (visibleGames.some((game, index) => cards.get(game.id) !== currentOrder[index])) {
       for (const game of visibleGames) grid.append(cards.get(game.id));
@@ -170,9 +191,12 @@
     const recent = state.recent[0];
     const old = window.EmeraldArcade?.load().lastPlayed;
     const previous = Number.isSafeInteger(old?.at) && old.at > 0 ? library.byPath(old.path) : null;
+    if (previous && !continued.length) continued.push({ id: previous.id, at: old.at });
     const latest = recent && (!previous || recent.at >= old.at) ? recent : previous ? {id: previous.id} : continued[0];
     continueLink.href = library.destination(latest) || library.byId("hands").path;
-    continueLink.textContent = latest ? `Return to ${latest.id === "rush" && latest.mode === "daily" ? "Daily Vault" : library.byId(latest.id).title}` : "Play Emerald Hands";
+    continueLink.textContent = latest ? `Return to ${modeNames[latest.mode] || library.byId(latest.id).title}` : "Play Emerald Hands";
+    const returnSlot = continued.length ? section.querySelector(".library-heading") : document.querySelector(".hub-footer p");
+    if (continueLink.parentNode !== returnSlot) returnSlot.append(continueLink);
 
     const entries = continued.map(item => {
       const game = library.byId(item.id);
@@ -191,13 +215,21 @@
     recentList.scrollLeft = scrollLeft;
     if (focusIndex >= 0) {
       const next = links.find(link => link.dataset.continueId === focused.dataset.continueId)
-        || links[Math.min(focusIndex, links.length - 1)] || continueLink;
+        || links[Math.min(focusIndex, links.length - 1)] || search;
       next.focus({ preventScroll: true });
       next.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }
 
   function recentInfo(item, game, progress) {
+    if (item.mode === "keys") {
+      const keys = window.ShardRushKeys;
+      const best = keys.best(storage);
+      return { label: "Key Rush", summary: best === null ? "12 keys · 30 seconds" : `Best ${best}/${keys.maximum}`,
+        goal: best === keys.maximum ? "Perfect catch!" : best >= keys.unlock ? "Vault opened. Can you center every catch?" : `Score ${keys.unlock} to open the vault.`, action: "Play Key Rush" };
+    }
+    if (item.mode === "rift") return { label: "Rift Run", summary: "12 gates · 45 seconds",
+      goal: "Aim for gold centers to earn wingmen.", action: "Play Rift Run" };
     if (item.id !== "rush" || item.mode !== "daily") {
       return progress[item.id] || { label: "Recently opened", summary: game.controls, goal: "Return to this game from your collection.", action: "Open game" };
     }
@@ -211,9 +243,10 @@
     const link = document.createElement("a");
     link.href = library.destination(item);
     link.dataset.continueId = game.id;
-    const art = document.createElement("span");
+    const art = document.createElement("img");
     art.className = "continue-art";
-    art.setAttribute("aria-hidden", "true");
+    art.src = cards.get(game.id).querySelector(".cabinet-art").src;
+    art.alt = "";
     const badge = document.createElement("small");
     badge.className = "continue-kind";
     badge.textContent = info.label;
@@ -228,27 +261,24 @@
     const label = document.createElement("span");
     label.className = "continue-action";
     label.textContent = `${info.action} ↗`;
-    link.setAttribute("aria-label", `${info.action}: ${item.mode === "daily" ? "Shard Rush Daily Vault" : game.title}`);
+    link.setAttribute("aria-label", `${info.action}: ${game.title}${item.mode ? " " + modeNames[item.mode] : ""}`);
     link.append(art, badge, name, summary, goal, label);
     return link;
   }
 
   function change() { updateUrl(); render(); }
+  for (const button of viewButtons) button.addEventListener("click", () => { view = button.dataset.view; change(); });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
+        event.target.closest("input, textarea, select, [contenteditable]") ||
+        document.querySelector('dialog[open], [role="dialog"]:not([hidden])')) return;
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
   search.addEventListener("input", change);
   for (const control of [favorites, touch, sort]) control.addEventListener("change", change);
   for (const button of genreButtons) button.addEventListener("click", () => { genre = button.dataset.filter; change(); });
-  for (const shortcut of document.querySelectorAll("[data-collection]")) shortcut.addEventListener("click", event => {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const collection = shortcut.dataset.collection;
-    if (!genreButtons.some(button => button.dataset.filter === collection)) return;
-    event.preventDefault();
-    genre = collection; search.value = ""; favorites.checked = false; touch.checked = false; sort.value = "featured";
-    updateUrl("games");
-    render();
-    const collectionSection = document.querySelector("#games");
-    collectionSection.scrollIntoView({ block: "start" });
-    collectionSection.focus({ preventScroll: true });
-  });
   function resetFilters() {
     genre = "all"; search.value = ""; favorites.checked = false; touch.checked = false; sort.value = "featured";
     change(); search.focus();
@@ -267,7 +297,7 @@
       state = readLibrary();
       render();
     }
-    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key) render();
+    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key || event.key === "shard-rush-keys-v1") render();
   });
   window.addEventListener("arcade:progress-ready", render);
   window.addEventListener("focus", render);

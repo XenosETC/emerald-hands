@@ -12,6 +12,7 @@ const els = {
   sprintClock: document.querySelector('#sprintClock'),
   sprintAnnouncement: document.querySelector('#sprintAnnouncement'),
   combo: document.querySelector("#comboLabel"),
+  comboKind: document.querySelector("#comboKind"),
   rank: document.querySelector("#rankLabel"),
   rankTarget: document.querySelector("#rankTarget"),
   rankProgress: document.querySelector("#rankProgress"),
@@ -21,6 +22,9 @@ const els = {
   runStats: document.querySelector("#runStats"),
   classicMode: document.querySelector("#classicMode"),
   dailyMode: document.querySelector("#dailyMode"),
+  keysMode: document.querySelector("#keysMode"),
+  keyPad: document.querySelector("#keyPad"),
+  keyTrail: document.querySelector("#keyTrail"),
   modeLabel: document.querySelector("#modeLabel"),
   rankKind: document.querySelector("#rankKind"),
   dailyRecord: document.querySelector("#dailyRecord"),
@@ -37,11 +41,13 @@ const els = {
 
 const challenges = window.ShardRushChallenges;
 const ghosts = window.ShardRushGhost;
+const keyRush = window.ShardRushKeys;
 let challengeStorage;
-try { challengeStorage = window.localStorage; } catch { /* Daily runs work without saving. */ }
+try { challengeStorage = window.localStorage; } catch { /* Challenges work without saving. */ }
 let dailyBook = challenges.read(challengeStorage);
 let dailyUnsaved = false;
 let memoryGhost = null;
+let keyBest = keyRush.best(challengeStorage);
 
 const background = new Image();
 background.src = "assets/shard-rush/arena-background.png";
@@ -77,6 +83,8 @@ const scoreRanks = [
 
 const state = {
   mode: "classic",
+  keyResults: [],
+  perfectCatches: 0,
   course: null,
   dailyTick: 0,
   dailyAccumulator: 0,
@@ -100,12 +108,17 @@ const state = {
   collectorX: canvas.width / 2,
 };
 
+function duration() {
+  return state.mode === "keys" ? keyRush.duration : 60;
+}
+
 function startGame() {
   if (state.running) return;
   const daily = state.mode === "daily";
+  const classic = state.mode === "classic";
   document.body?.setAttribute('data-rush-running', 'true');
-  if (!daily) window.EmeraldArcade?.beginSession("rush", "shard-rush.html");
-  const petBonus = daily ? null : window.ArcadePet?.activeBonus("rush");
+  if (classic) window.EmeraldArcade?.beginSession("rush", "shard-rush.html");
+  const petBonus = classic ? window.ArcadePet?.activeBonus("rush") : null;
   resetInput();
   drops.length = 0;
   feedback.length = 0;
@@ -119,7 +132,9 @@ function startGame() {
     cleanCatches: 0,
     hazardsHit: 0,
     missedCatches: 0,
-    timeLeft: 60,
+    keyResults: [],
+    perfectCatches: 0,
+    timeLeft: duration(),
     sprintAnnounced: 0,
     elapsed: 0,
     spawnTimer: 0,
@@ -138,11 +153,14 @@ function startGame() {
   }
   els.classicMode.disabled = true;
   els.dailyMode.disabled = true;
+  els.keysMode.disabled = true;
   els.dailyResult.hidden = true;
   els.runAdvice.hidden = true;
   if (daily) spawnDailyDrops();
   showDailyRecord();
   els.overlay.classList.add("is-hidden");
+  els.keyTrail.innerHTML = "";
+  els.keyTrail.setAttribute("aria-label", "Key results");
   els.runStats.hidden = true;
   els.runStats.innerHTML = "";
   els.startButton.disabled = true;
@@ -150,20 +168,60 @@ function startGame() {
   canvas.focus({ preventScroll: true });
   els.playFrame.scrollIntoView({ block: "start", behavior: "auto" });
   updateHud();
-  if (!daily) window.ArcadePet?.showAssist("rush");
+  if (classic) window.ArcadePet?.showAssist("rush");
 }
 
 function endGame() {
   if (!state.running) return;
-  // Abandoning/reloading a daily attempt never writes a completed result.
-  if (state.mode === "daily" && state.timeLeft > 0) return;
+  // Abandoning a timed challenge never writes a completed result.
+  if (state.mode !== "classic" && state.timeLeft > 0) return;
   state.running = false;
   document.body?.setAttribute('data-rush-running', 'false');
   resetInput();
+  els.overlay.scrollTop = 0;
+  els.runStats.hidden = false;
+  els.runAdvice.hidden = false;
+  els.overlay.classList.remove("is-hidden");
+  els.startButton.disabled = false;
+  els.startButton.textContent = "Play again";
+  els.classicMode.disabled = false;
+  els.dailyMode.disabled = false;
+  els.keysMode.disabled = false;
+  if (state.mode === "keys") {
+    finishKeyRush();
+  } else {
+    finishSprint();
+  }
+  updateHud();
+  els.overlayStartButton.focus({ preventScroll: true });
+}
+
+function finishKeyRush() {
+  const result = keyRush.finish(challengeStorage, keyBest, state.score);
+  keyBest = result.record;
+  const perfect = state.score === keyRush.maximum;
+  const opened = state.score >= keyRush.unlock;
+  const record = result.improved ? "New best" : `Best ${keyBest}`;
+  els.overlayTitle.textContent = perfect ? "Perfect vault!" : opened ? "Vault opened!" : "Vault sealed";
+  els.overlayText.textContent = `${state.score} / ${keyRush.maximum} points · ${record}${result.saved ? " on this device" : " in this tab only · Not saved"}`;
+  els.overlayStartButton.textContent = "Retry Key Rush";
+  els.runStats.innerHTML = `
+    <div><span>${state.perfectCatches}</span><small>centered</small></div>
+    <div><span>${state.cleanCatches - state.perfectCatches}</span><small>edge catches</small></div>
+    <div><span>${state.missedCatches}</span><small>misses</small></div>
+    <div><span>${state.hazardsHit}</span><small>trap hits</small></div>
+  `;
+  const tip = state.hazardsHit ? "Stay clear of the red crosses as they reach the bar."
+    : state.missedCatches ? "Move into the gold lane as soon as the next key appears."
+      : "Hold the bar on the narrow gold stripe for two points.";
+  els.runAdvice.textContent = perfect ? "All twelve keys centered. Can you do it twice in a row?"
+    : `${(opened ? keyRush.maximum : keyRush.unlock) - state.score} more to ${opened ? "perfect the route" : "open the vault"}. ${tip}`;
+}
+
+function finishSprint() {
   const rank = rankForScore(state.score);
   els.overlayTitle.textContent = state.mode === "daily" ? `${challenges.medal(state.score)} daily run` : `${rank} Run`;
   els.overlayText.textContent = `Final score: ${format(state.score)}. Max combo x${state.maxCombo}. Clean catches beat hazard hits every time.`;
-  els.runStats.hidden = false;
   els.runStats.innerHTML = `
     <div><span>${format(state.score)}</span><small>score</small></div>
     <div><span>x${state.maxCombo}</span><small>max combo</small></div>
@@ -172,13 +230,7 @@ function endGame() {
     <div><span>${state.missedCatches}</span><small>rewards missed</small></div>
   `;
   els.runAdvice.textContent = runAdvice();
-  els.runAdvice.hidden = false;
-  els.overlay.classList.remove("is-hidden");
   els.overlayStartButton.textContent = state.mode === "daily" ? "Retry daily vault" : "Play again";
-  els.startButton.disabled = false;
-  els.startButton.textContent = "Play again";
-  els.classicMode.disabled = false;
-  els.dailyMode.disabled = false;
   if (state.mode === "daily") {
     const result = challenges.complete(challengeStorage, dailyBook, state.course.day, state.score);
     dailyBook = result.data;
@@ -208,8 +260,6 @@ function endGame() {
     window.EmeraldArcade?.recordAndNotify("rush", { score: state.score, rank, combo: state.maxCombo, played: true });
     showClassicRecord();
   }
-  updateHud();
-  els.overlayStartButton.focus({ preventScroll: true });
 }
 
 function runAdvice() {
@@ -279,9 +329,9 @@ function spawnDailyDrops() {
 
 function update(delta) {
   if (!state.running) return;
-  if (state.mode !== "daily") { updateRun(delta); return; }
-  // Fixed steps keep the daily course, movement and collisions consistent across
-  // refresh rates. Paused frames are already withheld by the shared runtime.
+  if (state.mode === "classic") { updateRun(delta); return; }
+  // Daily Vault and Key Rush share the same deterministic clock. Paused
+  // frames are already withheld by the shared runtime.
   state.dailyAccumulator += Math.max(0, delta);
   while (state.running && state.dailyAccumulator + 1e-9 >= 1 / 120) {
     state.dailyAccumulator = Math.max(0, state.dailyAccumulator - 1 / 120);
@@ -294,11 +344,11 @@ function update(delta) {
 function updateRun(delta) {
   if (!state.running) return;
 
-  state.elapsed = state.mode === "daily" ? state.dailyTick / 120 : state.elapsed + delta;
-  state.timeLeft = Math.max(0, 60 - state.elapsed);
+  state.elapsed = state.mode === "classic" ? state.elapsed + delta : state.dailyTick / 120;
+  state.timeLeft = Math.max(0, duration() - state.elapsed);
   if (state.mode === "daily") {
     spawnDailyDrops();
-  } else {
+  } else if (state.mode === "classic") {
     state.spawnTimer -= delta;
     if (state.spawnTimer <= 0) {
       spawnDrop();
@@ -311,6 +361,13 @@ function updateRun(delta) {
   if (keys.has("arrowright") || keys.has("d")) state.collectorX += moveSpeed * delta;
   if (pointer.active) state.collectorX += (pointer.x - state.collectorX) * Math.min(1, delta * 10);
   state.collectorX = clamp(state.collectorX, 105, canvas.width - 105);
+
+  if (state.mode === "keys") {
+    const round = keyRush.rounds[state.keyResults.length];
+    if (round && state.dailyTick === round.end) resolveKey(round);
+    if (state.timeLeft <= 0) endGame();
+    return;
+  }
 
   const collectorY = canvas.height - 88;
   for (let i = drops.length - 1; i >= 0; i -= 1) {
@@ -340,6 +397,24 @@ function updateRun(delta) {
   if (state.mode === "daily") ghosts.capture(state.recording, state.dailyTick, state.collectorX, state.score);
   if (state.timeLeft <= 0) endGame();
   if (state.mode !== "daily") updateHud();
+}
+
+function resolveKey(round) {
+  const value = keyRush.points(round, state.collectorX);
+  const loss = value < 0 && state.score > 0;
+  state.score = Math.max(0, state.score + value);
+  state.keyResults.push(value);
+  if (value > 0) state.cleanCatches += 1;
+  if (value === 2) state.perfectCatches += 1;
+  if (value === 0) state.missedCatches += 1;
+  if (value === -1) state.hazardsHit += 1;
+  const label = value === 2 ? "CENTER +2" : value === 1 ? "EDGE +1" : value === 0 ? "MISS" : loss ? "TRAP −1" : "TRAP";
+  addFeedback(label, state.collectorX, value > 0 ? "catch" : value === 0 ? "miss" : "hazard");
+  els.keyTrail.innerHTML = state.keyResults.map(result => {
+    const symbol = result === -1 ? "×" : result === 0 ? "–" : result;
+    return `<span data-value="${result}">${symbol}</span>`;
+  }).join("");
+  els.keyTrail.setAttribute("aria-label", `Key ${state.keyResults.length}. ${label}. Score ${state.score}.`);
 }
 
 function collect(drop) {
@@ -391,6 +466,9 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawCover(background, 0, 0, canvas.width, canvas.height);
   drawLaneGlow();
+  if (state.mode === "keys") {
+    keyRush.draw(ctx, keyRush.rounds[state.keyResults.length], state.dailyTick, state.collectorX);
+  }
 
   for (const drop of drops) {
     drawSprite(drop.type, drop.x, drop.y, drop.size, drop.spin);
@@ -413,7 +491,7 @@ function drawFeedback() {
     ctx.strokeStyle = "#03110d";
     ctx.lineWidth = 6;
     ctx.fillStyle = color;
-    ctx.font = "800 28px system-ui, sans-serif";
+    ctx.font = state.mode === "keys" ? "900 44px system-ui, sans-serif" : "800 28px system-ui, sans-serif";
     ctx.strokeText(effect.text, effect.x, y);
     ctx.fillText(effect.text, effect.x, y);
     if (effect.detail) {
@@ -531,21 +609,55 @@ function drawFallbackSprite(type, x, y, size) {
   ctx.restore();
 }
 
+function updateKeyHud() {
+  const round = keyRush.rounds[state.keyResults.length];
+  els.keyPad.style?.setProperty("--aim", `${100 * state.collectorX / canvas.width}%`);
+  els.combo.textContent = state.perfectCatches;
+  els.rank.textContent = `${state.cleanCatches}/${keyRush.rounds.length}`;
+  els.rankKind.textContent = "keys";
+  const goal = state.score === keyRush.maximum ? "Perfect vault"
+    : state.score >= keyRush.unlock ? round ? "Hold 16 to open" : "Vault opened" : `${keyRush.unlock - state.score} to open`;
+  const best = keyBest === null ? "" : ` · Best ${keyBest}`;
+  els.rankTarget.textContent = `Wave ${round?.wave || 3}/3 · ${goal}${best}`;
+  els.rankProgress.max = keyRush.maximum;
+  els.rankProgress.value = state.score;
+  els.rankProgress.setAttribute("aria-label", "Points toward perfect vault");
+  els.comboTarget.textContent = "Center +2 · Edge +1 · Red trap −1 · 16 points to open the vault";
+  els.liveGhostPace.hidden = true;
+  let cue = "All keys resolved";
+  if (round) {
+    const value = keyRush.points(round, state.collectorX);
+    const aim = value === 2 ? "Centered +2" : value === 1 ? "Edge +1" : value === -1 ? "Trap!" : "Aim for gold";
+    cue = `Key ${state.keyResults.length + 1}/${keyRush.rounds.length} · ${aim}`;
+  }
+  if (els.liveCombo.textContent !== cue) els.liveCombo.textContent = cue;
+}
+
 function updateHud() {
+  const keysMode = state.mode === "keys";
   const finalSprint = state.running && state.timeLeft > 0 && state.timeLeft <= 10;
   els.timeStatus.classList.toggle('is-final-sprint', finalSprint);
   els.sprintPhase.textContent = finalSprint ? 'FINAL SPRINT' : 'seconds';
-  els.sprintClock.value = Math.max(0, Math.min(60,state.timeLeft));
+  els.sprintClock.max = duration();
+  els.sprintClock.value = Math.max(0, Math.min(duration(), state.timeLeft));
   const cue = finalSprint ? state.timeLeft <= 5 ? 5 : 10 : 0;
   if (cue && cue !== state.sprintAnnounced) {
     state.sprintAnnounced = cue;
-    els.sprintAnnouncement.textContent = `${cue} seconds left. Final sprint: catch rewards and avoid red hazards.`;
+    els.sprintAnnouncement.textContent = keysMode ? `${cue} seconds left. Center the gold keys.`
+      : `${cue} seconds left. Final sprint: catch rewards and avoid red hazards.`;
   }
   if (!state.running || state.timeLeft > 10) {
     state.sprintAnnounced = 0; els.sprintAnnouncement.textContent = '';
   }
   els.score.textContent = format(state.score);
   els.time.textContent = Math.ceil(state.timeLeft);
+  updateGhostHud();
+  els.liveCue.hidden = !state.running;
+  els.keyTrail.hidden = !keysMode;
+  if (keysMode) {
+    updateKeyHud();
+    return;
+  }
   els.combo.textContent = `x${state.combo}`;
   els.comboTarget.textContent = !state.running
     ? 'Six clean catches raise your combo. Candle and combo drops boost it immediately.'
@@ -564,8 +676,6 @@ function updateHud() {
   els.rankProgress.max = target.at;
   els.rankProgress.value = Math.min(state.score, target.at);
   els.rankProgress.setAttribute("aria-label", `Score toward ${target.label}`);
-  updateGhostHud();
-  els.liveCue.hidden = !state.running;
   const liveCombo = state.combo >= 8 ? 'Combo x8 · Maximum multiplier'
     : `Combo x${state.combo} · ${6 - state.streak % 6} clean catches to next`;
   if (els.liveCombo.textContent !== liveCombo) els.liveCombo.textContent = liveCombo;
@@ -575,7 +685,7 @@ function updateHud() {
 function loop(now) {
   // Shared pause removes suspended time from RAF timestamps. Keep the baseline
   // in that same clock, including when a new sprint starts after an earlier pause.
-  const frameLimit = state.mode === "daily" ? 0.1 : 0.033;
+  const frameLimit = state.mode === "classic" ? 0.033 : 0.1;
   const delta = state.lastFrame === null ? 0 : Math.max(0, Math.min(frameLimit, (now - state.lastFrame) / 1000));
   state.lastFrame = now;
   updateFeedback(delta);
@@ -663,37 +773,48 @@ function showDailyRecord() {
 }
 
 function selectMode(mode) {
-  if (state.running || !["classic", "daily"].includes(mode)) return;
+  if (state.running || !["classic", "daily", "keys"].includes(mode)) return;
   resetInput();
   state.mode = mode;
   document.body?.setAttribute("data-rush-mode", mode);
   try {
     const url = new URL(window.location.href);
-    if (mode === "daily") url.searchParams.set("mode", "daily"); else url.searchParams.delete("mode");
+    if (mode === "classic") url.searchParams.delete("mode"); else url.searchParams.set("mode", mode);
     window.history.replaceState(null, "", url);
   } catch { /* A file preview can still select its mode. */ }
   window.dispatchEvent?.(new Event("arcade:modechange"));
   state.course = null;
   state.ghost = null; state.recording = []; state.dailyTick = 0;
   if (mode === "daily") loadBestGhost();
-  state.score = 0; state.combo = 1; state.maxCombo = 1; state.timeLeft = 60; state.elapsed = 0;
+  state.score = 0; state.combo = 1; state.maxCombo = 1; state.timeLeft = duration(); state.elapsed = 0;
+  state.keyResults = []; state.perfectCatches = 0; state.cleanCatches = 0; state.collectorX = canvas.width / 2;
   drops.length = 0; feedback.length = 0;
   els.classicMode.setAttribute("aria-pressed", String(mode === "classic"));
   els.dailyMode.setAttribute("aria-pressed", String(mode === "daily"));
+  els.keysMode.setAttribute("aria-pressed", String(mode === "keys"));
+  els.comboKind.textContent = mode === "keys" ? "centered" : "combo";
   els.modeLabel.textContent = "Market Sprint";
   els.overlayTitle.textContent = mode === "daily" ? "Learn the route. Earn your medal." : "Catch the green. Dodge the red.";
   els.overlayText.textContent = mode === "daily"
     ? "The same 60-second course on every retry today. Follow the green trail through three faster waves. Bronze 3,000 · Silver 9,000 · Gold 18,000. Standard collector; no pet bonus."
     : "Drag the vault or use arrow keys / A and D. Chain six catches to raise your combo. Candle and combo drops give an instant boost; missed catches and red hazards reset your streak.";
   els.overlayStartButton.textContent = mode === "daily" ? "Start daily vault" : "Start 60s Sprint";
+  if (mode === "keys") {
+    els.modeLabel.textContent = "Key Rush · 30 seconds";
+    els.overlayTitle.textContent = "Open the vault";
+    els.overlayText.textContent = "Drag or use ← → to line up 12 gold keys as they reach the bar. Center +2, edge +1, red trap −1. Finish with 16 points to open the vault.";
+    els.overlayStartButton.textContent = "Start Key Rush";
+  }
   els.startButton.textContent = els.overlayStartButton.textContent;
   els.runStats.hidden = true; els.dailyResult.hidden = true;
   els.runAdvice.hidden = true;
   els.overlay.classList.remove("is-hidden");
+  els.overlay.scrollTop = 0;
   showDailyRecord(); showClassicRecord(); updateHud(); draw();
 }
 els.classicMode.addEventListener("click", () => selectMode("classic"));
 els.dailyMode.addEventListener("click", () => selectMode("daily"));
+els.keysMode.addEventListener("click", () => selectMode("keys"));
 
 function releasePointer() {
   const id = pointer.id;
@@ -733,7 +854,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetInput();
 });
 
-canvas.addEventListener("pointerdown", (event) => {
+function beginDrag(event) {
   if (!state.running || window.EmeraldArcade?.isPaused?.() || event.isPrimary === false || event.button !== 0) return;
   event.preventDefault();
   keys.clear();
@@ -742,7 +863,10 @@ canvas.addEventListener("pointerdown", (event) => {
   pointer.id = event.pointerId;
   pointer.x = canvasX(event.clientX);
   canvas.setPointerCapture(event.pointerId);
-});
+}
+
+canvas.addEventListener("pointerdown", beginDrag);
+els.keyPad.addEventListener("pointerdown", beginDrag);
 
 canvas.addEventListener("pointermove", (event) => {
   if (pointer.active && event.pointerId === pointer.id) pointer.x = canvasX(event.clientX);
@@ -756,5 +880,6 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
 
 background.addEventListener("load", draw);
 sprites.addEventListener("load", draw);
-selectMode(new URLSearchParams(window.location?.search || "").get("mode") === "daily" ? "daily" : "classic");
+const requestedMode = new URLSearchParams(window.location?.search || "").get("mode");
+selectMode(requestedMode === "daily" || requestedMode === "keys" ? requestedMode : "classic");
 requestAnimationFrame(loop);

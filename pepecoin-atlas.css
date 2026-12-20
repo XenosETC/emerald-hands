@@ -1,0 +1,259 @@
+/* Launch, play and replay share the same fitted camera. */
+body[data-game="runner"] {
+  --ascent:url("assets/pepecoin-run/emerald-ascent-v1.webp");
+  --canvas-screen-backdrop:url("assets/pepecoin-run/emerald-night-v1.webp");
+}
+body[data-game="runner"] .game-shell { position:relative; }
+body[data-game="runner"] .stage-wrap {
+  isolation:isolate;
+  background:#051719;
+}
+/* Keep the launch and results panes free of inactive gameplay controls. */
+.game-shell:has(#gameOverlay:not(.is-hidden)) .run-controls {
+  position:absolute; bottom:10px; left:10px; right:10px; visibility:hidden;
+  opacity:0; pointer-events:none; transition:none;
+}
+.stage-wrap:has(#gameOverlay:not(.is-hidden)) > :is(.hud,.market-pill,.tap-hint) { display:none; }
+#gameOverlay {
+  inset:0; max-height:none; background-color:#071b20; overflow:auto; touch-action:pan-y;
+  padding:clamp(18px,4vw,54px); transition:none;
+}
+#gameOverlay.is-hidden { display:none; }
+#gameOverlay:not(.is-results) {
+  padding-inline:clamp(28px,6.5vw,130px); text-align:left; align-items:flex-start;
+  background:linear-gradient(90deg,#001014b0,#0519185c 37%,transparent 64%),
+    var(--ascent) 64% center / cover no-repeat, #05252a;
+}
+#gameOverlay .eyebrow, #routeAtlas .eyebrow {
+  display:flex; align-items:center; gap:.66em; margin:0 0 18px;
+  font:850 clamp(.8rem,1.35vw,1.23rem)/1.1 "Segoe UI",system-ui,sans-serif;
+  letter-spacing:.19em; text-transform:uppercase; color:#65ffc6;
+}
+#gameOverlay .eyebrow::before, #routeAtlas .eyebrow::before {
+  content:""; width:1.25em; height:1.25em; background:url("assets/emerald-arcade/gem.svg") center/contain no-repeat;
+}
+#gameOverlay:not(.is-results) h1 {
+  font:1000 clamp(44px,min(8.35vw,15.1dvh),148px)/.92 "Segoe UI",system-ui,sans-serif;
+  transform:skew(-9deg); letter-spacing:-.025em; text-transform:uppercase; margin:0;
+  color:#f3fff4; text-shadow:0 .04em #77b7a2,0 .085em #052d31,0 .12em .24em #051919ae;
+}
+#gameOverlay h1 em {
+  display:block; font-style:normal; color:#ffd365;
+  text-shadow:0 .04em #e38225,0 .085em #452416,0 .12em .21em #00130dcc;
+}
+#gameOverlay:not(.is-results) #overlayText {
+  color:#e7fff7; text-shadow:0 1px 4px #001515; font-size:clamp(.94rem,1.38vw,1.3rem);
+  font-weight:500; max-width:min(38vw,395px); margin:clamp(16px,4vh,38px) 0 24px; line-height:1.5;
+}
+#gameOverlay .run-actions { width:min(100%,490px); gap:12px; justify-content:flex-start; }
+#gameOverlay .run-actions button {
+  font:850 1rem/1.15 "Segoe UI",system-ui,sans-serif; padding:12px 16px; min-height:52px;
+  flex:0 1 154px; border-radius:11px; box-shadow:none; border:1px solid #79aa9d;
+  background:#082227ed; color:#eefff8;
+}
+#gameOverlay .run-actions button:hover { filter:brightness(1.19); border-color:#c2ffe6; }
+#gameOverlay #startButton {
+  flex-basis:189px; background:#54f0af; color:#012e22; border-color:#87ffd5;
+  box-shadow:inset 0 -4px #20c38b,0 5px 19px #07352856;
+}
+#gameOverlay:not(.is-results) #startButton::before {
+  content:""; display:inline-block; border:solid transparent; border-width:6px 0 6px 10px;
+  border-left-color:currentColor; margin-right:11px;
+}
+#gameOverlay #openAtlas::before {
+  content:""; display:inline-block; width:1em; height:1em; vertical-align:-.12em; margin-right:9px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23d3ffed' stroke-width='2' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15'/%3E%3C/svg%3E");
+}
+#gameOverlay > small { margin-top:21px; font-size:.83rem; font-weight:550; color:#c3e3da; }
+#gameOverlay > small b { padding-inline:6px; }
+#gameOverlay kbd { border:1px solid #adfff66b; background:#082426af; border-radius:5px; padding:2px 7px; color:#fff; font:700 .82rem "Segoe UI",system-ui,sans-serif; }
+#gameOverlay.is-results {
+  background:linear-gradient(#041616ee,#011115ed),var(--ascent) center/cover;
+}
+#gameOverlay.is-results h1 { color:#f1fff9; font-size:clamp(1.55rem,5vw,3.4rem); font-weight:950; }
+#gameOverlay.is-results #overlayText { font-size:clamp(.8rem,1.25vw,1rem); margin:8px 0; }
+#gameOverlay .run-results { width:min(100%,600px); scrollbar-width:thin; padding:4px; touch-action:pan-y; }
+#gameOverlay .run-results p { font-size:.85rem; margin:7px 0; line-height:1.38; }
+#gameOverlay .run-results dl { grid-template-columns:repeat(3,1fr); }
+#gameOverlay .run-results dl div { border-color:#2a5954; background:#0e2829; }
+#gameOverlay .run-results dt { color:#b1cdc8; font-size:.72rem; }
+#gameOverlay .run-results dd { color:#66ffc5; font-size:1.35rem; }
+#gameOverlay .run-results #resultVaults { font-weight:700; color:#99eaf6; }
+#gameOverlay.is-results #resultPeak { font-size:clamp(.76rem,1vw,.85rem); line-height:1.3; }
+#gameOverlay.is-results .eyebrow { display:none; }
+#gameOverlay.is-results #resultRoute { color:#83ffd0; font-weight:700; }
+#gameOverlay.is-results .run-actions { justify-content:center; width:min(100%,580px); }
+#gameOverlay.is-results .run-actions button, #gameOverlay.is-results #startButton { flex:1; padding:8px; font-size:.92rem; }
+
+/* Play */
+body[data-game="runner"] .stage-wrap .hud {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); left:0; top:0; right:0; border:0;
+  backdrop-filter:none;
+  background:linear-gradient(#031217f7,#031217ed); border-bottom:1px solid var(--edge); border-radius:0;
+}
+body[data-game="runner"] .hud div { position:relative; text-align:center; padding-block:6px; }
+body[data-game="runner"] .hud span { line-height:1.13; font-size:clamp(.98rem,2vw,1.22rem); }
+body[data-game="runner"] .hud small { font-size:.68rem; color:#bed8d3; letter-spacing:.09em; }
+#shardLabel { color:#67ffbb; }
+#comboLabel { color:#fcd485; }
+#comboMeter { position:absolute; bottom:0; width:100%; left:0; border:0; }
+#routeStatus { max-width:48%; background:#061c25df; color:#acffe6; border-color:#779b965c; }
+#routeTitle { font-size:.73rem; }
+#routeDetail { font-size:.68rem; color:#c2dfd9; }
+#marketPill { background:#05191dd9; border-color:#67797e77; }
+#marketMeta { color:#c2dfd9; }
+body[data-game="runner"] .run-controls {
+  display:flex; flex-flow:row nowrap; align-items:center; gap:10px; padding:9px 0 3px;
+}
+#runGoal { color:#c9e8e3; font-size:.92rem; line-height:1.3; text-align:left; flex:1; }
+#runGoal.has-milestone { color:#ffdf94; }
+.run-controls button {
+  font:800 .95rem "Segoe UI",system-ui,sans-serif; min-width:128px; min-height:48px;
+  padding:8px; color:#ddfffa; background:#123135; border:1px solid #3d7373;
+  border-radius:10px; cursor:pointer; touch-action:manipulation;
+}
+.run-controls button:disabled { cursor:default; }
+.run-controls #jumpButton { font-weight:900; min-width:158px; width:auto; background:#51ebae; border-radius:10px; padding:6px; }
+#dashButton[data-state=ready] { background:#84e8ff; color:#002a32; border-color:#bcecff; box-shadow:0 0 14px #62d6ff4c; }
+#dashButton[data-state=active] { background:#c1f8ff; color:#001820; }
+#dashButton:disabled:not([data-state=active]) { color:#a9c3c8; background:#101e23; border-color:#293e47; }
+#stopPractice { color:#ffdd9a; border-color:#876943; background:#241f15; }
+#stopPractice[hidden] { display:none; }
+
+/* Region practice */
+#routeAtlas {
+  width:min(1040px,96vw); height:min(900px,92dvh); padding:0; overflow:hidden;
+  color:#edfff6; border:1px solid #3a6558; border-radius:18px; background:#061619;
+}
+#routeAtlas[open] { display:grid; grid-template-rows:auto auto auto minmax(0,1fr); }
+#routeAtlas::backdrop { background:#000e12db; backdrop-filter:blur(7px); }
+#routeAtlas > header { display:flex; align-items:center; justify-content:space-between; padding:20px 24px 0; gap:8px; }
+#routeAtlas .eyebrow { font-size:.7rem; margin:0 0 8px; }
+#routeAtlas h2 { font-size:clamp(1.2rem,2vw,1.8rem); letter-spacing:-.04em; margin:0; }
+#routeAtlas > p { margin:8px 0 0; padding:0 24px 14px; font-size:.9rem; color:#adc8c3; border-bottom:1px solid var(--edge); }
+#routeAtlas button { min-height:42px; padding:8px 15px; color:#eefff8; background:#0e2527; border:1px solid #34534d; font:750 .83rem "Segoe UI",system-ui,sans-serif; cursor:pointer; border-radius:10px; }
+#atlasRegions { overflow:auto; overscroll-behavior:contain; padding:0 24px 24px; scrollbar-color:#427064 #08191b; }
+#atlasRegions h3 { font-size:.87rem; margin:18px 0 10px; text-transform:uppercase; color:#77eebc; letter-spacing:.1em; }
+#atlasRegions div { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)); gap:12px; }
+#atlasRegions button { display:flex; flex-flow:column; align-items:stretch; padding:0 0 11px; overflow:hidden; position:relative; text-align:left; }
+#atlasRegions img { display:block; width:100%; height:auto; aspect-ratio:2; object-fit:cover; }
+#atlasRegions img[hidden] { display:none; }
+#atlasRegions span { position:absolute; inset:7px auto auto 7px; background:#001416da; font-size:.7rem; padding:4px 8px; border-radius:6px; }
+#atlasRegions strong { font-size:.95rem; margin:8px 10px 2px; }
+#atlasRegions small { color:#b6d0c9; font-size:.74rem; margin-inline:10px; line-height:1.3; }
+#atlasRegions button:is([aria-current],:hover) { border-color:#61ffc0; background:#113a33; }
+#atlasRegions button[aria-current] span { background:#61ffc0; color:#002823; }
+.atlas-progress {
+  display:flex; align-items:center; gap:12px; margin:0; padding:11px 24px;
+  font-size:.84rem; font-weight:750; color:#8bffd2; background:#0b2424;
+}
+.atlas-progress progress {
+  flex:1; min-width:0; width:0; height:7px; appearance:none; border:0;
+  background:#25504a; border-radius:8px; overflow:hidden;
+}
+.atlas-progress progress::-webkit-progress-bar { background:#25504a; }
+.atlas-progress progress::-webkit-progress-value { background:#65ffc6; }
+.atlas-progress progress::-moz-progress-bar { background:#65ffc6; }
+.atlas-progress small { color:#b5ccc8; font-size:.75rem; font-weight:500; }
+#atlasRegions .atlas-status { color:#9bbcb8; font-weight:650; margin-top:auto; padding-top:8px; }
+#atlasRegions button.cleared { border-color:#38ac85; }
+#atlasRegions button.cleared .atlas-status { color:#79ffc6; }
+#atlasRegions button.cleared span { color:#042821; background:#6bffc7; }
+#atlasRegions button[aria-current] { box-shadow:inset 0 0 0 2px #e4c15b; border-color:#e4c15b; }
+#atlasRegions button:focus-visible { outline-offset:2px; }
+#gameOverlay.is-results .run-actions:has(#nextRegionButton:not([hidden])) {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:min(100%,552px);
+}
+#gameOverlay.is-results .run-actions:has(#nextRegionButton:not([hidden])) button { max-width:none; }
+#gameOverlay.is-results .run-actions #nextRegionButton:not([hidden]) {
+  display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;
+  grid-column:1/-1; min-height:48px; color:#052e22; background:#65ffc6;
+  border-color:#90ffd4; box-shadow:inset 0 -3px #23c288;
+}
+#gameOverlay #nextRegionButton strong { font-weight:600; }
+#gameOverlay #nextRegionButton span::after { content:" ›"; }
+#gameOverlay.is-results .run-actions:has(#nextRegionButton:not([hidden])) #startButton {
+  border-color:#79aa9d; box-shadow:none; color:#eefff8; background:#082227ed;
+}
+@media (max-width:760px) {
+  body[data-game="runner"] { --ascent:url("assets/pepecoin-run/emerald-ascent-v1-small.webp"); }
+  body[data-game="runner"] .run-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  #runGoal { grid-area:1/1/2/-1; font-size:.82rem; text-align:center; }
+  #stopPractice:not([hidden]) ~ #runGoal { grid-column:2; font-size:.73rem; }
+  .run-controls #stopPractice { grid-area:1/1; min-height:36px; padding:3px; font-size:.78rem; }
+  .run-controls #jumpButton, .run-controls #dashButton { min-width:0; width:100%; }
+  #routeAtlas > header { padding:14px 12px 0; }
+  #routeAtlas > p { padding:0 12px 10px; font-size:.8rem; }
+  .atlas-progress { padding:8px 12px; gap:7px; font-size:.76rem; }
+  .atlas-progress small { font-size:.66rem; }
+  #atlasRegions { padding:0 12px 16px; }
+  #atlasRegions div { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  #atlasRegions strong { font-size:.82rem; }
+  #atlasRegions small { font-size:.7rem; }
+  #atlasRegions button { padding-bottom:8px; }
+}
+@media (max-aspect-ratio:1/1) {
+  #gameOverlay:not(.is-results) {
+    background:linear-gradient(transparent 23%,#03171655 40%,#041818 54%),
+      var(--ascent) 92% top / auto 57% no-repeat, #041818;
+    padding:0 18px clamp(18px,6dvh,65px); align-items:center; text-align:center; justify-content:end;
+  }
+  #gameOverlay:not(.is-results) h1 { font-size:clamp(43px,min(15vw,9.5dvh),105px); line-height:.95; }
+  #gameOverlay .eyebrow { margin:0 0 12px; font-size:.79rem; }
+  #gameOverlay:not(.is-results) #overlayText { font-size:clamp(.88rem,2.8vw,1.04rem); max-width:360px; margin:18px auto; }
+  #gameOverlay:not(.is-results) .run-actions { justify-content:center; }
+  #gameOverlay > small { margin-top:16px; }
+}
+@media (max-width:600px) {
+  body[data-game="runner"] .hud small { font-size:.56rem; }
+  body[data-game="runner"] .hud span { font-size:.88rem; }
+  #routeStatus { left:6px; top:53px; max-width:calc(50% - 10px); padding:6px; }
+  #routeTitle { font-size:.61rem; }
+  #routeDetail { font-size:.58rem; }
+  #gameOverlay .run-actions { gap:6px; }
+  #gameOverlay .run-actions button { min-height:46px; padding:8px; font-size:.91rem; }
+  #gameOverlay.is-results { padding:14px 8px; }
+  #gameOverlay.is-results .run-actions button,#gameOverlay.is-results #startButton { font-size:.8rem; padding:6px 4px; }
+  #gameOverlay.is-results #openAtlas::before { display:none; }
+  #gameOverlay.is-results .run-actions #nextRegionButton:not([hidden]) { gap:4px; }
+  #gameOverlay .run-results p { font-size:.78rem; }
+  #gameOverlay .run-results dt { font-size:.65rem; }
+  #gameOverlay .run-results dd { font-size:1.05rem; }
+  #gameOverlay:not(.is-results) > small { font-size:.75rem; }
+  #gameOverlay:not(.is-results) > small kbd { font-size:.72rem; }
+}
+@media (max-height:650px) and (orientation:portrait) {
+  #gameOverlay:not(.is-results) { padding:0 12px 20px; }
+  #gameOverlay:not(.is-results) #overlayText { font-size:.82rem; margin:12px 0; }
+  #gameOverlay:not(.is-results) h1 em { display:inline; }
+  #gameOverlay:not(.is-results) h1 { font-size:12vw; }
+}
+@media (orientation:landscape) and (max-height:580px) {
+  #gameOverlay:not(.is-results) { padding:9px 4vw; }
+  #gameOverlay .eyebrow { margin:0 0 8px; font-size:.66rem; }
+  #gameOverlay:not(.is-results) #overlayText { max-width:44vw; font-size:.78rem; margin:12px 0; }
+  #gameOverlay:not(.is-results) h1 { font-size:min(7.6vw,14vh); }
+  #gameOverlay .run-actions { width:min(49vw,338px); gap:8px; }
+  #gameOverlay .run-actions button { font-size:.86rem; min-height:42px; padding:5px; }
+  #gameOverlay > small { display:none; }
+  #gameOverlay.is-results { padding:6px 10px; }
+  #gameOverlay.is-results h1 { font-size:1.25rem; margin:0; }
+  #gameOverlay.is-results #overlayText { font-size:.74rem; margin:4px 0; }
+  #gameOverlay.is-results .run-actions:has(#nextRegionButton:not([hidden])) {
+    display:flex; width:min(100%,710px); gap:5px;
+  }
+  #gameOverlay.is-results .run-actions #nextRegionButton:not([hidden]) { flex:1.8; font-size:.8rem; gap:2px 6px; }
+  #gameOverlay.is-results .run-actions button { font-size:.8rem; }
+  #gameOverlay .run-results { margin:0 0 4px; }
+  #gameOverlay .run-results p { font-size:.72rem; }
+  body[data-game="runner"] .run-controls { display:flex; padding:3px; gap:5px; }
+  .run-controls :is(#jumpButton,#dashButton,#stopPractice) { min-width:92px; width:auto; min-height:38px; padding:3px 7px; font-size:.78rem; }
+  #runGoal { font-size:.75rem; }
+  body[data-game="runner"] .hud div { padding:2px 0; }
+  body[data-game="runner"] .hud span { font-size:.84rem; }
+  body[data-game="runner"] .hud small { font-size:.55rem; }
+  #routeStatus,#cosmicEvent { top:42px; padding:5px; }
+  #routeTitle,#routeDetail { font-size:.6rem; }
+  #routeAtlas > header { padding-top:9px; }
+  #routeAtlas > p { padding-bottom:5px; font-size:.76rem; }
+}

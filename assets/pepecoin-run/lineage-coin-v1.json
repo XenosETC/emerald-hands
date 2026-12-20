@@ -1,0 +1,8 @@
+{
+  "source": "Built-in image_gen",
+  "reference": "User-supplied Lineage Stone medallion",
+  "files": [
+    "lineage-coin-v1.webp"
+  ],
+  "prompt": "Use case: stylized-concept. Asset type: a single transparent, circular, polished 2D game sprite for use at 62 pixels wide in a premium emerald jungle arcade game. Use the supplied Lineage Stone design ONLY as reference for the expressive green smirking frog face in the medallion on the left. Design one beautifully readable gold and emerald power-up coin. Perfectly orthographic front view like a round heraldic seal, no tilt, no perspective. Perfect centered circle fills 91% of the square canvas, fully visible, same amount of tiny clear padding on every side. Chunky gold milled rim, inner circle deep malachite, the SAME unmistakable green frog with hooded lids, luminous cream-white eyes and warm golden half smile, in an embossed brilliant emerald high-relief face filling almost ALL of the green interior. Bold, vibrant, readable, richly saturated forest greens and gold highlights, glossy stylized illustration, fine sculpted detail on rim, big simplified planes on face. Slight three-quarter expression pointing to the right, eyes looking ahead, green brows. No body, no legs. No crown, no letters or numbers, no logo, no stone tablet, no scene, no text, no watermark, no effects outside the circle, no cast shadow. Transparent background."
+}

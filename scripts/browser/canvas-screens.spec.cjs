@@ -16,6 +16,12 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       page.on('pageerror', error => errors.push(error.message));
       await page.setViewportSize(viewport);
       await page.route('https://api.coingecko.com/**', route => route.abort());
+      // Every route now has an opening spike. The time spent measuring
+      // controls on a busy test host must not count as player reaction time.
+      if (game.path === 'pepecoin-run.html') {
+        await page.clock.install({time:new Date('2026-12-10T12:00:00Z')});
+        await page.clock.pauseAt(new Date('2026-12-10T12:01:00Z'));
+      }
       await page.goto(`/${game.path}`);
       const assertFits = async () => {
         expect(await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, x: scrollX, y: scrollY })))
@@ -87,7 +93,11 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
         await page.getByRole('button', { name: 'Done', exact: true }).click();
         await expect.poll(() => page.evaluate(() => state.elapsed)).toBeGreaterThan(pausedAt);
       }
-      if (game.path === 'pepecoin-run.html') await page.locator('#jumpButton').click();
+      if (game.path === 'pepecoin-run.html') {
+        await page.locator('#jumpButton').click();
+        await page.clock.runFor(100);
+        expect(await page.evaluate(() => player.grounded)).toBe(false);
+      }
       if (game.path === 'pepes-paradox.html') await page.locator('[data-paradox-control="jump"]').click();
       if (game.path === 'emerald-galactic-heroes.html') {
         await page.locator('#finishFlight').click();

@@ -292,3 +292,120 @@ body.canvas-screen[data-game="rush"][data-rush-running="true"] .rush-topbar #sta
 .rush-live-cue p+p{color:#e6d2a0;font-size:.67rem}
 .rush-live-cue [data-pace="ahead"]{color:#b9f0c7}.rush-live-cue [data-pace="behind"]{color:#ffcf9b}
 @media(max-height:480px) and (min-width:600px){.rush-live-cue{padding:4px 7px}.rush-live-cue p{font-size:.65rem}.rush-live-cue p+p{font-size:.62rem}}
+
+/* Key Rush has its own gold target and twelve-result strip. */
+.key-emblem, #keyPad { display:none; }
+.rush-modes #keysMode { color:#ffdc91; border-color:#e9bf7655; background:#292315; }
+.rush-modes #keysMode[aria-pressed="true"] { color:#291f0b; background:#ffda8d; }
+[data-rush-mode="keys"] #canvasGameInfo .arcade-pet-assist,
+[data-rush-mode="keys"] .rush-field-guide { display:none; }
+[data-rush-mode="keys"] #startButton { display:none; }
+[data-rush-mode="keys"] #rushOverlay {
+  max-width:540px;
+  text-align:center;
+  border-color:#f0c57175;
+  background:linear-gradient(145deg,#162619f7,#06120ff7);
+  box-shadow:0 16px 60px #0008;
+}
+[data-rush-mode="keys"] .key-emblem {
+  display:block;
+  margin:2px auto 12px;
+  width:54px;
+  color:#ffe6a3;
+  filter:drop-shadow(0 0 12px #ffd26470);
+}
+[data-rush-mode="keys"] :is(.eyebrow,#scoreLabel,.rush-target span) { color:#ffe4a3; }
+[data-rush-mode="keys"] .rush-play-button { background:#ffda8d; border-color:#fff0b2; color:#271d0d; }
+[data-rush-mode="keys"] .rush-play-button:hover { background:#ffedc4; }
+[data-rush-mode="keys"] .rush-target progress::-webkit-progress-value { background:#ffda8d; }
+[data-rush-mode="keys"] .rush-target progress::-moz-progress-bar { background:#ffda8d; }
+[data-rush-mode="keys"] .rush-live-cue { min-height:36px; }
+[data-rush-mode="keys"] .rush-stage { container-type:size; }
+@container (max-aspect-ratio:1/1) {
+  [data-rush-mode="keys"][data-rush-running="true"] #keyPad {
+    position:absolute;
+    left:0;
+    right:0;
+    top:calc(50% + 28.125cqw + 6px);
+    bottom:6px;
+    z-index:2;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    align-items:center;
+    justify-items:center;
+    border-block:1px solid #f6d37742;
+    background:#0a1b15db;
+    touch-action:none;
+    user-select:none;
+    cursor:ew-resize;
+    color:#efddad;
+  }
+  #keyPad > * { pointer-events:none; }
+  #keyPad span { position:absolute; top:8%; font-size:.72rem; }
+  #keyPad i { width:8px; height:8px; border-radius:50%; background:#977f4b; }
+  #keyPad::after {
+    content:"";
+    position:absolute;
+    left:var(--aim,50%);
+    transform:translateX(-50%);
+    width:26px;
+    height:16px;
+    border:2px solid #ffe9af;
+    background:#ffda8d44;
+    box-shadow:0 0 16px #ffd26455;
+    border-radius:7px;
+  }
+}
+#keyTrail { display:flex; gap:3px; }
+#keyTrail span {
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  background:#233327;
+  border-radius:4px;
+  color:#e1e6e0;
+  font-weight:800;
+}
+#keyTrail span[data-value="2"] { color:#271d0d; background:#ffda8d; }
+#keyTrail span[data-value="1"] { color:#daffea; background:#14543e; }
+#keyTrail span[data-value="-1"] { color:#ffd9d5; background:#7c2630; }
+@media (max-width:480px) {
+  .rush-modes button span { display:none; }
+  .canvas-screen .rush-mode-bar .rush-modes button,
+  .canvas-screen .rush-mode-bar #ghostToggle { min-height:44px; padding:6px 7px; font-size:.72rem; }
+  [data-rush-mode="keys"] .rush-live-cue { flex-direction:column; min-height:56px; justify-content:center; }
+  [data-rush-mode="keys"] .rush-target progress { width:25%; }
+}
+@media (max-height:540px) {
+  [data-rush-mode="keys"] .key-emblem { display:none; }
+  [data-rush-mode="keys"] .rush-play-button { margin-top:8px; }
+  [data-rush-mode="keys"] #rushOverlay:has(#runStats:not([hidden])) #modeLabel { display:none; }
+  [data-rush-mode="keys"][data-rush-running="true"] .rush-mode-bar { display:none; }
+}
+@media (min-width:480px) {
+  [data-rush-mode="keys"] .run-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-height:650px) {
+  [data-rush-mode="keys"] #rushOverlay:has(#runStats:not([hidden])) :is(.key-emblem,.rush-start-hint) { display:none; }
+  [data-rush-mode="keys"] #rushOverlay .run-stats { gap:4px; margin-top:8px; }
+  [data-rush-mode="keys"] #rushOverlay .run-stats div { padding:3px; }
+  [data-rush-mode="keys"] #rushOverlay :is(h2,p) { margin-block:3px; }
+}
+@media (min-width:900px) and (min-height:560px) {
+  .canvas-screen[data-rush-mode="keys"] .rush-hud { max-width:720px; margin-inline:auto; text-align:center; }
+  [data-rush-mode="keys"] .rush-hud div span { font-size:1.15rem; line-height:1.1; }
+  [data-rush-mode="keys"] .rush-hud div small { font-size:.72rem; }
+  [data-rush-mode="keys"] .rush-live-cue p, [data-rush-mode="keys"] .rush-target span { font-size:.85rem; }
+}
+/* Keep the compact emblem for short screens and the results panel. */
+@media (min-height:700px) {
+  [data-rush-mode="keys"] #rushOverlay:has(#runStats[hidden]) .key-emblem { display:none; }
+  [data-rush-mode="keys"] #rushOverlay:has(#runStats[hidden])::before {
+    content:"";
+    display:block;
+    margin:-16px -16px 14px;
+    height:clamp(110px,19svh,172px);
+    background:url("assets/emerald-arcade/key-rush-896.webp") 75% 48% / cover;
+  }
+}

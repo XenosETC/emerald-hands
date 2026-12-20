@@ -57,7 +57,7 @@ function game({ reducedMotion = false, mode = "classic", storageBlocked = false,
     },
   });
   const window = Object.assign(target(), {
-    location: { search: mode === 'daily' ? '?mode=daily' : '' },
+    location: { search: mode === 'classic' ? '' : `?mode=${mode}` },
     localStorage: { getItem: key => saves.get(key) ?? null, setItem(key, value) { if (storageBlocked) throw Error('storage blocked'); saves.set(key, String(value)); } },
     matchMedia: () => ({ matches: reducedMotion }),
     EmeraldArcade: { beginSession: (...args) => sessions.push(args), recordAndNotify: (...args) => rewards.push(args) },
@@ -72,6 +72,7 @@ function game({ reducedMotion = false, mode = "classic", storageBlocked = false,
   const run = source => vm.runInContext(source, context);
   run(fs.readFileSync(path.join(__dirname, '..', 'shard-rush-challenges.js'), 'utf8'));
   run(fs.readFileSync(path.join(__dirname, '..', 'shard-rush-ghost.js'), 'utf8'));
+  run(fs.readFileSync(path.join(__dirname, '..', 'shard-rush-keys.js'), 'utf8'));
   run(fs.readFileSync(path.join(__dirname, '..', 'shard-rush.js'), 'utf8'));
   return { run, window, document, canvas, nodes, rendered, sessions, rewards, saves, setDate: value => { today = value; }, setWallTime: value => { wallTime = value; } };
 }
@@ -539,4 +540,140 @@ test('final sprint cues follow remaining time and reset in classic and daily mod
   assert.equal(g.nodes.get('#sprintAnnouncement').textContent,'');
   assert.equal(g.nodes.get('#sprintClock').value,60);
  }
+});
+
+test('Key Rush opens by URL, holds mode for 30 seconds and isolates its record from Classic and Daily', () => {
+  const g = game({mode:'keys', savedData:[['shard-rush-daily-v1','old daily'],['shard-rush-ghost-v1','old ghost']]});
+  const before = [...g.saves];
+  let petCalls = 0;
+  g.window.ArcadePet = { activeBonus() { petCalls++; }, showAssist() { petCalls++; } };
+  assert.equal(g.nodes.get('#keysMode').attributes['aria-pressed'], 'true');
+  assert.equal(g.nodes.get('#sprintClock').max, 30);
+  g.window.emit('keydown',{key:' '});
+  assert.equal(g.nodes.get('#dailyMode').disabled, true);
+  g.run('update(29.99); endGame(); selectMode("daily")');
+  assert.equal(g.run('state.running'), true);
+  assert.equal(g.run('state.mode'), 'keys');
+  assert.deepEqual([...g.saves], before);
+  g.run('update(0.01); endGame()');
+  assert.equal(g.run('state.running'), false);
+  assert.equal(g.run('state.keyResults.length'), 12);
+  assert.equal(g.run('state.dailyTick'), 3600);
+  assert.equal(g.nodes.get('#overlayStartButton').focused, true);
+  assert.equal(g.nodes.get('#dailyMode').disabled, false);
+  assert.deepEqual([...g.saves], [...before, ['shard-rush-keys-v1', String(g.run('state.score'))]]);
+  assert.equal(g.sessions.length + g.rewards.length + petCalls, 0);
+  g.nodes.get('#dailyMode').emit('click');
+  assert.equal(g.nodes.get('#sprintClock').max, 60);
+  assert.equal(g.nodes.get('#keyTrail').hidden, true);
+  assert.equal(g.nodes.get('#rankKind').textContent, 'medal');
+  g.run('startGame(); update(60)');
+  assert.equal(g.run('state.recording.length'), 1201);
+  g.nodes.get('#classicMode').emit('click');
+  assert.equal(g.nodes.get('#comboKind').textContent, 'combo');
+  g.run('startGame(); endGame()');
+  assert.equal(g.rewards.length, 1);
+});
+
+test('Key Rush narrows the center each wave and judges each key or trap once at the rail', () => {
+  const g = game({mode:'keys'});
+  assert.equal(g.run('keyRush.rounds.at(-1).end'), 29*120);
+  assert.deepEqual(Array.from(g.run('keyRush.rounds.filter((_,i)=>i%4===0).map(r=>r.center)')), [46,36,28]);
+  for(const [distance,points] of [[0,2],[46,2],[47,1],[78,1],[79,0],[256,-1]]) {
+    assert.equal(g.run(`keyRush.points(keyRush.rounds[0],640+${distance})`), points);
+  }
+  g.run('startGame(); update(2.99)');
+  assert.equal(g.run('state.score'), 0);
+  g.run('update(0.01)');
+  assert.equal(g.run('state.score'), 2);
+  assert.match(g.nodes.get('#keyTrail').attributes['aria-label'], /CENTER \+2/);
+  g.run('update(3)');
+  assert.equal(g.run('state.score'), 1, 'center lane is a trap on the second beat');
+  assert.equal(g.run('state.hazardsHit'), 1);
+  g.run('update(3)');
+  assert.equal(g.run('state.missedCatches'), 1);
+  assert.equal(g.run('state.score'), 1);
+  g.run('update(21)');
+  assert.equal(g.run('state.cleanCatches+state.hazardsHit+state.missedCatches'), 12);
+  assert.equal(g.nodes.get('#overlayTitle').textContent, 'Vault sealed');
+});
+
+test('portrait aiming uses the same pointer ownership, keyboard takeover and pause guards as the canvas', () => {
+  const g = game({mode:'keys'});
+  const pad = g.nodes.get('#keyPad');
+  g.run('startGame()');
+  pad.emit('pointerdown',{pointerId:3,clientX:800});
+  assert.equal(g.canvas.captured, 3);
+  g.canvas.emit('pointermove',{pointerId:3,clientX:896});
+  g.run('update(0.5)');
+  assert.ok(g.run('state.collectorX') > 890);
+  g.window.emit('keydown',{key:'ArrowLeft'});
+  assert.equal(g.canvas.captured, null);
+  g.run('update(0.3)');
+  assert.ok(g.run('state.collectorX') < 680);
+  g.window.emit('emeraldarcade:pause');
+  g.window.EmeraldArcade.isPaused = () => true;
+  pad.emit('pointerdown',{pointerId:5,clientX:1100});
+  assert.equal(g.run('pointer.active'), false);
+  assert.equal(g.run('keys.size'), 0);
+});
+
+test('full precision route works via pointer at 30, 60 and 144 FPS, preserves best and resets on retry', () => {
+  for (const fps of [30,60,144]) {
+    const g = game({mode:'keys'});
+    g.nodes.get('#overlayStartButton').emit('click');
+    g.canvas.emit('pointerdown');
+    for(let second = 0; second < 30; second++) {
+      // Follow the current lane, steering only once per second. The game's own
+      // smoothing, clamp and fixed-step clock handle the actual movement.
+      const x = g.run('keyRush.rounds[state.keyResults.length]?.x ?? 640');
+      g.canvas.emit('pointermove',{clientX:x});
+      g.run(`for(let i=0;i<${fps};i++) update(1/${fps})`);
+    }
+    assert.equal(g.run('state.score'), 24);
+    assert.equal(g.run('state.perfectCatches'), 12);
+    assert.equal(g.nodes.get('#overlayTitle').textContent, 'Perfect vault!');
+    assert.equal(g.saves.get('shard-rush-keys-v1'), '24');
+    g.nodes.get('#overlayStartButton').emit('click');
+    assert.equal(g.run('state.timeLeft'), 30);
+    assert.equal(g.run('state.perfectCatches+state.score+state.keyResults.length'), 0);
+    assert.equal(g.nodes.get('#keyTrail').innerHTML, '');
+    assert.equal(g.canvas.captured, null);
+    g.run('update(30)');
+    assert.equal(g.saves.get('shard-rush-keys-v1'), '24');
+  }
+});
+
+test('Key Rush can be opened with keyboard movement and blocked storage keeps the best in this tab', () => {
+  const g = game({mode:'keys', storageBlocked:true, savedData:[['shard-rush-keys-v1','25']]});
+  assert.doesNotMatch(g.nodes.get('#rankTarget').textContent,/Best/);
+  g.run('startGame(); update(3)');
+  g.window.emit('keydown',{key:'a'});
+  g.run('update(0.34)');
+  g.window.emit('keyup',{key:'a'});
+  g.run('update(2.66)');
+  assert.equal(g.run('state.score'), 4);
+  const rounds = g.run('keyRush.rounds');
+  for (const [index,round] of rounds.entries()) {
+    if (index < 2) continue;
+    const destination = round.x + (index < 4 ? 0 : round.x > 640 ? -55 : 55);
+    const dx = destination - g.run('state.collectorX');
+    const key = dx < 0 ? 'ArrowLeft' : 'ArrowRight';
+    g.window.emit('keydown',{key});
+    g.run(`update(${Math.abs(dx)}/760)`);
+    g.window.emit('keyup',{key});
+    g.run(`update((${round.end}-state.dailyTick)/120)`);
+  }
+  g.run('update(1)');
+  assert.equal(g.run('state.score'), 16);
+  assert.equal(g.nodes.get('#overlayTitle').textContent, 'Vault opened!');
+  assert.match(g.nodes.get('#overlayText').textContent, /Not saved/);
+  g.run('startGame(); update(30)');
+  assert.match(g.nodes.get('#overlayText').textContent, /Best 16 in this tab/);
+  assert.equal(g.saves.get('shard-rush-keys-v1'), '25');
+  const fresh = game({mode:'keys',savedData:[['shard-rush-keys-v1','16']]});
+  assert.match(fresh.nodes.get('#rankTarget').textContent, /Best 16/);
+  fresh.saves.set('shard-rush-keys-v1','20');
+  fresh.run('startGame(); update(30)');
+  assert.equal(fresh.saves.get('shard-rush-keys-v1'), '20');
 });

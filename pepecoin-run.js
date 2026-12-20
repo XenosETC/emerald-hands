@@ -20,12 +20,18 @@ const ui = {
   text: document.querySelector("#overlayText"),
   start: document.querySelector("#startButton"),
   retry: document.querySelector("#retryRoadButton"),
+  stopPractice: document.querySelector("#stopPractice"),
+  nextRegion: document.querySelector("#nextRegionButton"),
+  nextRegionName: document.querySelector("#nextRegionName"),
+  bestCaption: document.querySelector("#bestCaption"),
   hint: document.querySelector("#tapHint"),
   market: document.querySelector("#marketPill"),
   marketLabel: document.querySelector("#marketLabel"),
   marketMeta: document.querySelector("#marketMeta"),
   sound: document.querySelector("#soundToggle"),
   jump: document.querySelector("#jumpButton"),
+  dash: document.querySelector("#dashButton"),
+  resultVaults: document.querySelector("#resultVaults"),
   goal: document.querySelector("#runGoal"),
   cosmic: document.querySelector("#cosmicStatus"),
   cosmicTitle: document.querySelector("#cosmicTitle"),
@@ -58,6 +64,8 @@ const ui = {
 
 const coinImage = new Image();
 coinImage.src = "assets/pepecoin-run/pepecoin-classic.png";
+const lineageCoin = new Image();
+lineageCoin.src = "assets/pepecoin-run/lineage-coin-v1.webp";
 const statueImage = new Image();
 statueImage.src = "assets/pepecoin-run/gold-frog-statue-v1.webp";
 const nightImage = new Image();
@@ -81,6 +89,11 @@ const cometBoardImage = new Image(); cometBoardImage.src = "assets/pepecoin-run/
 const bellImage = new Image(); bellImage.src = "assets/pepecoin-run/cathedral-bell-v1.webp";
 const corruptWorldImage = new Image(); corruptWorldImage.src = "assets/pepecoin-run/corrupt-frontier-v1.webp";
 const volcanicWorldImage = new Image(); volcanicWorldImage.src = "assets/pepecoin-run/volcanic-forge-v1.webp";
+const valleySkies = route.chapters.filter(chapter => ["tempest","stormbreak","grove"].includes(chapter.id)).map(chapter => {
+  const image = new Image();
+  image.src = "assets/pepecoin-run/" + chapter.id + "-v1.webp";
+  return { image, start:chapter.start };
+});
 const roadImage = new Image();
 roadImage.src = "assets/pepecoin-run/jade-track-v1.webp";
 const shardImage = new Image();
@@ -92,6 +105,10 @@ const CRYSTAL_CROPS = { emerald: [35, 8, 63, 181], corrupt: [21, 17, 114, 189] }
 const COSMIC_SECONDS = 8;
 const COSMIC_SPEED = 1.35;
 const BOOST_COOLDOWN = .8;
+const DASH_DURATION = 1.2;
+const DASH_CAPACITY = 2;
+const VAULT_WINDOW = .14;
+const TRACE_LIMIT = 256;
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
 const W = canvas.width;
@@ -104,7 +121,11 @@ function readBest() {
   } catch { return 0; }
 }
 const player = { x: 245, y: 0, vy: 0, radius: 42, rotation: 0, grounded: true };
+function freshVaultState() {
+  return { charges: 0, timer: 0, perfect: 0, smashes: 0, flash: 0, label: "", jumps: [], arc: null, trail: [] };
+}
 const state = {
+  vault: freshVaultState(),
   mode: "ready",
   elapsed: 0,
   distance: 0,
@@ -150,6 +171,7 @@ const audioVoices = new Set();
 let terrainSource = createFallbackSeries();
 let terrainMin = Math.min(...terrainSource);
 let terrainSpan = Math.max(.001, Math.max(...terrainSource) - terrainMin);
+let roadProfile = playableProfile();
 let terrainIsLive = false;
 let pendingMarket = null;
 let courseEnd = 760;
@@ -231,6 +253,7 @@ function applyMarketSeries(prices, isLive, meta, restoreSnapshot = false) {
   terrainSource = prices.slice();
   terrainMin = Math.min(...terrainSource);
   terrainSpan = Math.max(.001, Math.max(...terrainSource) - terrainMin);
+  roadProfile = playableProfile();
   terrainIsLive = isLive;
   terrainMeta = meta;
   marketPrice = isLive ? prices[prices.length - 1] : null;
@@ -245,6 +268,35 @@ function applyMarketSeries(prices, isLive, meta, restoreSnapshot = false) {
     : meta;
 }
 
+// Steep tapes can turn the first jump into a cliff. Omitting that spike would
+// let an idle coin chain the first two rides all the way to a high rank.
+// Give those roads a level runway and move only their opening spike to 850.
+// Keep the original price tape and the seeded object stream unchanged.
+function playableProfile() {
+  const count = terrainSource.length;
+  let heights = terrainSource.map(value => (value - terrainMin) / terrainSpan);
+  const abrupt = .18; // about 31 pixels between consecutive samples
+  let runway = null;
+  for (let i = 3; i < 12; i++) {
+    if (Math.abs(heights[i % count] - heights[(i + 1) % count]) > abrupt) {
+      runway = heights[10 % count]; // preserve the original chart's height at x=760
+      break;
+    }
+  }
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    const next = heights.map((h, i) => {
+      const left = heights[(i + count - 1) % count], right = heights[(i + 1) % count];
+      if (Math.max(Math.abs(left - h), Math.abs(right - h)) <= abrupt) return h;
+      changed = true;
+      return (left + 2 * h + right) / 4;
+    });
+    if (!changed) return pass ? { heights, runway } : null;
+    heights = next;
+  }
+  return { heights, runway };
+}
+
 function terrainAt(worldX) {
   // Compress the 24h tape so several real price observations are visible on-screen at once.
   const sample = Math.max(0, worldX / 76);
@@ -254,7 +306,17 @@ function terrainAt(worldX) {
   const a = (terrainSource[i] - terrainMin) / terrainSpan;
   const b = (terrainSource[next] - terrainMin) / terrainSpan;
   const smooth = t * t * (3 - 2 * t);
-  return 520 - (a + (b - a) * smooth) * 170;
+  const raw = a + (b - a) * smooth;
+  if (!roadProfile) return 520 - raw * 170;
+  const { heights, runway } = roadProfile;
+  const filtered = heights[i] + (heights[next] - heights[i]) * smooth;
+  if (runway !== null) {
+    const blend = Math.max(0, Math.min(1, (worldX - 970) / 500));
+    return 520 - (runway + (filtered - runway) * blend * blend * (3 - 2 * blend)) * 170;
+  }
+  if (worldX <= route.opening.statue) return 520 - raw * 170;
+  const mix = Math.min(1, (worldX - route.opening.statue) / 600);
+  return 520 - (raw + (filtered - raw) * mix) * 170;
 }
 
 function marketValueAt(worldX) {
@@ -283,8 +345,39 @@ function updateMarketPlayback(dt, force = false) {
   ui.marketMeta.textContent = `${direction}${marketChange.toFixed(2)}% · chart playback`;
 }
 
-function startGame({ sameRoad = false } = {}) {
+// This page's practice history is independent of both the retry seed and arcade saves.
+const practiceResults = new Map();
+let nextPractice = null;
+
+function regionsCleared() {
+  return Array.from(practiceResults.values()).filter(entry => entry.bestScore !== null).length;
+}
+
+function regionAdvice(id) {
+  const tips = {
+    valley: "Jump at the cyan arrows to charge Dash.",
+    cosmic: "Roll into gold, then smash spikes in the shield.",
+    royal: "Tap to soar toward the high sky gates.",
+    tempest: "Jump the purple spikes inside the blue glow.",
+    stormbreak: "Tap just before landing to queue a jump.",
+    grove: "The magnet attracts gems. Keep jumping spikes.",
+    beyond: "Tap to vault while riding the protected rail.",
+    lunar: "Low gravity keeps you airborne longer.",
+    eclipse: "Jump for three bells to trigger Slingshot.",
+    corrupt: "Save a Dash for the first spike after landing.",
+    volcanic: "Roll into the green frog for a gem magnet.",
+    endless: "Chain perfect vaults across the last 840 m.",
+  };
+  // Tour sections alternate between the gold and magnet halves of a pickup cycle.
+  return tips[id] ?? (route.odyssey.worlds.findIndex(world => world.id === id) % 2 === 0
+    ? "Stay low for the gold frog, then catch the crown."
+    : "Jump for gems until the magnet takes over.");
+}
+
+function startGame({ sameRoad = false, practiceId } = {}) {
   if (state.mode === "running" || window.EmeraldArcade?.isPaused?.()) return;
+  const section = route.chapters.find(item => item.id === practiceId);
+  if (practiceId !== undefined && !section) return;
   const repeating = sameRoad && currentRoad !== null;
   if (repeating) {
     // Data can arrive while the result screen is open. Preserve that newer tape
@@ -302,16 +395,33 @@ function startGame({ sameRoad = false } = {}) {
   if (!repeating) {
     const seed = ((Math.floor(Math.random() * 4294967296) >>> 0) ^ Math.imul(runId + 1, 0x9e3779b9)) >>> 0;
     currentRoad = { seed, prices: terrainSource.slice(), isLive: terrainIsLive, meta: terrainMeta, attempt: 1, best: 0, farthestDistance: 0, lastResult: null };
+    if (section) {
+      const next = route.chapterAt(section.start).next;
+      currentRoad.practice = {
+        name: section.name, id: section.id,
+        tip: regionAdvice(section.id),
+        from: Math.max(0, section.start - player.x),
+        to: (next?.start ?? section.start + route.odyssey.span) - player.x,
+      };
+    }
   }
+  const practice = currentRoad.practice;
+  nextPractice = null;
+  ui.nextRegion.hidden = true;
   courseRandom = seededRandom(currentRoad.seed);
-  courseEnd = 760;
+  // A practice section has its own approach and deterministic retry. Avoid
+  // simulating the entire skipped course or crediting its distance.
+  courseEnd = (practice?.from ?? 0) + 760;
   lastHazardX = -Infinity;
   nextStatueX = route.opening.statue;
   nextCrownX = route.opening.crown;
   nextRushX = route.opening.rush;
   const thisRun = ++runId;
   stopAudio();
-  window.EmeraldArcade?.beginSession("pepeRun", "pepecoin-run.html");
+  state.vault = freshVaultState();
+  if (!practice) window.EmeraldArcade?.beginSession("pepeRun", "pepecoin-run.html");
+  ui.stopPractice.hidden = !practice;
+  ui.bestCaption.textContent = practice ? "to go" : "best";
   Object.assign(state, { mode: "running", elapsed: 0, distance: 0, speed: 310, score: 0, shards: 0, combo: 1, comboClock: 0, jumpBuffer: 0, peakCombo: 1, shake: 0, flash: 0, lastFrame: null, cosmicTime: 0, boost: 0, cosmicBlend: 0, smashed: 0, cosmicWarned: false, cosmicBeat: -1, eventAnchor: 20, eventPrice: 0, eventPeak: 0, eventStage: "", statuesCaught: 0, exitPulse: 0, beyondBlend: 0, burstSmashes: 0, noticeText: "", noticeTime: 0, noticePriority: 0, lastRank: "Fresh Frog", passedFarthest: false });
   ui.results.hidden = true;
   royal.reset(state);
@@ -320,7 +430,8 @@ function startGame({ sameRoad = false } = {}) {
   actTwo.reset(state);
   state.corruptWorldBlend = 0; state.volcanicWorldBlend = 0;
   worldTour.reset();
-  state.routeId = "valley";
+  state.routeId = practice?.id ?? "valley";
+  state.distance = practice?.from ?? 0;
   ui.retry.hidden = true;
   ui.overlay.classList.remove("is-results");
   hazards.length = 0;
@@ -336,7 +447,7 @@ function startGame({ sameRoad = false } = {}) {
   player.vy = 0;
   player.rotation = 0;
   player.grounded = true;
-  player.y = terrainAt(player.x) - player.radius;
+  player.y = terrainAt(state.distance + player.x) - player.radius;
   buildCourse();
   if (repeating) showMilestone(`SAME ROAD · Attempt ${currentRoad.attempt}`, 2, 1);
   updateMarketPlayback(0, true);
@@ -349,33 +460,39 @@ function startGame({ sameRoad = false } = {}) {
 }
 
 function buildCourse() {
-  const horizon = state.distance + 9000;
+  const finish = currentRoad?.practice ? currentRoad.practice.to + player.x : Infinity;
+  if (courseEnd >= finish) return;
+  const horizon = Math.min(state.distance + 9000, finish);
   // Reserve a full landing approach before each ground-level reward. Plan the
   // same lead beyond the horizon so generation batches cannot break clearance.
   while (nextStatueX < horizon + 650) {
     statueClearances.push(nextStatueX);
-    if (nextStatueX >= state.distance - 120) statues.push({ x: nextStatueX, collected: false });
+    if (nextStatueX >= state.distance - 120 && nextStatueX < finish) statues.push({ x: nextStatueX, collected: false });
     nextStatueX += route.pickupSpacing.statue;
   }
   while (nextCrownX < horizon + 650) {
     crownClearances.push(nextCrownX);
-    if (nextCrownX >= state.distance - 120) crowns.push({ x: nextCrownX, collected: false });
+    if (nextCrownX >= state.distance - 120 && nextCrownX < finish) crowns.push({ x: nextCrownX, collected: false });
     nextCrownX += route.pickupSpacing.crown;
   }
   while (nextRushX < horizon + 650) {
     rushClearances.push(nextRushX);
-    if (nextRushX >= state.distance - 120) rushStatues.push({ x: nextRushX, collected: false });
+    if (nextRushX >= state.distance - 120 && nextRushX < finish) rushStatues.push({ x: nextRushX, collected: false });
     nextRushX += route.pickupSpacing.rush;
   }
   for (; courseEnd < horizon; courseEnd += 310 + courseRandom() * 270) {
     const worldX = courseEnd;
     // At 570 units/s, the 690 / 1750 jump takes ~450 units to land.
     // Reserve another 100 units for a fresh tap before the next spike.
-    if (courseRandom() < .68 && worldX - lastHazardX >= actTwo.hazardGap(worldX) && !pickupApproach(worldX, statueClearances) && !pickupApproach(worldX, crownClearances) && !pickupApproach(worldX, rushClearances) && !pickupApproach(worldX, route.actTwo.bells)) {
-      const hazard = { x: worldX, width: 42 + courseRandom() * 26, height: 52 + courseRandom() * 34, hit: false };
+    const rolledSpike = courseRandom() < .68;
+    if ((rolledSpike || worldX === 760) && worldX - lastHazardX >= actTwo.hazardGap(worldX) && !pickupApproach(worldX, statueClearances) && !pickupApproach(worldX, crownClearances) && !pickupApproach(worldX, rushClearances) && !pickupApproach(worldX, route.actTwo.bells)) {
+      // Teach the first vault on every safe road without consuming additional
+      // random values on roads whose first roll originally left a blank.
+      const spikeX = worldX === 760 && roadProfile?.runway != null ? 850 : worldX;
+      const hazard = { x: spikeX, width: rolledSpike ? 42 + courseRandom() * 26 : 52, height: rolledSpike ? 52 + courseRandom() * 34 : 62, hit: false };
       // Reserve the candidate's gap even if it is unsafe. Rejection must not
       // change later RNG calls, emerald trails or other spike candidates.
-      lastHazardX = worldX;
+      lastHazardX = spikeX;
       // Chart peaks can rise farther than a jump. Do not add a spike unless
       // the jump physics can clear it at low, middle and capped normal speed.
       if (hasJumpApproach(hazard)) {
@@ -385,6 +502,7 @@ function buildCourse() {
     const count = 1 + Math.floor(courseRandom() * 3);
     for (let i = 0; i < count; i += 1) {
       const shardX = worldX + 95 + i * 62;
+      if (shardX >= finish) break;
       emeralds.push({ x: shardX, lift: 105 + Math.sin(i / Math.max(1, count - 1) * Math.PI) * 52, size: 22, spin: courseRandom() * 6, collected: false });
     }
   }
@@ -393,26 +511,29 @@ function buildCourse() {
   while (rushClearances.length && rushClearances[0] < courseEnd - 210) rushClearances.shift();
 }
 
+function canJumpFrom(hazard, speed, lead, base) {
+  const radius = player.radius;
+  let x = hazard.x - speed * lead;
+  let y = terrainAt(x) - radius;
+  let vy = actTwo.isLunar(x) ? -580 : -690;
+  let gravity = actTwo.isLunar(x) ? 1250 : 1750;
+  while (x <= hazard.x + hazard.width / 2 + radius) {
+    x += speed / 60;
+    vy += gravity / 60;
+    y += vy / 60;
+    const ground = terrainAt(x) - radius;
+    if (y >= ground) { y = ground; vy = 0; gravity = 1750; }
+    if (circleTriangleCollision(x, y, radius * .72, hazard.x, base, hazard.width, hazard.height)) return false;
+  }
+  return true;
+}
+
 function hasJumpApproach(hazard) {
   const base = terrainAt(hazard.x);
-  const radius = player.radius;
   return [310, 440, 570].every(speed => {
     // Search a bounded set of takeoff times, all within the reserved hazard gap.
     for (let lead = .12; lead <= .7; lead += .02) {
-      let x = hazard.x - speed * lead;
-      let y = terrainAt(x) - radius;
-      let vy = actTwo.isLunar(x) ? -580 : -690;
-      let gravity = actTwo.isLunar(x) ? 1250 : 1750;
-      let hit = false;
-      while (x <= hazard.x + hazard.width / 2 + radius) {
-        x += speed / 60;
-        vy += gravity / 60;
-        y += vy / 60;
-        const ground = terrainAt(x) - radius;
-        if (y >= ground) { y = ground; vy = 0; gravity = 1750; }
-        if (circleTriangleCollision(x, y, radius * .72, hazard.x, base, hazard.width, hazard.height)) { hit = true; break; }
-      }
-      if (!hit) return true;
+      if (canJumpFrom(hazard, speed, lead, base)) return true;
     }
     return false;
   });
@@ -436,15 +557,69 @@ function performJump() {
     state.moonJump = actTwo.isLunar(state.distance + player.x);
     player.vy = state.moonJump ? -580 : -690;
     player.grounded = false;
+    if (!protectedRide()) {
+      const vault = state.vault;
+      vault.arc = [[state.distance + player.x, player.y]];
+      vault.jumps.push(vault.arc);
+      if (vault.jumps.length > TRACE_LIMIT) vault.jumps.shift();
+    }
     tone(420, .07, "triangle");
     burst(player.x - 10, player.y + player.radius, "#73ffac", 8);
   }
+}
+
+function sampleJump() {
+  const vault = state.vault;
+  if (!vault.arc) return;
+  const x = state.distance + player.x;
+  const end = player.grounded || protectedRide();
+  if (end || x - vault.arc.at(-1)[0] >= 18) vault.arc.push([x, player.y]);
+  if (end) vault.arc = null;
+}
+
+function dash() {
+  const vault = state.vault;
+  if (state.mode !== 'running' || window.EmeraldArcade?.isPaused?.() ||
+      !vault.charges || vault.timer > 0 || protectedRide()) return;
+  vault.charges--;
+  vault.timer = DASH_DURATION;
+  vault.flash = 0;
+  playSynth(300, .22, 'triangle', .035, 1100);
+  showMilestone("Dash active · Smash one spike", 2, DASH_DURATION);
+  ui.announcement.textContent = 'Crystal Dash active. Smash one spike within 1.2 seconds.';
+  updateHud();
+}
+
+function updateVault(hazard, previousX, worldX, base) {
+  const vault = state.vault;
+  // A real jump must pass the tip near its apex. Wait until the trailing edge
+  // clears the spike before paying out, even on steep downhill landings.
+  if (previousX < hazard.x && worldX >= hazard.x && vault.arc && !vault.timer && !protectedRide()) {
+    const gravity = state.moonJump ? 1250 : 1750;
+    const crossingVy = player.vy - gravity * (worldX - hazard.x) / state.speed;
+    hazard.vaulted = Math.abs(crossingVy) <= gravity * VAULT_WINDOW && player.y + player.radius * .72 < base - hazard.height;
+  }
+  if (!hazard.vaulted || worldX <= hazard.x + hazard.width / 2 + player.radius * .72) return;
+  hazard.vaulted = false;
+  if (protectedRide() || vault.timer > 0) return;
+  vault.perfect++;
+  vault.charges = Math.min(DASH_CAPACITY, vault.charges + 1);
+  vault.flash = .85;
+  vault.label = 'PERFECT VAULT';
+  burst(player.x, player.y, '#7dedff', 12);
+  tone(1040, .14, 'sine');
+  showMilestone(`Perfect vault · Dash ${vault.charges}/2 ready`, 2, 1.4);
+  ui.announcement.textContent = `Perfect vault. ${vault.charges} of 2 dashes ready. Press X or Dash before a spike.`;
 }
 
 function update(dt) {
   if (window.EmeraldArcade?.isPaused?.()) return;
   updateEffects(dt);
   if (state.mode !== "running") return;
+  const vault = state.vault;
+  vault.flash = Math.max(0, vault.flash - dt);
+  vault.timer = Math.max(0, vault.timer - dt);
+  const previousX = state.distance + player.x;
   state.elapsed += dt;
   const comet = actTwo.step(state, dt, state.distance + player.x, reducedMotion?.matches);
   if (comet.launch) {
@@ -501,6 +676,11 @@ function update(dt) {
   state.beyondBlend += (beyondTarget - state.beyondBlend) * Math.min(1, dt * 5);
   state.speed = Math.min(570, 310 + state.elapsed * 7.2) * Math.max(1 + (COSMIC_SPEED - 1) * state.boost, actTwo.speedMultiplier(state));
   state.distance += state.speed * dt;
+  if (currentRoad?.practice && state.distance >= currentRoad.practice.to) {
+    state.distance = currentRoad.practice.to;
+    endPractice("cleared");
+    return;
+  }
   const worldX = state.distance + player.x;
   state.corruptWorldBlend += ((worldX >= route.frontier.start && worldX < route.frontier.volcanic ? 1 : 0) - state.corruptWorldBlend) * Math.min(1, dt * 3);
   state.volcanicWorldBlend += ((worldX >= route.frontier.volcanic ? 1 : 0) - state.volcanicWorldBlend) * Math.min(1, dt * 3);
@@ -544,15 +724,18 @@ function update(dt) {
     player.grounded = false;
     player.vy += (state.moonJump ? 1250 : 1750) * dt;
     player.y += player.vy * dt;
-    if (player.y >= ground) {
+    // The first frame establishes the clock with dt = 0. A jump pressed
+    // before that frame is still at ground height but moving upwards.
+    if (player.y > ground || (player.y === ground && player.vy >= 0)) {
       if (!wasGrounded && player.vy > 180) burst(player.x, ground + player.radius, state.boost ? "#ffdc87" : "#96d9bb", 6);
       player.y = ground;
       player.vy = 0;
       player.grounded = true;
       state.moonJump = false;
     }
-    performJump();
   }
+  sampleJump();
+  performJump();
   player.rotation += (state.speed / player.radius) * dt;
 
   for (const bell of state.bells) {
@@ -607,16 +790,30 @@ function update(dt) {
     if (distance(player.x, player.y, sx, sy) < player.radius + shard.size) collectShard(shard, sx, sy);
   }
 
+  if (vault.timer && protectedRide()) {
+    // A fresh protective pickup supersedes an armed dash without wasting it.
+    vault.timer = 0;
+    vault.charges++;
+  }
   for (const hazard of hazards) {
     if (hazard.hit) continue;
     const hx = hazard.x - state.distance;
     const base = terrainAt(hazard.x);
     if (circleTriangleCollision(player.x, player.y, player.radius * .72, hx, base, hazard.width, hazard.height)) {
       if (protectedRide()) smashSpike(hazard, hx, base);
+      else if (vault.timer > 0) {
+        vault.timer = 0;
+        vault.smashes++;
+        vault.flash = .8;
+        vault.label = "DASH BREAK";
+        smashSpike(hazard, hx, base, true);
+        showMilestone("Dash hit · Jump the next spike", 2, 1.2);
+      }
       else { crash(hazard); break; }
-    }
+    } else updateVault(hazard, previousX, worldX, base);
   }
 
+  samplePowerTrail();
   // Keep a bounded rolling course; append beyond the last generated position.
   while (hazards.length && hazards[0].x < state.distance - 120) hazards.shift();
   while (emeralds.length && emeralds[0].x < state.distance - 120) emeralds.shift();
@@ -630,7 +827,7 @@ function update(dt) {
       showMilestone("NEW DISTANCE BEST · Keep rolling", 1);
     }
     const rank = rankFor(state.score);
-    if (rank !== state.lastRank) {
+    if (!currentRoad?.practice && rank !== state.lastRank) {
       state.lastRank = rank;
       showMilestone(`RANK UP · ${rank}`, 1);
     }
@@ -758,13 +955,15 @@ function collectStatue(statue, x, y) {
   tone(880, .18, "sine");
 }
 
-function smashSpike(hazard, x, y) {
+function smashSpike(hazard, x, y, dashed = false) {
   if (hazard.hit) return;
   hazard.hit = true;
   hazard.destroyed = true;
   state.smashed += 1;
-  state.burstSmashes += 1;
-  if ([3, 6, 10].includes(state.burstSmashes)) showMilestone(`CRYSTAL BREAKER · ${state.burstSmashes} spikes this burst`, 1);
+  if (!dashed) {
+    state.burstSmashes += 1;
+    if ([3, 6, 10].includes(state.burstSmashes)) showMilestone(`CRYSTAL BREAKER · ${state.burstSmashes} spikes this burst`, 1);
+  }
   const pieces = reducedMotion?.matches ? 2 : 7;
   for (let i = 0; i < pieces && particles.length < 160; i += 1) {
     particles.push({ kind: "crystal", x, y: y - hazard.height / 2,
@@ -790,9 +989,69 @@ function collectShard(shard, x, y) {
   tone(620 + state.combo * 55, .06, "sine");
 }
 
+// Count distinct regions, including a valid zero-point clear. A stopped or failed
+// attempt can update distance but never replaces a completed score.
+function endPractice(reason) {
+  const practice = currentRoad?.practice;
+  if (!practice || state.mode !== "running") return;
+  state.mode = "gameover";
+  stopAudio();
+  const cleared = reason === "cleared";
+  const total = Math.ceil((practice.to - practice.from) / 10);
+  const travelled = cleared ? total : Math.floor((state.distance - practice.from) / 10);
+  const result = practiceResults.get(practice.id) ?? { attempts: 0, bestScore: null, farthest: 0 };
+  const score = Math.floor(state.score);
+  const previous = result.bestScore;
+  result.attempts++;
+  result.farthest = Math.max(result.farthest, travelled);
+  if (cleared) result.bestScore = Math.max(previous ?? 0, score);
+  practiceResults.set(practice.id, result);
+  const completed = regionsCleared();
+  nextPractice = cleared ? route.chapterAt(practice.from + player.x).next : null;
+  ui.nextRegion.hidden = !nextPractice;
+  ui.nextRegionName.textContent = nextPractice?.name ?? "";
+  currentRoad.previousJumps = state.vault.jumps;
+  currentRoad.farthestDistance = Math.max(currentRoad.farthestDistance, state.distance);
+  ui.title.textContent = cleared ? "Region cleared" : reason === "crash" ? "Missed the jump" : "Practice ended";
+  ui.text.textContent = practice.name + " · Practice only";
+  ui.resultBadge.textContent = `Region attempt ${result.attempts} · ${travelled} / ${total}m`;
+  ui.resultScore.textContent = score.toLocaleString();
+  ui.resultDistance.textContent = travelled + "m";
+  ui.resultCombo.textContent = "x" + state.peakCombo;
+  ui.resultShards.textContent = state.shards.toLocaleString();
+  ui.resultSmashes.textContent = state.smashed.toLocaleString();
+  ui.resultStatues.textContent = state.statuesCaught;
+  ui.resultVaults.textContent = `Perfect vaults ${state.vault.perfect} · Dash hits ${state.vault.smashes}`;
+  const highlight = previous === null ? "First clear" : score > previous ? "New region best" : "Best clear";
+  ui.resultPeak.textContent = result.bestScore === null ? `Farthest this visit · ${result.farthest}m`
+    : `${cleared ? highlight : "Best clear"} · ${result.bestScore.toLocaleString()} points this visit`;
+  ui.resultRoute.textContent = completed === route.chapters.length
+    ? `Expedition complete · All ${completed} regions cleared!`
+    : `${completed} of ${route.chapters.length} regions cleared this visit`;
+  ui.resultCompare.hidden = true;
+  ui.crashTip.textContent = reason === "crash" ? crashAdvice()
+    : !cleared ? practice.tip
+    : nextPractice ? "Up next · " + regionAdvice(nextPractice.id)
+    : completed === route.chapters.length ? "Try a full run from Jade Valley."
+    : "End of the route. Open Practice to revisit unfinished regions.";
+  ui.results.hidden = false;
+  ui.overlay.classList.add("is-results");
+  ui.start.textContent = "Full Run";
+  ui.retry.textContent = "Retry Region";
+  ui.retry.title = "Repeat this practice road";
+  ui.retry.hidden = false;
+  ui.overlay.classList.remove("is-hidden");
+  ui.results.scrollTop = 0;
+  ui.stopPractice.hidden = true;
+  updateHud();
+  (nextPractice ? ui.nextRegion : ui.retry).focus();
+  tone(cleared ? 880 : 220, .16, "sine");
+}
+
 function crash(hazard) {
   if (state.mode !== "running") return;
   hazard.hit = true;
+  if (currentRoad?.practice) return endPractice("crash");
   state.mode = "gameover";
   stopAudio();
   state.shake = 16;
@@ -802,6 +1061,7 @@ function crash(hazard) {
   const previousResult = currentRoad?.lastResult;
   const tip = crashAdvice();
   if (currentRoad) {
+    currentRoad.previousJumps = state.vault.jumps;
     currentRoad.farthestDistance = Math.max(currentRoad.farthestDistance, state.distance);
     currentRoad.lastResult = { score: finalScore, distance: Math.floor(state.distance / 10) };
   }
@@ -834,6 +1094,8 @@ function crash(hazard) {
     ui.resultShards.textContent = state.shards.toLocaleString();
     ui.resultSmashes.textContent = state.smashed.toLocaleString();
     ui.resultStatues.textContent = state.statuesCaught.toLocaleString();
+    ui.resultVaults.textContent = `Perfect vaults ${state.vault.perfect} · Dash hits ${state.vault.smashes} · ` +
+      (state.vault.jumps.length ? "Retry to see your last jump arcs." : "Jump at the cyan arrows to charge Dash.");
     const reached = route.chapterAt(state.distance + player.x);
     ui.resultRoute.textContent = state.distance + player.x >= route.odyssey.end ? "Grand tour complete · Beyond All Worlds"
       : state.distance + player.x >= route.odyssey.start ? `Frontier complete · ${reached.name} · ${Math.floor(route.odysseyProgress(state.distance + player.x) * 100)}% of grand tour`
@@ -850,6 +1112,8 @@ function crash(hazard) {
     ui.results.hidden = false;
     ui.overlay.classList.add("is-results");
     ui.start.textContent = "Run It Back";
+    ui.results.scrollTop = 0;
+    ui.retry.textContent = "Retry Same Road";
     ui.retry.hidden = false;
     ui.retry.title = `Road ${currentRoad.seed.toString(36).toUpperCase()} · best ${currentRoad.best.toLocaleString()} · next attempt ${currentRoad.attempt + 1}`;
     ui.overlay.classList.remove("is-hidden");
@@ -892,18 +1156,167 @@ function draw() {
   drawRoad();
   drawCometRail();
   drawSkyride();
+  drawPracticeFinish();
+  drawJumpGuides();
   drawObjects();
   drawCathedralBells();
   drawFarthestMarker();
   drawPlayer();
   drawParticles();
+  drawDash();
   ctx.restore();
   ctx.restore();
   // Pickup feedback stays local; full-screen flashes washed out the road.
 }
 
+function takeoffMarker(hazard) {
+  // Predict the speed of the approach without feeding hints back into the
+  // seeded course. Skip the cue where the chart makes an apex jump unsafe.
+  if (hazard.marker !== undefined) return hazard.marker;
+  const eta = (hazard.x - state.distance - player.x) / state.speed;
+  const speed = Math.min(570, state.speed + Math.max(0, eta - .2) * 7.2);
+  const base = terrainAt(hazard.x);
+  for (const adjust of [0, -.05, .05, -.1, .1]) {
+    const lead = (actTwo.isLunar(hazard.x - speed * .4) ? 580 / 1250 : 690 / 1750) + adjust;
+    if (canJumpFrom(hazard, speed, lead, base)) {
+      hazard.marker = hazard.x - speed * lead;
+      return hazard.marker;
+    }
+  }
+  hazard.marker = null;
+  return null;
+}
+
+function drawJumpGuides() {
+  if (state.mode !== 'running' || protectedRide()) return;
+  const left = runnerViewOffset();
+  const right = left + canvas.width;
+  ctx.save();
+  // Previous jumps are visual traces in world coordinates, never input replays.
+  if (currentRoad?.previousJumps) {
+    ctx.strokeStyle = '#d6eaffad';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([9, 10]);
+    for (const arc of currentRoad.previousJumps) {
+      if (arc[0][0] - state.distance > right) break;
+      if (arc.at(-1)[0] - state.distance < left) continue;
+      ctx.beginPath();
+      for (const [x, y] of arc) ctx.lineTo(x - state.distance, y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  if (!state.vault.timer) {
+    for (const hazard of hazards) {
+      if (hazard.x - state.distance > right + 325) break;
+      if (hazard.hit || hazard.x - state.distance < player.x) continue;
+      const marker = takeoffMarker(hazard);
+      if (marker === null) continue;
+      const x = marker - state.distance;
+      if (x > right + 40 || x < player.x - 60) continue;
+      const ready = player.grounded && Math.abs(x - player.x) <= state.speed * .1;
+      const y = terrainAt(marker);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = '#32daff';
+      ctx.shadowBlur = ready ? 20 : 7;
+      ctx.fillStyle = ready ? '#99ffff' : '#063442';
+      ctx.strokeStyle = '#7dfbff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(30, 21); ctx.lineTo(30, 54);
+      ctx.lineTo(0, 69); ctx.lineTo(-30, 54); ctx.lineTo(-30, 21);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = ready ? '#073644' : '#abfcff';
+      ctx.lineWidth = 6;
+      for (const dy of [26, 41]) {
+        ctx.beginPath();
+        ctx.moveTo(-15, dy + 10); ctx.lineTo(0, dy); ctx.lineTo(15, dy + 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+function drawDash() {
+  if (state.mode !== 'running' || protectedRide()) return;
+  const vault = state.vault;
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  if (vault.timer) {
+    const fraction = vault.timer / DASH_DURATION;
+    ctx.strokeStyle = '#146993';
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#afffff';
+    ctx.lineWidth = 7;
+    ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(0, 0, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(66, -29); ctx.lineTo(90, 0); ctx.lineTo(66, 29); ctx.stroke();
+  } else if (vault.charges) {
+    for (let i = 0; i < DASH_CAPACITY; i++) {
+      ctx.save(); ctx.translate(-62, i * 26 - 13); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = i < vault.charges ? '#89fcff' : '#093342';
+      ctx.fillRect(-8, -8, 16, 16);
+      ctx.strokeStyle = '#cffcff'; ctx.lineWidth = 2; ctx.strokeRect(-8, -8, 16, 16);
+      ctx.restore();
+    }
+  }
+  if (vault.flash > 0) {
+    ctx.globalAlpha = Math.min(1, vault.flash * 5);
+    ctx.font = '900 28px system-ui';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#001f36';
+    ctx.fillStyle = '#a3ffff';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(vault.label, 0, -80);
+    ctx.fillText(vault.label, 0, -80);
+  }
+  ctx.restore();
+}
+
+function drawPracticeFinish() {
+  const practice = currentRoad?.practice;
+  if (!practice || state.mode !== "running") return;
+  const finish = practice.to + player.x;
+  const x = finish - state.distance;
+  if (x > runnerViewOffset() + canvas.width + 80) return;
+  ctx.save();
+  ctx.translate(x, terrainAt(finish));
+  const beam = ctx.createLinearGradient(-42, 0, 42, 0);
+  beam.addColorStop(0, "#ffda5400");
+  beam.addColorStop(.5, "#ffec8170");
+  beam.addColorStop(1, "#ffda5400");
+  ctx.fillStyle = beam;
+  ctx.fillRect(-42, -231, 84, 232);
+  ctx.fillStyle = "#fff7ba";
+  ctx.fillRect(-2, -232, 4, 233);
+  // The stripe is above the road, with the entire jumping lane unobstructed.
+  ctx.fillStyle = "#172722";
+  ctx.strokeStyle = "#ffe080";
+  ctx.lineWidth = 3;
+  ctx.fillRect(-76, -246, 152, 44);
+  ctx.strokeRect(-76, -246, 152, 44);
+  ctx.fillStyle = "#ffdf76";
+  for (const edge of [-72, 56]) {
+    for (let row = 0; row < 4; row++) ctx.fillRect(edge + row % 2 * 8, -240 + 8 * row, 8, 8);
+  }
+  ctx.font = "900 26px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff8d3";
+  ctx.fillText("FINISH", 0, -215);
+  ctx.restore();
+}
+
 function drawFarthestMarker() {
   if (!currentRoad || currentRoad.attempt < 2 || currentRoad.farthestDistance <= 0) return;
+  if (currentRoad.farthestDistance === currentRoad.practice?.to) return;
   const worldX = currentRoad.farthestDistance + player.x;
   const x = worldX - state.distance;
   const left = runnerViewOffset();
@@ -947,6 +1360,17 @@ function drawSky() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
   drawBackdrop(nightImage, 1);
+  // Cross-fade the weather fronts in world space. An unavailable strip
+  // leaves the original Jade Valley painting visible beneath it.
+  const location = state.distance + player.x;
+  if (location >= route.tempest.start && location < route.actTwo.start + 400) {
+    for (const [i, sky] of valleySkies.entries()) {
+      const end = valleySkies[i+1]?.start ?? route.actTwo.start;
+      if (location < sky.start || location >= end + 400) continue;
+      const start = currentRoad?.practice && sky.start === currentRoad.practice.from + player.x;
+      drawBackdrop(sky.image, start ? 1 : Math.min(1, (location - sky.start) / 400));
+    }
+  }
   drawBackdrop(cosmicImage, state.cosmicBlend);
   drawBackdrop(beyondImage, state.beyondBlend * state.cosmicBlend);
   drawBackdrop(skyrealmImage, state.rideBlend * .88);
@@ -1414,7 +1838,55 @@ function drawCrystal(image, x, y, width, height) {
   ctx.drawImage(image, ...crop, x, y, width, height);
 }
 
+// Store points in road coordinates so the trail follows a real jump or bank.
+// Sample by distance, keeping the cost the same on high refresh rate screens.
+function samplePowerTrail() {
+  const trail = state.vault.trail;
+  if (reducedMotion?.matches || !(protectedRide() || state.vault.timer)) {
+    trail.length = 0;
+    return;
+  }
+  const distance = state.distance;
+  if (trail.length && distance - trail.at(-1).distance < 7) return;
+  trail.push({ distance, y:player.y });
+  while (trail.length && distance - trail[0].distance > 220) trail.shift();
+}
+
+function drawPowerTrail() {
+  const {trail, timer} = state.vault;
+  if (reducedMotion?.matches || trail.length < 2 || !(timer || protectedRide())) return;
+  const color = timer ? "#42eaff" : royal.active(state) ? "#80ebff" : actTwo.active(state) ? "#b59eff" : "#ffd442";
+  const left = player.x - (state.distance - trail[0].distance);
+  const shine = ctx.createLinearGradient(left, 0, player.x, 0);
+  shine.addColorStop(0, color + "00");
+  shine.addColorStop(.62, color + "a0");
+  shine.addColorStop(1, "#fffed5");
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = shine;
+  for (const offset of [-1, 0, 1]) {
+    ctx.lineWidth = offset ? 3 : 12;
+    ctx.beginPath();
+    for (const point of trail) {
+      const gap = state.distance - point.distance;
+      ctx.lineTo(player.x - gap, point.y + offset * (26 - gap * .095));
+    }
+    ctx.lineTo(player.x, player.y + offset * 26);
+    ctx.stroke();
+    if (!offset) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fffdea";
+      ctx.globalAlpha = .65;
+      ctx.stroke();
+      ctx.strokeStyle = shine;
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+}
+
 function drawPlayer() {
+  drawPowerTrail();
   ctx.save();
   const ground = terrainAt(state.distance + player.x);
   const height = Math.max(0, ground - player.y - player.radius);
@@ -1480,10 +1952,27 @@ function drawPlayer() {
     }
     drawDiscoMotes();
   }
+  // Reserve the golden face for spike protection. The magnet alone never
+  // grants protection. Keep the classic art as a fallback until decoded.
+  if ((protectedRide() || state.vault.timer) && lineageCoin.complete && lineageCoin.naturalWidth) {
+    const radius = player.radius + 6;
+    if (!reducedMotion?.matches) ctx.rotate(Math.sin(player.rotation * .6) * .12);
+    ctx.drawImage(lineageCoin, -radius, -radius, radius * 2, radius * 2);
+    ctx.restore();
+    return;
+  }
+  // The milled edge turns with the coin. Its highlights stay in world space.
+  const rim = ctx.createLinearGradient(-33,-38,28,41);
+  ["#fff6b2","#c17a20","#fff3ac","#e7a13c","#674116"].forEach((color,i) => rim.addColorStop(i/4,color));
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 2); ctx.stroke();
   ctx.rotate(player.rotation);
   ctx.beginPath(); ctx.arc(0, 0, player.radius + 5, 0, Math.PI * 2);
   ctx.shadowColor = player.grounded ? "rgba(84,255,164,.55)" : "rgba(154,255,205,.7)"; ctx.shadowBlur = player.grounded ? 10 : 15;
   ctx.fillStyle = "#102d1e"; ctx.fill();
+  ctx.strokeStyle = rim; ctx.lineWidth = 3;
+  ctx.setLineDash([4, 2]); ctx.stroke(); ctx.setLineDash([]);
   ctx.shadowBlur = 0;
   ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, Math.PI * 2); ctx.clip();
   if (coinImage.complete && coinImage.naturalWidth) ctx.drawImage(coinImage, 94, 94, 838, 838, -player.radius, -player.radius, player.radius * 2, player.radius * 2);
@@ -1545,13 +2034,21 @@ function updateHud() {
   ui.shards.textContent = state.shards;
   ui.combo.textContent = `x${state.combo}`;
   ui.comboMeter.value = state.combo > 1 ? state.comboClock : 0;
-  ui.best.textContent = state.best.toLocaleString();
+  ui.best.textContent = currentRoad?.practice
+    ? Math.ceil(Math.max(0, currentRoad.practice.to - state.distance) / 10) + "m"
+    : state.best.toLocaleString();
   const farthestGap = currentRoad?.attempt > 1 ? currentRoad.farthestDistance - state.distance : Infinity;
   const approachingFarthest = farthestGap > 0 && farthestGap <= 450;
   ui.goal.textContent = state.mode === "gameover" ? "Run complete. Choose a replay option." : state.noticeTime > 0 ? state.noticeText
-    : approachingFarthest ? `FARTHEST POINT · ${Math.ceil(farthestGap / 10)}m ahead` : nextGoal(state.score);
+    : approachingFarthest ? `FARTHEST POINT · ${Math.ceil(farthestGap / 10)}m ahead`
+    : currentRoad?.practice ? "Practice · " + currentRoad.practice.name : nextGoal(state.score);
   ui.goal.classList.toggle("has-milestone", state.mode === "running" && state.noticeTime > 0);
   ui.jump.disabled = state.mode !== "running" || Boolean(window.EmeraldArcade?.isPaused?.());
+  const vault = state.vault;
+  const dashMode = protectedRide() ? "protected" : vault.timer ? "active" : vault.charges ? "ready" : "empty";
+  ui.dash.disabled = ui.jump.disabled || dashMode !== "ready";
+  ui.dash.setAttribute("data-state", dashMode);
+  ui.dash.textContent = vault.timer ? `Dash ${(Math.ceil(vault.timer * 10) / 10).toFixed(1)}s` : `Dash ${vault.charges}/${DASH_CAPACITY}`;
   const cosmicPowered = state.mode === "running" && state.boost > 0;
   const cometPowered = state.mode === "running" && actTwo.active(state);
   const slingshot = cometPowered && state.railKind === "slingshot";
@@ -1563,10 +2060,14 @@ function updateHud() {
   const nextWorld = chapter.next ? `${chapter.next.name} · ${Math.ceil(Math.max(0, chapter.next.start - state.distance - player.x) / 10)}m ahead` : "Endless road";
   const inFrontier = state.distance + player.x >= route.frontier.start;
   ui.route.hidden = state.mode !== "running";
-  ui.routeProgress.value = inTour ? route.odysseyProgress(state.distance + player.x) : inFrontier ? route.frontierProgress(state.distance + player.x) : inActTwo ? route.actTwoProgress(state.distance + player.x) : route.progressAt(state.distance + player.x);
-  ui.routeProgress.setAttribute("aria-label", inTour ? "Grand tour progress" : inFrontier ? "Frontier route progress" : inActTwo ? "Act Two route progress" : "Opening route progress");
+  const practice = currentRoad?.practice;
+  ui.routeProgress.value = practice ? (state.distance - practice.from) / (practice.to - practice.from)
+    : inTour ? route.odysseyProgress(state.distance + player.x) : inFrontier ? route.frontierProgress(state.distance + player.x) : inActTwo ? route.actTwoProgress(state.distance + player.x) : route.progressAt(state.distance + player.x);
+  ui.routeProgress.setAttribute("aria-label", practice ? practice.name + " progress"
+    : inTour ? "Grand tour progress" : inFrontier ? "Frontier route progress" : inActTwo ? "Act Two route progress" : "Opening route progress");
   ui.routeTitle.textContent = `${inTour ? `GRAND TOUR ${tourIndex + 1}/${route.odyssey.worlds.length}` : inFrontier ? "FRONTIER" : inActTwo ? "ACT II" : chapter.index + 1} · ${chapter.name.toUpperCase()}`;
-  ui.routeDetail.textContent = chapter.id === "tempest" ? "Rain · blue-aura spikes"
+  ui.routeDetail.textContent = practice && chapter.id !== "eclipse" ? practice.tip
+    : chapter.id === "tempest" ? "Rain · blue-aura spikes"
     : chapter.id === "lunar" ? "Low gravity · longer jumps"
     : chapter.id === "eclipse" ? `Bells ${state.bellsRung}/3 · ${state.slingshots ? "slingshot awakened" : "jump to ring"}`
     : chapter.id === "corrupt" ? "Act Two complete · violet crystal kingdom"
@@ -1699,7 +2200,8 @@ function action(event) {
   if (event?.repeat || event?.ctrlKey || event?.metaKey || event?.altKey) return;
   if (event?.target?.closest?.("button, a, input, select, textarea, [contenteditable='true']")) return;
   if (event) event.preventDefault();
-  if (state.mode === "running") jump();
+  if (event?.key?.toLowerCase() === 'x') dash();
+  else jump();
 }
 
 function loop(now) {
@@ -1715,8 +2217,22 @@ function isPrimaryJumpPress(event) {
   return event.isPrimary !== false && event.button === 0;
 }
 
-ui.start.addEventListener("click", startGame);
+ui.start.addEventListener("click", () => startGame());
+ui.nextRegion.addEventListener("click", () => {
+  if (state.mode === "gameover" && nextPractice) startGame({ practiceId: nextPractice.id });
+});
+ui.stopPractice.addEventListener("click", () => {
+  if (!window.EmeraldArcade?.isPaused?.()) endPractice("stop");
+});
 ui.retry.addEventListener("click", () => startGame({ sameRoad: true }));
+ui.dash.addEventListener("pointerdown", (event) => {
+  if (!isPrimaryJumpPress(event)) return;
+  event.preventDefault();
+  dash();
+});
+ui.dash.addEventListener("click", (event) => {
+  if (event.detail === 0) dash();
+});
 ui.jump.addEventListener("pointerdown", (event) => {
   if (!isPrimaryJumpPress(event)) return;
   event.preventDefault();
@@ -1730,10 +2246,17 @@ window.addEventListener("emeraldarcade:pause", () => { state.jumpBuffer = 0; if 
 window.addEventListener("emeraldarcade:mute", () => { if (window.EmeraldArcade?.isMuted?.()) stopAudio(); });
 window.addEventListener("blur", () => { state.jumpBuffer = 0; });
 stage.addEventListener("pointerdown", (event) => {
-  if (isPrimaryJumpPress(event)) action(event);
+  if (isPrimaryJumpPress(event)) {
+    action(event);
+    if (event.defaultPrevented) focusRun();
+  }
 });
-window.addEventListener("keydown", (event) => { if ([" ", "ArrowUp", "w", "W"].includes(event.key)) action(event); });
-ui.sound.addEventListener("click", () => setSound(!state.sound));
+window.addEventListener("keydown", (event) => { if ([" ", "ArrowUp", "w", "W", "x", "X"].includes(event.key)) action(event); });
+function focusRun() {
+  if (state.mode === "running" && !window.EmeraldArcade?.isPaused?.()) canvas.focus({preventScroll:true});
+}
+ui.sound.addEventListener("click", () => { setSound(!state.sound); focusRun(); });
+document.querySelector("#canvasGameInfo")?.addEventListener("close", focusRun);
 
 player.y = terrainAt(player.x) - player.radius;
 if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitRunnerView).observe(stage);

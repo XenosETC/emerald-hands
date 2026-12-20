@@ -1,0 +1,10 @@
+{
+  "source": "Built-in image_gen",
+  "description": "Each 1024 × 512 strip is a region backdrop, exported as WebP in top-to-bottom order.",
+  "files": [
+    "tempest-v1.webp",
+    "stormbreak-v1.webp",
+    "grove-v1.webp"
+  ],
+  "prompt": "Use case: stylized-concept. A production-ready triptych of EXACTLY THREE landscape background textures for a premium side-scrolling 2D platformer. Portrait overall canvas with three extremely wide horizontal rectangular landscape panoramas stacked vertically one above another, edge to edge, identical heights each one exactly 1/3 of canvas. No borders, no margins, no gutters in between, sharp transitions. EACH third is a separate spectacular side-view background scene in the same hand painted, crisp, luminous fantasy game style. Compose for all three with the details, action, light and skyline in the TOP half of each individual strip. Fade the lower half of each strip into dark blue-green atmospheric mist as negative space for later gameplay. The scenes are serene, magical and far away, no foreground, no floor, no characters, coins or typography, graphics or UI. Top strip: A jagged fantasy mountaintop monastery high above deep navy storm clouds, a single fork of icy blue lightning on left side, rain, blue glows, moonlight. Middle strip: sunset after the storm with dramatic flaming orange clouds and glowing sunrise breaking through gaps in clouds, stone aqueducts spanning steep misty teal mountains with tiny gold temple roofs and waterfalls, blue mountains receding. Bottom strip: an enchanted, luminous emerald forest of colossal banyans, mossy stone arch bridges and hanging vines and willows, aquamarine waterfalls and glowing green fireflies, sun rays through deep green foliage. All landscapes are distant scenery. No other content, no ground track."
+}

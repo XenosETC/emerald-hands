@@ -1,0 +1,9 @@
+{
+  "source": "Built-in image_gen",
+  "reference": "User-supplied Lineage Stone medallion",
+  "files": [
+    "emerald-ascent-v1.webp",
+    "emerald-ascent-v1-small.webp"
+  ],
+  "prompt": "Use case: stylized-concept. Create polished cinematic landscape 16:9 key art for a fantasy arcade runner, no text. Use the uploaded Lineage Stone exclusively as the reference for the engraved smiling green frog face medallion on the LEFT side of the slab. Build a new vibrant outdoor scene. A single large spinning gold-rimmed, lime green jade coin embossed with that grinning frog face is soaring in midair over jagged glowing violet crystal spikes on a curving, golden inlaid ancient stone speedway. A brilliant thin curved yellow-green comet tail follows the coin and tiny glittering gold sparks flash around the rim. Angle the coin slightly to see the ridged gold edge and engraved 3D raised face. Dynamic side-view, leaping to the right. Behind, a dizzyingly beautiful deep turquoise jungle canyon with soaring waterfalls, arched vine bridges, aztec stone temple ruins, shafts of warm dawn sunshine peeking through mist, and small floating emerald gems. Polish like a premium illustrated platform game box painting, lush detailed hand-painted stylized 3D, crisp and saturated. ESSENTIAL layout: the hero coin at x=73%, y=44%, diameter about 38% of image height. Violet crystal hazard cluster below in the right third. Most of the detail and sunlight is on the RIGHT half. Leave left 43% of the picture as quiet, atmospheric shadowy deep teal jungle silhouettes with low contrast for future game title overlay. Art fills every edge. No UI, no writing of any kind, no letters, symbols, watermarks, frames or typography, no slab or card, no human characters. One coin only."
+}

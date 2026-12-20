@@ -1,8 +1,16 @@
 # Emerald Arcade
 
-Local-first sixteen-game arcade portfolio with ETC-inspired games, Pepe Legends prototypes, and one institutionally separate Bitcoin-themed guest simulation.
+Emerald Arcade brings 21 browser games together in a local-first library. It includes ETC-inspired games, Pepe Legends prototypes and an independent Bitcoin-themed simulation.
 
-Open `index.html` for the ETC Mini Games Lab hub. `emerald-hands.html` opens the idle/clicker game directly.
+Run `npm run dev` and open the printed address. Use the spotlight arrows or swipe to switch challenges. Press `/` to search the library, or open Trophies to find a badge within reach.
+
+## Challenge spotlight
+
+- [Key Rush](shard-rush.html?mode=keys) gives you 30 seconds to catch 12 keys. Score 16 to open the vault or 24 for a perfect run. Your best stays on this device. See [Shard Rush](SHARD_RUSH.md).
+- [Rift Run](emerald-galactic-heroes.html?mode=rift) sends you through 12 laser gates in 45 seconds. Hit their gold centers for wingmen. Your best lasts until you leave or reload the page. See [Galactic Heroes](GALACTIC_HEROES.md).
+- [Daily Vault](shard-rush.html?mode=daily) lets you race your best run on today's course. See [Daily Vault](DAILY_VAULT.md).
+
+Key Rush and Rift Run keep their scores separate from existing modes and award no shared rewards. Their difficulty still needs human playtesting. See the [artwork prompts](assets/emerald-arcade/spotlight.json).
 
 ## Finishing the collection — oldest first
 
@@ -32,13 +40,13 @@ Shard Rush has catch/combo/hazard feedback, a next-rank score meter, direct Star
 
 The “What’s new” section links directly to the refreshed games. Soul World now includes sword guard poses, Spirit-based frontal blocking, and immediate guard-to-counter input. Its game and save remain independent of shared arcade rewards.
 
-Run `npm test` for the sixteen-page smoke check and 123 behavior tests, and `npm test --prefix pepe-soul-world` for Soul World’s combat suite. See [ARCADE_REFRESH.md](ARCADE_REFRESH.md), [DAILY_VAULT.md](DAILY_VAULT.md), [SHARD_RUSH.md](SHARD_RUSH.md) and [GALACTIC_HEROES.md](GALACTIC_HEROES.md) and [RELIC_RUMBLE.md](RELIC_RUMBLE.md) for scope and verification. Hosted deployment has not been verified.
+Run `npm test` for smoke and behavior tests. Run `npm run test:browser -- scripts/browser/hub scripts/browser/rush-gameplay scripts/browser/galaxy-gameplay` for focused browser checks. Hosted deployment has not been verified.
 
 ### Browsing your collection
 
 Save any game with its star button, then use Favorites to see your collection. Continue playing lists up to four recent games and fills unused slots with supported saved journeys. The hero's Return link follows your latest game. Openings are navigation history; they do not claim completed runs or change game rewards.
 
-All sixteen games share one navigation catalog with genre and control metadata. Search supports titles, descriptions and controls; genre, favorites and touch filters combine. Sort by featured order, title or recently opened. Pick a game chooses only from the visible results. Filters are preserved in the page URL for reload and browser Back.
+All 21 games share one catalog. Search titles, descriptions and controls, then combine genre, favorites and touch filters. Sort by featured order, title or recently opened. Surprise me chooses only from the visible results. The page URL preserves filters for reload and browser Back.
 
 Favorites and recent openings use only `emerald-library-v1`. Existing game saves, currencies and shared arcade progress stay separate. Library preferences are device/browser-local and are not a cloud backup. If browser storage is blocked or full, browsing still works and favorite changes display an unsaved notice. `npm test` covers catalog/page integration, history, favorites, filter intersections, invalid storage, and save isolation.
 
@@ -62,7 +70,7 @@ The hub reads local arcade progress from `localStorage`: arcade XP, badges, best
 
 ## Arcade Badges
 
-The hub includes an eighteen-badge cosmetic trophy cabinet with generated emerald/gold medallion art under `assets/badges/` and selected game art.
+The hub tracks 19 cosmetic badges and suggests a next goal from your local progress. Badge art lives under `assets/badges/` alongside selected game illustrations in the trophy cabinet.
 
 Current badge unlocks:
 
@@ -84,6 +92,7 @@ Current badge unlocks:
 16. `Origin Voyager`: reach 100K km in Rocket Simulator.
 17. `Aura Farmer`: raise an arcade pet to 200 aura.
 18. `Bamboo Disciple`: train a pet to Strength Level 2.
+19. `Beyond Canon`: lock a simulated $1M+ lore price in Unstable Launch. A crash peak does not count.
 
 ## Pepe Relic Rumble
 

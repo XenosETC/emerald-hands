@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 // Exercise the real game and its registered input handlers with a fixed clock
 // and RNG. No production-only test hooks or alternate scoring implementation.
-function game({ storageBlocked = false, savedData = [] } = {}) {
+function game({ storageBlocked = false, savedData = [], search = '' } = {}) {
   const nodes = new Map();
   const rendered = [];
   const sessions = [];
@@ -55,13 +55,16 @@ function game({ storageBlocked = false, savedData = [] } = {}) {
     },
   });
   const window = Object.assign(target(), {
+    location: new URL('http://localhost/emerald-galactic-heroes.html' + search),
+    history: { replaceState(state, title, url) { window.location = url; } },
+    dispatchEvent(event) { this.emit(event.type); },
     localStorage: { getItem: key => saves.get(key) ?? null, setItem(key, value) { if (storageBlocked) throw Error('storage blocked'); saves.set(key, String(value)); } },
     EmeraldArcade: { beginSession: (...args) => sessions.push(args), recordAndNotify: (...args) => rewards.push(args) },
   });
   const context = vm.createContext({
     window, document, performance: { now: () => 0 }, requestAnimationFrame() {},
     Math: Object.assign(Object.create(Math), { random: () => 0.5 }),
-    URLSearchParams,
+    URLSearchParams, URL, Event,
     Image: class { complete = false; naturalWidth = 0; addEventListener() {} },
   });
   const run = source => vm.runInContext(source, context);
@@ -205,4 +208,111 @@ test('reachable loot preserves its horizontal position and drop cooldowns',()=>{
   assert.equal(g.run('state.wingmenDropCooldown'),22);
   g.run('maybeDropPickup({type:"fighter",x:400,y:250})');
   assert.equal(g.run('pickups.length'),1);
+});
+
+test('Rift deep links, mode changes and early exits keep defense records separate', () => {
+  const g = game({search:'?mode=rift&debug=1#flight'});
+  const locations = [];
+  g.window.addEventListener('arcade:modechange', () => locations.push(g.window.location.search));
+  assert.equal(g.nodes.get('#riftMode').attributes['aria-pressed'], 'true');
+  g.nodes.get('#overlayStartButton').emit('click');
+  g.nodes.get('#defenseMode').emit('click');
+  assert.equal(g.run('Boolean(state.rift)'), true);
+  g.run('state.score=70000');
+  g.nodes.get('#finishFlight').emit('click');
+  assert.match(g.nodes.get('#overlayText').textContent, /left the course early/);
+  assert.equal(g.run('riftBest'), 0);
+  assert.equal(g.sessions.length + g.rewards.length, 0);
+  g.nodes.get('#defenseMode').emit('click');
+  assert.equal(g.nodes.get('#riftClock').hidden, true);
+  assert.equal(g.run('state.score'), 0);
+  g.run('startGame(); state.score=850; endGame()');
+  assert.equal(g.sessions.length, 1);
+  assert.equal(g.rewards.length, 1);
+  assert.equal(g.rewards[0][1].score, 850);
+  g.nodes.get('#riftMode').emit('click');
+  assert.deepEqual(locations, ['?debug=1', '?debug=1&mode=rift']);
+  assert.equal(g.window.location.hash, '#flight');
+  assert.equal(game({search:'?mode=other'}).run('state.rift'), null);
+});
+
+test('laser gates judge the ship center only once, with inclusive gold and gap edges', () => {
+  for (const [offset, outcome, points] of [[42,'perfect',2000],[-43,'clear',1000],[155,'clear',1000],[-156,'miss',0]]) {
+    const g = game({search:'?mode=rift'});
+    g.run(`startGame(); state.elapsed=4; state.hero.x=360+${offset}; state.hero.y=481; draw(); crossRiftGate()`);
+    assert.equal(g.run('state.rift.outcomes.length'), 0);
+    assert.ok(g.rendered.some(c => c.method === 'translate' && c.args[1] === 480));
+    g.run('state.hero.y=480; crossRiftGate(); crossRiftGate()');
+    assert.equal(g.run('state.rift.outcomes.join()'), outcome);
+    assert.equal(g.run('state.score'), points);
+    assert.equal(g.run('state.allyTimer'), outcome === 'perfect' ? 3 : 0);
+    assert.equal(g.run('state.shieldCells'), outcome === 'miss' ? 2 : 3);
+    assert.equal(g.run('state.shieldCharge'), 100);
+  }
+});
+
+test('an idle Rift pilot loses all three cells, and retry resets the course', () => {
+  const g = game({search:'?mode=rift'});
+  g.run('startGame(); for(let i=0;i<800;i++) update(.02)');
+  assert.equal(g.run('state.running'), false);
+  assert.equal(g.run('state.shieldCells'), 0);
+  assert.equal(g.run('state.rift.outcomes.join()'), 'miss,miss,miss');
+  assert.equal(g.run('riftBest'), 0);
+  assert.equal(g.sessions.length + g.rewards.length, 0);
+  g.nodes.get('#overlayStartButton').emit('click');
+  assert.equal(g.run('state.elapsed + state.score + state.rift.outcomes.length + state.rift.spawns'), 0);
+  assert.equal(g.run('state.shieldCells'), 3);
+  assert.equal(g.run('enemies.length + heroShots.length + enemyShots.length'), 0);
+});
+
+test('all 12 gold centers are reachable at keyboard speed and only a full finish sets the page best', () => {
+  const g = game({search:'?mode=rift', storageBlocked:true});
+  g.run(`
+    startGame();
+    for(let i=0; i<2300 && state.running; i++) {
+      const gate = riftCourse[state.rift.outcomes.length];
+      keys.clear();
+      if(gate && Math.abs(gate.x-state.hero.x)>6) keys.add(gate.x>state.hero.x?'d':'a');
+      update(.02);
+    }
+  `);
+  assert.equal(g.run('state.elapsed'), 45);
+  assert.equal(g.run('state.running'), false);
+  assert.equal(g.run('state.rift.perfect'), 12);
+  assert.equal(g.run('state.rift.spawns'), 24);
+  assert.equal(g.run('pickups.length'), 0);
+  assert.equal(g.nodes.get('#riftTimer').textContent, '0s');
+  assert.equal(g.nodes.get('#overlayTitle').textContent, 'Rift cleared');
+  const best = g.run('riftBest');
+  assert.ok(best > 24000);
+  assert.equal(g.run('state.score'), best);
+  g.run('startGame(); state.score=100000; endGame("retired")');
+  assert.equal(g.run('riftBest'), best);
+  assert.equal(g.sessions.length + g.rewards.length, 0);
+  assert.equal(g.saves.size, 2);
+});
+
+test('phone steering strip tracks horizontal aim, releases on pause and hands off to keys', () => {
+  const g = game({search:'?mode=rift'});
+  const rail = Object.assign(g.nodes.get('#heroRail'), {
+    getBoundingClientRect: () => ({left:10,width:300}),
+    setPointerCapture(id) { this.captured = id; },
+    hasPointerCapture(id) { return this.captured === id; },
+    releasePointerCapture() { this.captured = null; },
+  });
+  g.run('startGame()');
+  rail.emit('pointerdown',{clientX:85,clientY:760});
+  g.canvas.emit('pointerdown',{pointerId:2,clientX:1100,clientY:345});
+  g.run('moveHero(.1)');
+  assert.equal(g.run('state.hero.x'),320);
+  assert.equal(g.run('state.hero.y'),620);
+  g.window.emit('emeraldarcade:pause');
+  assert.equal(rail.captured,null);
+  rail.emit('pointerdown',{clientX:240});
+  g.window.emit('keydown',{key:'ArrowRight'});
+  g.run('moveHero(.1)');
+  assert.equal(g.run('state.hero.x'),376);
+  assert.equal(rail.captured,null);
+  g.run('endGame()');
+  assert.equal(rail.hidden,true);
 });

@@ -13,7 +13,11 @@
   const tools = document.createElement('nav'); tools.className = 'strategy-screen-tools'; tools.setAttribute('aria-label','Game panels');
   header.after(tools);
   const compact = matchMedia('(max-height:480px) and (min-width:601px)');
-  const placeTools = () => { if (compact.matches) header.append(tools); else header.after(tools); };
+  const placeTools = () => {
+    if (kind === 'tower') header.querySelector('[data-arcade-inline-menu]').before(tools);
+    else if (compact.matches) header.append(tools);
+    else header.after(tools);
+  };
   compact.addEventListener('change',placeTools); placeTools();
   const dialog = document.createElement('dialog'); dialog.className = 'strategy-details'; dialog.setAttribute('aria-labelledby','strategyPanelTitle');
   dialog.innerHTML = '<header><h2 id="strategyPanelTitle">Game details</h2><button type="button" data-strategy-close>Done</button></header><nav class="strategy-panel-tabs" aria-label="Game details"></nav><div class="strategy-panel-content"></div>';

@@ -527,6 +527,8 @@
     addEventListener('pagehide',saveCheckpoint);addEventListener('blur',saveCheckpoint);
   }
 
+  // A fast click from Continue playing must wait for the saved trail and input handlers.
+  ui.start.disabled = false;
   const previewParams=new URLSearchParams(location.search);
   if(previewParams.has("taunt-preview")){start();player.x=2240;state.camera=1740;beginTaunt();}
   if(previewParams.has("platform-preview")){start();state.tauntDone=true;const p=platforms.find(item=>item.moving);player.x=p.x+32;player.y=p.y-player.h;player.grounded=true;state.camera=Math.max(0,player.x-W*.36);}

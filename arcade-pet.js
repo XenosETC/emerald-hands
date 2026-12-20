@@ -145,6 +145,7 @@
 
   let data = load();
   let companion;
+  let petLane;
   let dragging = null;
   let placedUntil = 0;
   let sprite;
@@ -313,7 +314,16 @@
     dockToggle.setAttribute("aria-label", "Pet switcher");
     dockToggle.setAttribute("aria-controls", picker.id);
     dockToggle.setAttribute("aria-expanded", "false");
-    document.body.append(companion, dockToggle, picker);
+    // The hub reserves space for wandering. Explicit placement still uses
+    // viewport coordinates, just as it does on pages without a pet lane.
+    petLane = document.querySelector(".pet-lane");
+    const dock = document.querySelector(".pet-dock");
+    (petLane || document.body).append(companion);
+    (dock || document.body).append(dockToggle, picker);
+    if (dock) {
+      dockToggle.title = "Pet switcher";
+      dockToggle.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="3.8" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="5.6" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.6" rx="2.3" ry="3.2"/><ellipse cx="20.2" cy="10" rx="2.1" ry="3"/><path d="M12 10c-2.9 0-7.4 5.2-7.4 8 0 5.5 5 2.6 7.4 2.6s7.4 2.9 7.4-2.6c0-2.8-4.5-8-7.4-8Z"/></svg>';
+    }
     function setPickerOpen(open) {
       picker.classList.toggle("is-open", open);
       dockToggle.setAttribute("aria-expanded", String(open));
@@ -346,9 +356,10 @@
     motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     function stopWalking() {
       clearTimeout(walkTimer);
-      const x = companion.getBoundingClientRect().left;
+      const lane = petLane && !companion.style.top ? petLane.getBoundingClientRect() : null;
+      const x = companion.getBoundingClientRect().left - (lane?.left || 0);
       companion.style.transition = "none";
-      petX = x / window.innerWidth * 100;
+      petX = x / (lane?.width || window.innerWidth) * 100;
       companion.style.setProperty("--pet-x", `${petX}%`);
       companion.classList.remove("is-walking");
       requestAnimationFrame(() => { companion.style.transition = ""; });
@@ -357,6 +368,7 @@
       const x = clamp(left, 0, Math.max(0, innerWidth - companion.offsetWidth));
       const y = clamp(top, 0, Math.max(0, innerHeight - companion.offsetHeight));
       petX = x / innerWidth * 100;
+      if (petLane) companion.style.position = "fixed";
       companion.style.transition = "none";
       companion.style.left = `${x}px`;
       companion.style.top = `${y}px`;
@@ -447,15 +459,19 @@
         picker?.classList.contains("is-open") || window.EmeraldArcade?.isPaused?.()) return;
     data = load();
     const current = petX ?? data.x;
-    const minimum = window.innerWidth <= 680 ? 40 : 60;
-    const maximum = window.innerWidth - (window.innerWidth <= 680 ? 110 : 140);
-    const origin = clamp(current / 100 * window.innerWidth, minimum, maximum);
-    const distance = 35 + Math.random() * 85;
-    let destination = origin + (Math.random() < .5 ? -distance : distance);
-    if (destination < minimum || destination > maximum) destination = origin - (destination - origin);
-    destination = clamp(destination, minimum, maximum);
-    const duration = Math.abs(destination - origin) / 28;
-    petX = destination / window.innerWidth * 100;
+    const inLane = petLane && !companion.style.top;
+    const width = inLane ? petLane.clientWidth : window.innerWidth;
+    const minimum = inLane ? 0 : window.innerWidth <= 680 ? 40 : 60;
+    const maximum = inLane ? width - companion.offsetWidth : width - (window.innerWidth <= 680 ? 110 : 140);
+    if (maximum <= minimum) return;
+    const origin = clamp(current / 100 * width, minimum, maximum);
+    // Turn toward the longer side when a short lane cannot fit a full walk.
+    // Reflecting a long stride twice at an edge can produce a zero-length walk.
+    const distance = Math.min(35 + Math.random() * 85, (maximum - minimum) / 2);
+    const left = origin + distance > maximum || (origin - distance >= minimum && Math.random() < .5);
+    const destination = origin + (left ? -distance : distance);
+    const duration = Math.max(inLane ? 1.35 : 0, distance / 28);
+    petX = destination / width * 100;
     if (sprite) sprite.style.setProperty("--pet-facing", destination < origin ? "-1" : "1");
     companion.style.left = "";
     companion.style.transition = "";

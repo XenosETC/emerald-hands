@@ -6,65 +6,148 @@
     <meta name="description" content="Explore Emerald Arcade: quick challenges, deep-space expeditions, Pepe adventures, and idle empires. Play in your browser and keep your progress on this device.">
     <meta name="theme-color" content="#0a1110">
     <title>Emerald Arcade — Small games. Big adventures.</title>
-    <link rel="stylesheet" href="mini-games.css?v=ecosystem-3">
+    <link rel="stylesheet" href="mini-games.css?v=spotlight-1">
+    <link rel="stylesheet" href="arcade-trophies.css?v=1">
+    <link rel="icon" href="assets/emerald-arcade/gem.svg">
   </head>
   <body>
     <a class="skip-link" href="#games">Skip to games</a>
-    <main class="hub-shell">
-      <header class="hub-nav">
-        <a class="hub-brand" href="index.html" aria-label="Emerald Arcade home"><span class="brand-mark" aria-hidden="true">✦</span><span>EMERALD<span class="brand-subtitle">ARCADE / MINI GAMES LAB</span></span></a>
-        <nav aria-label="Main navigation"><a class="is-current" href="#games">The games</a><a href="#updates">What’s new</a><a href="#progress">Your progress</a></nav>
-        <div class="hub-menu"></div>
-      </header>
-      <section class="hub-hero" aria-labelledby="hub-title">
-        <div class="hero-image-frame">
-        <img class="hub-hero-art" src="assets/emerald-arcade/hero-1672.webp"
-          srcset="assets/emerald-arcade/hero-768.webp 768w, assets/emerald-arcade/hero-1672.webp 1672w"
-          sizes="(max-width: 540px) calc(100vw - 42px), (max-width: 850px) calc(100vw - 58px), min(1110px, calc((100svh - 260px) * 1.777))" width="1672" height="941"
-          alt="Pepe in the Emerald Arcade game hall with chess, checkers, poker, and glowing arcade cabinets."
-          fetchpriority="high">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icon-set" aria-hidden="true">
+      <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M8 6h8c3.3 0 4 2.3 5 6.7l.8 4.2c.5 3.1-2 4.1-4 2.1L15 16H9l-2.8 3c-2 2-4.5 1-4-2.1l.8-4.2C4 8.3 4.7 6 8 6Z"/><path d="M8 9v4m-2-2h4m5 .8h.1m2.4-2h.1"/></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-5 3h10m-8 0 1-3h4l1 3"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2 3 14h8l-1 8 11-13h-8z"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="4.5"/><path d="m11 13 7-7m0 0V3l3-2v3h3l-3 3h-3Z"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 4v4"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke-linejoin="round" d="M5 3v18l15-9Z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.2M14 9c2-2 3-3 5-3h2m-3-3 3 3-3 3"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/></symbol>
+      <symbol id="i-castle" viewBox="0 0 24 24"><path d="M4 3h3v3h3V3h4v3h3V3h3v6l-3 2 1 7H6l1-7-3-2Zm2 15-2 3h16l-2-3M7 11h10"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 1 1 10 3a8 8 0 0 0 11 11Z"/><path d="M17 3v6m-3-3h6"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 .9-5.1 5 1.3 7-6.3-3.4-6.3 3.4 1.3-7-5.1-5 7-.9Z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 5h18M3 12h13m-13 7h7"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6m3-4v6l4 2"/></symbol>
+    </svg>
+    <header class="hub-nav" id="top">
+      <div class="hub-wrap">
+        <h1 id="hub-title"><a class="hub-brand" href="index.html"><img src="assets/emerald-arcade/gem.svg" alt="" width="42" height="39">Emerald <span>Arcade</span></a></h1>
+        <nav aria-label="Main navigation">
+          <a href="#games" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>Games</a>
+          <a href="#updates"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Challenges</a>
+          <a href="#progress"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Trophies</a>
+        </nav>
+        <div class="hub-tools">
+          <a class="balance" href="#shard-faq" title="How to earn and spend Arcade Shards"><img src="assets/emerald-arcade/gem.svg" alt="" width="20" height="19"><span id="shardCount">60</span><span class="visually-hidden">Arcade Shards</span></a>
+          <div class="pet-dock"></div>
+          <div class="hub-menu"></div>
         </div>
-        <div class="hub-copy">
-          <div class="hub-intro">
-            <h1 id="hub-title">Emerald Arcade</h1>
-            <p>Chase a high score. Raise a kingdom. Get lost in an emerald world.</p>
+      </div>
+    </header>
+    <main class="hub-shell hub-wrap">
+      <section class="hub-hero" aria-label="Featured challenges" aria-roledescription="carousel">
+        <article class="spotlight" data-mode="keys" aria-label="1 of 3" >
+          <img src="assets/emerald-arcade/key-rush-1983.webp"
+            srcset="assets/emerald-arcade/key-rush-896.webp 896w, assets/emerald-arcade/key-rush-1983.webp 1983w"
+            sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" fetchpriority="high">
+          <div class="spotlight-copy">
+            <div class="feature-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Featured challenge</span><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>30 sec</div>
+            <h2>Key <em>Rush</em></h2>
+            <p>Catch golden keys, dodge red traps and crack the vault in 30 seconds.</p>
+            <div class="feature-actions">
+              <a class="hub-action primary" href="shard-rush.html?mode=keys" aria-label="Play Key Rush"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play now</a>
+              <a class="hub-action instructions" href="#key-rush"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>How to play</a>
+            </div>
           </div>
-          <div class="hero-actions">
-            <a class="hub-action hub-action--primary" href="#games">Find your game <span aria-hidden="true">↗</span></a>
-            <a class="hub-action hub-action--secondary" id="continueGame" href="emerald-hands.html">Play Emerald Hands</a>
+        </article>
+        <article class="spotlight" data-mode="rift" aria-label="2 of 3" hidden>
+          <img src="assets/emerald-arcade/rift-run-1983.webp"
+            srcset="assets/emerald-arcade/rift-run-896.webp 896w, assets/emerald-arcade/rift-run-1983.webp 1983w"
+            sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" loading="lazy">
+          <div class="spotlight-copy">
+            <div class="feature-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Featured challenge</span><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>45 sec</div>
+            <h2>Rift <em>Run</em></h2>
+            <p>Thread 12 laser gates and blast through the rift in 45 seconds.</p>
+            <div class="feature-actions">
+              <a class="hub-action primary" href="emerald-galactic-heroes.html?mode=rift" aria-label="Play Rift Run"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play now</a>
+              <a class="hub-action instructions" href="#rift-run"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>How to play</a>
+            </div>
           </div>
+        </article>
+        <article class="spotlight" data-mode="daily" aria-label="3 of 3" hidden>
+          <img src="assets/emerald-arcade/daily-vault-1983.webp"
+            srcset="assets/emerald-arcade/daily-vault-896.webp 896w, assets/emerald-arcade/daily-vault-1983.webp 1983w"
+            sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" loading="lazy">
+          <div class="spotlight-copy">
+            <div class="feature-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Featured challenge</span><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>60 sec</div>
+            <h2>Daily <em>Vault</em></h2>
+            <p>Chase your best-run ghost on a new 60-second course every day.</p>
+            <div class="feature-actions">
+              <a class="hub-action primary" href="shard-rush.html?mode=daily" aria-label="Play Daily Vault"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play now</a>
+              <a class="hub-action instructions" href="#daily-vault"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>How to play</a>
+            </div>
+          </div>
+        </article>
+        <div class="slide-picker" hidden>
+          <button type="button" aria-label="Previous challenge"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <div class="slide-positions">
+            <button type="button" data-slide="keys" aria-label="Show Key Rush" aria-pressed="true"></button>
+            <button type="button" data-slide="rift" aria-label="Show Rift Run" aria-pressed="false"></button>
+            <button type="button" data-slide="daily" aria-label="Show Daily Vault" aria-pressed="false"></button>
+          </div>
+          <button type="button" aria-label="Next challenge"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
+        <span class="visually-hidden" id="slideStatus" role="status"></span>
       </section>
+      <dialog class="challenge-dialog" aria-labelledby="challengeName">
+        <form method="dialog"><button aria-label="Close instructions" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+        <div id="challengeDetails"></div>
+      </dialog>
 
-      <nav class="collection-shortcuts" aria-label="Choose your next game">
-        <a href="index.html?genre=arcade#games" data-collection="arcade"><span class="collection-symbol" aria-hidden="true">↯</span><span><strong>A quick escape</strong><small>Runners, shooters &amp; high scores</small></span><span class="collection-arrow" aria-hidden="true">↗</span></a>
-        <a href="index.html?genre=adventure#games" data-collection="adventure"><span class="collection-symbol" aria-hidden="true">◇</span><span><strong>A world to explore</strong><small>Quests, kingdoms &amp; distant stars</small></span><span class="collection-arrow" aria-hidden="true">↗</span></a>
-        <a href="index.html?genre=idle#games" data-collection="idle"><span class="collection-symbol" aria-hidden="true">✳</span><span><strong>A slower pace</strong><small>Little upgrades. Growing empires.</small></span><span class="collection-arrow" aria-hidden="true">↗</span></a>
-      </nav>
-
-
-
-      <section class="daily-vault" aria-labelledby="daily-vault-title">
-        <span class="daily-vault-mark" aria-hidden="true">◇</span>
-        <div><p class="eyebrow">LEARN THE ROUTE. CHASE YOUR BEST.</p><h2 id="daily-vault-title">The daily vault</h2><p>Shard Rush · 60 seconds · Race your best-run ghost</p><p id="dailyRushDate" class="daily-vault-note">A new course every day at 00:00 UTC</p></div>
-        <div class="daily-vault-action"><p id="dailyRushStatus" role="status">Bronze 3,000 · Silver 9,000 · Gold 18,000</p><a href="shard-rush.html?mode=daily">Play today’s vault <span aria-hidden="true">↗</span></a><small>Your daily best stays on this device.</small></div>
+      <section class="recent-section" id="recentSection" aria-labelledby="recentTitle" hidden>
+        <div class="library-heading"><h2 id="recentTitle"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>Continue playing</h2></div>
+        <div class="recent-games" id="recentGames" role="region" aria-label="Continue playing games; scroll for more" tabindex="0"></div>
       </section>
-      <section class="recent-section" id="recentSection" aria-labelledby="recentTitle" hidden><div class="library-heading"><div><p class="eyebrow">BACK TO YOUR WORLDS</p><h2 id="recentTitle">Continue playing</h2></div><p>Last saved progress. Each world keeps its own save.</p></div><div class="recent-games" id="recentGames" role="region" aria-label="Continue playing games; scroll for more" tabindex="0"></div></section>
       <section class="library-section" id="games" aria-labelledby="library-title" tabindex="-1">
-        <div class="library-heading"><div><p class="eyebrow">PICK YOUR NEXT ADVENTURE</p><h2 id="library-title">The game collection<span id="gameCount">21</span></h2></div><p>Quick thrills. Long quests. Your call.</p></div>
+        <div class="library-heading">
+          <div class="library-intro">
+            <h2 id="library-title"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>Game library <span id="gameCount">21</span></h2>
+            <div class="pet-lane"></div>
+          </div>
+          <div class="library-tools">
+            <label class="game-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="gameSearch" aria-label="Search games" type="search" placeholder="Search games…" maxlength="100" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+            <button type="button" id="pickGame" aria-label="Pick a game" title="Play a random game from these results"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Surprise me</span></button>
+            <div class="view-switch" role="group" aria-label="Library view">
+              <button type="button" data-view="grid" aria-pressed="true" aria-label="Cabinet view" title="Cabinet view"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></button>
+              <button type="button" data-view="list" aria-pressed="false" aria-label="List view" title="List view with game details"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+            </div>
+          </div>
+        </div>
         <div class="library-controls">
           <div class="game-filters" role="group" aria-label="Filter games by category">
-            <button class="is-active" type="button" data-filter="all" aria-pressed="true">All games</button>
-            <button type="button" data-filter="arcade" aria-pressed="false">Quick play</button>
-            <button type="button" data-filter="adventure" aria-pressed="false">Adventure</button>
-            <button type="button" data-filter="strategy" aria-pressed="false">Strategy</button>
-            <button type="button" data-filter="idle" aria-pressed="false">Idle &amp; chill</button>
+            <button type="button" data-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>All games</button>
+            <button type="button" data-filter="arcade" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Quick play</button>
+            <button type="button" data-filter="adventure" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Adventure</button>
+            <button type="button" data-filter="strategy" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-castle"/></svg>Strategy</button>
+            <button type="button" data-filter="idle" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Idle &amp; chill</button>
           </div>
-          <label class="game-search"><span class="visually-hidden">Search games</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="gameSearch" type="search" placeholder="Find a game…" autocomplete="off"></label>
+          <div class="library-options">
+            <label><input type="checkbox" id="favoritesOnly"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>Favorites <span id="favoriteCount">0</span></label>
+            <label><input type="checkbox" id="touchOnly" aria-label="Touch controls"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Touch</label>
+            <label class="sort-games"><svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg><select id="gameSort" aria-label="Sort games"><option value="featured">Featured</option><option value="recent">Recently opened</option><option value="title">Title A–Z</option></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+          </div>
         </div>
-        <div class="library-options"><label><input type="checkbox" id="favoritesOnly"> Favorites <span id="favoriteCount">0</span></label><label><input type="checkbox" id="touchOnly"> Touch controls</label><label class="sort-games">Sort <select id="gameSort" aria-label="Sort games"><option value="featured">Featured</option><option value="recent">Recently opened</option><option value="title">Title A–Z</option></select></label><button type="button" id="pickGame">Pick a game ↗</button></div>
-        <p id="libraryNotice" class="library-notice" role="status">Your favorites stay on this device.</p>
-        <p class="filter-result" id="filterResult" role="status" aria-live="polite"></p>
+        <div class="filter-feedback">
+          <p id="libraryNotice" class="library-notice visually-hidden" role="status">Your favorites stay on this device.</p>
+          <p class="filter-result visually-hidden" id="filterResult" role="status"></p>
+        </div>
         <div class="empty-library" id="emptyLibrary" hidden><strong>No games found.</strong><p id="emptyMessage">Try a different name or explore the full collection.</p><button id="resetFilters" type="button">Show all games</button></div>
 
       <section class="game-grid" aria-label="Available mini games">
@@ -319,7 +402,7 @@
           <div class="game-body">
             <p class="eyebrow">Market Sprint</p>
 
-            <p>Run a 60-second vault sprint, catch green market objects, dodge red hazards, and chase combo rank.</p>
+            <p>Run a 60-second vault sprint, catch green market objects, dodge red hazards, and chase combo rank. Try Key Rush for a 30-second precision challenge.</p>
             <div class="game-meta">
               <span>Arcade</span>
               <span>60s Run</span>
@@ -338,7 +421,7 @@
           <div class="game-body">
             <p class="eyebrow">Space Defense</p>
 
-            <p>Defend the emerald sector, auto-fire lasers, manage regenerating shields, and break the Gas Empire fleet.</p>
+            <p>Defend the emerald sector, auto-fire lasers, manage regenerating shields, and break the Gas Empire fleet. Try Rift Run to fly a laser course.</p>
             <div class="game-meta">
               <span>Shooter</span>
               <span>Boss Waves</span>
@@ -372,16 +455,44 @@
       </section>
 
       <section class="updates-section" id="updates" aria-labelledby="updates-title" tabindex="-1">
-        <div class="library-heading"><div><p class="eyebrow">FRESH FROM THE LAB</p><h2 id="updates-title">A reason to play again.</h2></div><p><time datetime="2026-10-12">October 12, 2026</time> · Latest update</p></div>
+        <div class="library-heading"><h2 id="updates-title"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Challenges</h2><a href="#games">All games ↑</a></div>
         <div class="update-grid">
-          <article class="update-card"><span class="update-kicker">ETC: UNSTABLE LAUNCH</span><h3>A new emerald flight corridor.</h3><p>Original cover art and a dark-centered star corridor frame the timing challenge. Lock your fictional lore price, with consistent crashes and personal records that keep your best lock.</p><a href="etc-unstable-launch.html">Ignite the reactor <span aria-hidden="true">↗</span></a></article>
-          <article class="update-card"><span class="update-kicker">ETC PETS</span><h3>A calmer place for your companion.</h3><p>Enjoy a refreshed bamboo sanctuary, readable supply costs and clear training feedback. Feed with shoots, train with sticks, and play together for free.</p><a href="etc-pets.html">Visit the sanctuary <span aria-hidden="true">↗</span></a></article>
-          <article class="update-card"><span class="update-kicker">ROCKET SIMULATOR</span><h3>Build toward Beyond Canon.</h3><p>New exploration cover art accompanies faster expeditions, upgrade previews, a nine-sector journal and previous-save recovery.</p><a href="etc-rocket-simulator.html">Enter the hangar <span aria-hidden="true">↗</span></a></article>
+          <article class="challenge-card" id="key-rush" tabindex="-1">
+            <img src="assets/emerald-arcade/key-rush-896.webp" alt="" loading="lazy" width="896" height="358">
+            <div class="challenge-body">
+              <p class="eyebrow">Shard Rush · 30 seconds</p>
+              <h3>Key Rush</h3>
+              <p>Slide the collector under 12 falling keys. Catch one in the center for two points or on the edge for one. Each trap costs a point. Score 16 to open the vault.</p>
+              <p class="challenge-record">Your best stays on this device.</p>
+              <a class="hub-action primary" href="shard-rush.html?mode=keys"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Key Rush</a>
+            </div>
+          </article>
+          <article class="challenge-card" id="rift-run" tabindex="-1">
+            <img src="assets/emerald-arcade/rift-run-896.webp" alt="" loading="lazy" width="896" height="358">
+            <div class="challenge-body">
+              <p class="eyebrow">Galactic Heroes · 45 seconds</p>
+              <h3>Rift Run</h3>
+              <p>Drag or use the arrows to steer through 12 laser gates. Fly through the gold centers for double points and wingmen. Each missed gate costs a shield cell.</p>
+              <p class="challenge-record">Your best lasts until you leave the game.</p>
+              <a class="hub-action primary" href="emerald-galactic-heroes.html?mode=rift"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Rift Run</a>
+            </div>
+          </article>
+          <article class="challenge-card" id="daily-vault" tabindex="-1">
+            <img src="assets/emerald-arcade/daily-vault-896.webp" alt="" loading="lazy" width="896" height="358">
+            <div class="challenge-body">
+              <p class="eyebrow">Shard Rush · 60 seconds</p>
+              <h3>Daily Vault</h3>
+              <p>Catch green shards and dodge red hazards through three waves. Finish a run to set a score, then race your best ghost on the same course.</p>
+              <p class="challenge-record" id="dailyRushStatus" role="status">Bronze 3,000 · Silver 9,000 · Gold 18,000</p>
+              <small id="dailyRushDate">New course at 00:00 UTC</small>
+              <a class="hub-action primary" href="shard-rush.html?mode=daily"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Daily Vault</a>
+            </div>
+          </article>
         </div>
       </section>
 
       <section class="progress-section" id="progress" aria-labelledby="progress-title" tabindex="-1">
-        <div class="library-heading"><div><p class="eyebrow">MAKE YOURSELF AT HOME</p><h2 id="progress-title">Your arcade record</h2></div><p>Every run is a little progress.</p></div>
+        <div class="library-heading"><h2 id="progress-title"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Trophies &amp; records</h2><p>Saved in this browser</p></div>
       <section class="arcade-status" aria-label="Arcade progress">
         <div>
           <span id="arcadeRank">Retail Pilot</span>
@@ -432,8 +543,8 @@
           <p>These 11 games award the shared wallet when they report a played result. Most pay at the end of a run or match; winning is not always required. Closing a game before its result can miss the payout. Emerald Hands reports its play reward on your first shard tap of a visit.</p>
           <table><caption>Shared wallet earning games</caption><thead><tr><th scope="col">Game</th><th scope="col">What affects the reward</th></tr></thead><tbody>
             <tr data-shard-game="hands"><td><a href="emerald-hands.html">Emerald Hands</a></td><td>OG points when play is recorded</td></tr>
-            <tr data-shard-game="rush"><td><a href="shard-rush.html">Shard Rush</a></td><td>Final score, including daily runs</td></tr>
-            <tr data-shard-game="galaxy"><td><a href="emerald-galactic-heroes.html">Emerald Galactic Heroes</a></td><td>Wave reached</td></tr>
+            <tr data-shard-game="rush"><td><a href="shard-rush.html">Shard Rush</a></td><td>Classic sprint score only. Daily Vault and Key Rush keep separate records.</td></tr>
+            <tr data-shard-game="galaxy"><td><a href="emerald-galactic-heroes.html">Emerald Galactic Heroes</a></td><td>Classic mode wave reached. Rift Run is a separate challenge.</td></tr>
             <tr data-shard-game="rumble"><td><a href="pepe-relic-rumble.html">Pepe Relic Rumble</a></td><td>Wins; a tournament win adds 50</td></tr>
             <tr data-shard-game="pepeRun"><td><a href="pepecoin-run.html">PepeCoin Emerald Run</a></td><td>Shards collected during the run</td></tr>
             <tr data-shard-game="spaceUnchained"><td><a href="pepe-space-unchained.html">Pepe: Space Unchained</a></td><td>Waves and collected shards</td></tr>
@@ -451,15 +562,18 @@
         <details><summary>Where are my shards and badges saved?</summary><p>They stay in this browser’s local arcade profile on this site. Use the same browser and site address to keep the same wallet. There is no account or automatic cloud sync. Clearing site data, resetting arcade progress or leaving private browsing can remove it. Each game’s own save controls may cover only that game, not the shared wallet.</p></details>
         <details><summary>Why didn’t my balance increase?</summary><p>Check that the game is in the earning list and that you reached its result or play checkpoint. A shared pause, unavailable browser storage or a result that could not save can prevent a payout. Check the game’s save warning, then return to the hub in the same browser and site address. ETC Pets and independent game currencies do not mint shared shards.</p></details>
       </section>
-      <footer class="hub-footer"><p><strong>EMERALD ARCADE</strong><span>A small collection of playable worlds.</span></p><p>Fictional games. No wallets or real-money rewards.<br>Satoshi System is an independent guest game with its own save and economy.</p><a href="#hub-title">Back to top ↑</a></footer>
+      <footer class="hub-footer"><p><strong>EMERALD ARCADE</strong><a id="continueGame" href="emerald-hands.html">Play Emerald Hands</a></p><p>Fictional games. No wallets or real-money rewards.<br>Satoshi System is an independent guest game with its own save and economy.</p><a href="#top">Back to top ↑</a></footer>
     </main>
     <script src="arcade.js?v=sanctuary-1"></script>
-    <script src="arcade-pet.js?v=pet-carry-3"></script>
+    <script src="arcade-pet.js?v=pet-lane-4"></script>
     <script src="cabinet-marquees.js?v=2"></script>
-    <script src="mini-games.js?v=arcade-refresh-2"></script>
+    <script src="mini-games.js?v=trophies-1"></script>
     <script src="shard-rush-challenges.js?v=1"></script>
+    <script src="shard-rush-keys.js?v=1"></script>
     <script src="arcade-daily-ui.js?v=2"></script>
     <script type="module" src="arcade-progress.mjs?v=ecosystem-5"></script>
-  <script src="arcade-library.js?v=library-3-touch"></script><script src="arcade-library-ui.js?v=hub-discovery-5"></script>
+    <script src="arcade-library.js?v=library-4"></script>
+    <script src="arcade-library-ui.js?v=spotlight-1"></script>
+    <script src="arcade-spotlight.js?v=1"></script>
   </body>
 </html>

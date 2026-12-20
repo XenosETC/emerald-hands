@@ -28,6 +28,8 @@
   const key = "emerald-library-v1";
   const byId = id => games.find(game => game.id === id);
   const byPath = path => games.find(game => game.path === path);
+  const validMode = (id, mode) => (id === "rush" && (mode === "daily" || mode === "keys"))
+    || (id === "galaxy" && mode === "rift");
   const searchText = text => text.toLowerCase().replace(/['’]/g, "");
 
   function sanitize(value) {
@@ -37,7 +39,7 @@
       .filter(item => byId(item?.id) && Number.isSafeInteger(item.at) && item.at > 0)
       .sort((a, b) => b.at - a.at)
       .filter(item => !seen.has(item.id) && seen.add(item.id))
-      .slice(0, games.length).map(({ id, at, mode }) => ({ id, at, ...(id === "rush" && mode === "daily" ? { mode } : {}) }));
+      .slice(0, games.length).map(({ id, at, mode }) => ({ id, at, ...(validMode(id, mode) ? { mode } : {}) }));
     return { version: 1, favorites, recent };
   }
 
@@ -68,7 +70,7 @@
   // Destinations are built from catalog IDs, never stored URLs or arbitrary queries.
   function destination(item) {
     const game = byId(item?.id);
-    return game ? game.path + (game.id === "rush" && item.mode === "daily" ? "?mode=daily" : "") : null;
+    return game ? game.path + (validMode(game.id, item.mode) ? `?mode=${item.mode}` : "") : null;
   }
 
   function continuations(value, savedIds = []) {

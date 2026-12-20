@@ -60,5 +60,5 @@ test('continue playing keeps keyboard focus when another tab updates the shelf',
 
   await otherTab.evaluate(() => localStorage.removeItem('emerald-library-v1'));
   await expect(shelf).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Play Emerald Hands', exact: true }).first()).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Search games' })).toBeFocused();
 });

@@ -2,6 +2,9 @@ const { test, expect } = require('@playwright/test');
 
 async function openRoad(page, prices) {
   await page.clock.install({ time: new Date('2026-12-10T12:00:00Z') });
+  // Keep browser and test-host latency out of the 140 ms Perfect Vault window.
+  // Only runFor advances gameplay between the real button and keyboard events.
+  await page.clock.pauseAt(new Date('2026-12-10T12:01:00Z'));
   await page.addInitScript(() => { Math.random = () => .5; });
   await page.route('https://api.coingecko.com/**', route => route.fulfill({ json: {
     prices: Array.from({ length: 96 }, (_, i) => [i, prices[i % prices.length]]),
@@ -20,8 +23,13 @@ test('an abrupt valid chart rise cannot create the unjumpable opening spike; gol
   // Exhaustive native jumps with 80–440px lead all died on that obstacle.
   expect(layout.some(hazard => hazard.x === 760)).toBe(false);
   expect(layout.length).toBeGreaterThan(0);
-  await page.clock.runFor(6000);
+  // The replacement spike is on a level takeoff strip, outside the old cliff.
+  expect(layout[0].x).toBe(850);
+  await page.clock.runFor(1490);
+  await page.locator('#gameCanvas').press('Space');
+  await page.clock.runFor(4510);
   expect(await page.evaluate(() => state.mode)).toBe('running');
+  expect(await page.evaluate(() => state.vault.perfect)).toBe(1);
   expect(await page.evaluate(() => state.statuesCaught)).toBe(1);
   expect(await page.evaluate(() => state.boost)).toBe(1);
   await page.screenshot({ path: info.outputPath('chart-gold-shield.png') });

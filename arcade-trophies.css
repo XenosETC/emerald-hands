@@ -1,0 +1,234 @@
+/* Local arcade records and badge cabinet. */
+.progress-section {
+  --mint: var(--emerald);
+  --brass: var(--gold);
+  --ink: #0a1719;
+  --edge: #c6f7ec24;
+  font-variant-numeric: tabular-nums;
+}
+.progress-section .arcade-status {
+  margin-bottom: 24px;
+  padding: 0;
+  border: 0;
+  align-items: stretch;
+}
+.progress-section .arcade-status > div { display: flex; flex-direction: column; justify-content: center; }
+.progress-section .arcade-status span { font-size: 1.25rem; font-weight: 650; line-height: 1.18; overflow-wrap: anywhere; }
+.progress-section .arcade-status small, #badgeSummary,
+.progress-section .play-record > summary > span, .progress-section .arcade-insights small {
+  color: #adc2be;
+  font-size: .76rem;
+  line-height: 1.5;
+}
+.progress-section .arcade-status a { color: var(--mint); text-underline-offset: 3px; }
+.progress-section .arcade-status small a { white-space: nowrap; }
+.progress-section #arcadeRank { color: var(--mint); }
+.progress-section #arcadeBadges { color: var(--brass); }
+.progress-section #dailyChallenge { font-size: .92rem; font-weight: 500; line-height: 1.5; }
+.progress-section .arcade-status__wide small { order: -1; margin: 0 0 5px; }
+
+.badge-feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 180px;
+  padding: 24px clamp(16px, 2.4vw, 36px);
+  background:
+    radial-gradient(ellipse 32% 140% at 10% 50%, #13b47b33, transparent),
+    repeating-linear-gradient(120deg, transparent 0 10px, #b4ffd806 10px 11px),
+    linear-gradient(118deg, #0e2b26, #0b1920 68%);
+  border: 1px solid #74f7c444;
+  border-radius: 14px;
+}
+.badge-spotlight { display: flex; gap: clamp(16px, 2.6vw, 42px); align-items: center; }
+.badge-medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.badge-icon { flex: none; width: clamp(96px, 10vw, 138px); }
+.badge-medal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(closest-side, #000 88%, transparent);
+}
+.badge-medal svg {
+  width: 84%;
+  aspect-ratio: 1;
+  padding: 17%;
+  color: #ffe9a4;
+  background: radial-gradient(closest-side, #179e65, #04342d 90%, #bbc591 92%, #055442 95%);
+  border: 3px double #f6d181;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #997548, inset 0 0 10px #010907;
+}
+.badge-index, .badge-state, .badge-record {
+  color: var(--brass);
+  font: 700 .72rem/1.5 ui-monospace, Consolas, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.badge-caption h3 { margin: 6px 0 7px; font-size: clamp(1.4rem, 2.1vw, 2rem); letter-spacing: -.035em; line-height: 1.12; }
+.badge-caption p { margin: 0; max-width: 49ch; color: #c6dad4; font-size: .92rem; line-height: 1.45; }
+.badge-record {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--mint);
+  margin-top: 12px;
+  letter-spacing: .04em;
+}
+.badge-record progress {
+  flex: 1 0 72px;
+  height: 6px;
+  max-width: 170px;
+  accent-color: var(--mint);
+  border-radius: 2px;
+  border: 0;
+  background: #b5dbcc30;
+}
+.badge-record progress::-webkit-progress-bar { background: none; }
+.badge-record progress::-webkit-progress-value { background: var(--mint); }
+.badge-record progress::-moz-progress-bar { background: var(--mint); }
+.badge-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: none;
+  max-width: 240px;
+}
+.badge-arrows { display: flex; gap: 8px; }
+.badge-actions a, .badge-actions button, .badge-filters button {
+  border-radius: 7px;
+  min-height: 44px;
+  color: #d3eee6;
+  background: #a4ffe008;
+  border: 1px solid #d2f8e240;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+}
+.badge-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  flex: 1 0 100%;
+  background: var(--mint);
+  color: #042019;
+  text-decoration: none;
+}
+.badge-actions a::after, .badge-play::after { content: "↗"; font-size: 1.08rem; line-height: 1; }
+.badge-actions a:hover { background: #baffda; }
+.badge-actions button { width: 44px; font-size: 1.1rem; }
+.badge-actions button:hover, .badge-filters button:hover { border-color: var(--mint); color: var(--mint); }
+
+.progress-section .badge-panel { border-top: 0; }
+.badge-preview { display: flex; gap: 4px; }
+.badge-preview .badge-medal { width: 42px; }
+.progress-section .badge-panel__header div > span { color: var(--mint); font-size: .66rem; }
+.progress-section .badge-panel__header strong { font-size: 1.14rem; }
+.progress-section .details-icon { border-color: var(--edge); color: var(--mint); }
+.progress-section .badge-panel[open] .details-icon { transform: none; font-size: 0; }
+.progress-section .badge-panel[open] .details-icon::after { content: "−"; font-size: 1.2rem; }
+.progress-section summary:hover { color: var(--mint); }
+.badge-filters { display: flex; gap: 6px; margin-bottom: 18px; }
+.badge-filters button { padding-inline: 16px; }
+.badge-filters button[aria-pressed="true"] { color: var(--mint); border-color: #7bf6c086; background: #63fcb51a; }
+.badge-empty { margin: 10px 0 0; color: #c6dad4; font-size: .9rem; }
+.progress-section .badge-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(294px, 100%), 1fr));
+  gap: 12px;
+  padding-bottom: 24px;
+}
+.progress-section .badge-tile {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--ink);
+  text-decoration: none;
+}
+.progress-section .badge-tile.is-unlocked { border-color: #eab66966; background: linear-gradient(116deg, #2f2919, var(--ink)); }
+.progress-section .badge-tile:hover { border-color: var(--mint); background: #123029; }
+.badge-tile strong, .badge-tile span { display: block; overflow-wrap: anywhere; }
+.progress-section .badge-tile .badge-medal { display: grid; }
+.progress-section .badge-tile img { width: 100%; height: auto; filter: none; opacity: 1; }
+.progress-section .badge-tile:not(.is-unlocked) .badge-medal { filter: grayscale(.92); opacity: .76; }
+.progress-section .badge-tile strong { color: #f0f9f6; font-size: 1rem; margin: 5px 0; letter-spacing: -.015em; }
+.progress-section .badge-tile .badge-state { color: #a2b8b4; font-size: .68rem; letter-spacing: .04em; }
+.progress-section .is-unlocked .badge-state { color: var(--brass); }
+.progress-section .badge-tile .badge-task { color: #b7cac7; font-size: .82rem; line-height: 1.5; }
+.progress-section .badge-tile .badge-play {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  color: var(--mint);
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.progress-section .play-record > summary { font-size: .95rem; }
+.progress-section .arcade-insights strong { font-size: .92rem; }
+.progress-section .arcade-insights > * { background: var(--ink); }
+
+@media (max-width: 850px) {
+  .badge-feature { align-items: stretch; flex-direction: column; gap: 18px; }
+  .badge-actions { max-width: none; flex-wrap: nowrap; }
+  .badge-actions a { flex: 1 1 auto; }
+  .badge-actions button { flex: 0 0 44px; }
+  .badge-actions a, .badge-actions button, .badge-filters button,
+  .badge-tile, .badge-panel__header { scroll-margin-block-end: 120px; }
+  .badge-preview .badge-medal { width: 32px; }
+}
+@media (max-width: 620px) {
+  .progress-section .arcade-status { grid-template-columns: 1fr 1fr; }
+  .progress-section .arcade-status > div:nth-child(3) { padding-left: 0; border: 0; }
+  .progress-section .arcade-status span { font-size: 1.05rem; }
+  .progress-section .arcade-status small { font-size: .73rem; }
+  .progress-section #dailyChallenge { font-size: .82rem; }
+  .badge-feature { position: relative; padding: 72px 16px 16px; gap: 12px; }
+  .badge-spotlight { align-items: start; gap: 10px; }
+  .badge-icon { width: clamp(60px, 16vw, 88px); }
+  .badge-index {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    right: 120px;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .64rem;
+    letter-spacing: .05em;
+  }
+  .badge-caption h3 { margin-top: 0; font-size: 1.25rem; }
+  .badge-caption p { font-size: .82rem; }
+  .badge-record { margin-top: 8px; font-size: .68rem; }
+  .badge-arrows { position: absolute; top: 12px; right: 12px; gap: 6px; }
+  .badge-actions a { font-size: .84rem; padding: 9px 14px; gap: 4px; }
+  .badge-filters button { flex: auto; padding: 5px; font-size: .76rem; }
+  .progress-section .badge-panel__header { flex-wrap: wrap; column-gap: 10px; row-gap: 6px; }
+  .badge-panel__header > div { flex-basis: 100%; }
+  .progress-section #badgeSummary { flex-basis: auto; }
+  .progress-section .badge-tile { padding: 14px; grid-template-columns: 56px minmax(0, 1fr); }
+  .progress-section .play-record > summary > span { display: block; margin: 4px 0 0 1.2em; }
+}

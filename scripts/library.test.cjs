@@ -13,8 +13,9 @@ test('every released game has one catalog entry, local page, and visit hook', ()
   for (const game of lib.games) {
     assert.ok(hub.includes(`href="${game.path}"`), game.id);
     const html = fs.readFileSync(path.join(root, game.path), 'utf8');
-    assert.ok(html.includes('arcade-library.js?v=library-2'), game.id);
-    assert.ok(html.includes('arcade-visit.js?v=library-2'), game.id);
+    const version = ['rush', 'galaxy'].includes(game.id) ? 'library-4' : 'library-2';
+    assert.ok(html.includes('arcade-library.js?v=' + version), game.id);
+    assert.ok(html.includes('arcade-visit.js?v=' + version), game.id);
   }
 });
 
@@ -108,6 +109,19 @@ test('daily mode survives storage and only catalog-approved destinations can be 
   assert.equal(lib.destination({id: 'soulWorld', mode: 'daily'}), 'pepe-soul-world/index.html');
   assert.equal(lib.destination({id: 'https://evil.example'}), null);
   assert.deepEqual(lib.sanitize({recent: [{id: 'soulWorld', at: 10, mode: 'practice', path: '//evil.example'}]}).recent, [{id: 'soulWorld', at: 10}]);
+});
+
+test('new modes survive another game visit and cannot redirect other cabinets', () => {
+  const keys = lib.visit(null, 'rush', 10, 'keys');
+  const both = lib.visit(keys, 'galaxy', 20, 'rift');
+  const state = lib.visit(both, 'hands', 30, 'rift');
+  assert.deepEqual(lib.continuations(state).map(lib.destination), [
+    'emerald-hands.html', 'emerald-galactic-heroes.html?mode=rift', 'shard-rush.html?mode=keys',
+  ]);
+  for (const mode of ['keys', 'daily', 'rift&other=1', ['rift'], true, null]) {
+    assert.equal(lib.destination({id: 'galaxy', mode}), 'emerald-galactic-heroes.html');
+  }
+  assert.equal(lib.destination({id: 'rush', mode:'rift'}), 'shard-rush.html');
 });
 
 test('continue shelf orders real visits first, adds known saved games and never fabricates timestamps', () => {

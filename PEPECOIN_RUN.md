@@ -1,4 +1,40 @@
-# PepeCoin Emerald Run development pass — October 11, 2026
+# PepeCoin Emerald Run
+
+## Practice in the Route Atlas
+
+Choose **Practice** at launch or on the results screen. Pick any of the 24 regions, including the Grand Tour. After a crash the atlas highlights the region where you fell. Selecting a region starts a fresh road there and replaces the previous retry in this tab.
+
+Reach the next route marker or use **End practice** to stop early. The last region runs for 840 m. Practice starts at the opening speed with no powers carried over. The distance counter and progress bar track this region. Watch the route card for coaching specific to the section, from low-gravity jumps to ringing the three bells.
+
+Cross the gold finish line to clear the region. Pickups and obstacles from the next region stay beyond the finish. Choose **Next Region** to advance on a fresh road or **Retry Region** to keep the same terrain and see your previous jumps. **Full Run** starts a scored road in Jade Valley. At the end of Beyond All Worlds, reopen **Practice** to find unfinished regions. You can clear the atlas in any order.
+
+The atlas shows each region's best completed score, farthest incomplete distance or untried status. Only a successful finish updates the best score. The visit ends on reload or when the page closes. Practice never writes arcade records, badges or rewards.
+
+To check progression, clear Jade Valley, choose Next Region, stop early and reopen the atlas. Expect one clear and partial progress in Cosmic Causeway. Retry Jade Valley and crash to confirm the earlier clear survives. Reload to confirm progress returns to zero and the saved arcade best is unchanged.
+
+The [cover artwork](assets/pepecoin-run/emerald-ascent-v1.json) uses the supplied Lineage Stone medallion as a reference. The [region artwork](assets/pepecoin-run/valley-skies-v1.json) appears in the atlas and on the road through Tempest Reach, Stormbreak and Emerald Grove. Both files list the exported images and generation prompts.
+
+## Perfect Vault and Crystal Dash
+
+The [Lineage coin](assets/pepecoin-run/lineage-coin-v1.json) shows a gold smile and an emerald face during Crystal Dash and protective rides. When the protection ends the classic coin returns. A magnet pickup alone leaves the classic coin in place. The trail follows the player's path and turns off with reduced motion.
+
+Jump when the coin reaches the cyan chevrons. Clearing a purple spike near the top of an unprotected jump earns a Dash charge. The two cyan diamonds beside the coin show the current bank. Press **X** or tap **Dash** just before a spike to break through it. A shrinking cyan ring shows the remaining window. A missed dash expires, but collecting a protective ride before the dash hits returns the unused charge. Pausing freezes the window. Perfect Vault and Crystal Dash grant no extra score or currency.
+
+**Retry Same Road** draws the preceding attempt's jumps as dashed arcs on the same terrain. Only the most recent 256 unprotected jumps are retained in the tab. Traces are visual, with no input playback. The results show perfect vaults and dash hits. A new road clears the trace. Sound and Game info return keyboard focus to the running game.
+
+The opening challenge previously depended on a random roll. A missing spike could let a stationary player collect enough automatic power-ups to earn a high rank. Every ordinary road now starts with a spike at world coordinate 760. When adjacent samples on the opening approach differ by more than 18% of the normalized chart range, a short level stretch leads to a spike at 850 instead. The ground blends back into a smoothed profile before the first gold frog at 1,600. The raw prices still drive the market readout. The first hazard consumes no extra random draws. Cosmic Disco retains its 16,800-unit recurrence.
+
+The 140 ms tolerance either side of the jump apex, two-charge cap and 1.2-second dash window are provisional gameplay choices. The chevrons predict a clearable approach at the estimated speed. They can disappear where the predicted apex jump is unsafe.
+
+### Verification
+
+Run `node --test scripts/frame-clock.test.cjs` and `npm run test:browser -- scripts/browser/runner-depth scripts/browser/arcade-deep-play`. The controller tests cover banking, timing, pause, overlap with other powers, retry traces, opening fairness and seeded generation. Chrome covered an actual timed Space jump on the previously impossible chart peak and a retry on the same road.
+
+An additional 60 Hz controller sweep used 48 seeded starts each on flat, gently rolling and repeating steep prices. All 144 idle runs crashed before gold. On all 144 retries, a scripted jump at the cue earned a perfect vault and reached gold. This samples the opening, with human play, physical phone input and other chart shapes still to verify.
+
+In a separate practice check, a scripted player jumped at the first frame on or after each cyan marker. It reached all 24 finishes on flat, rolling and steep sample charts without a dash, a distance skip or a recorded arcade session. The rolling-chart playthrough is part of the controller tests. These runs use a fixed random sequence, so they cover a sample of possible roads.
+
+## Historical development pass — October 11, 2026
 
 The runner keeps its existing endless score loop and isolated `pepecoin-emerald-run-v1` best score. This pass repairs course continuity and run lifecycle and adds an accessible jump control, landing buffer and visible rank progression. It is a local finishing candidate: core controls/results/replay and progression fixtures pass, with human balance and physical-device gates still open.
 

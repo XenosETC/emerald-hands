@@ -1,4 +1,54 @@
-# Pepe Tower Defense development pass — October 11, 2026
+# Pepe Tower Defense
+
+## Current campaign
+
+Choose one of six battlegrounds using the previews or the drop-down menu. The displayed battlefield uses the same routes and pads as combat. Turn on **Show route guide** to trace the path to the relic. Twinroot Grove has two lanes. Tideglass Harbor has eight pads. Each map has its own record and build checkpoint.
+
+Start with 180 defense shards and 100 relic health. A fresh defense opens in build mode. Select a defender, then choose a pad on the map or use a numbered pad button. **Plan placement** previews coverage before spending. Send waves deliberately with **Start Wave**, the entry portal or **W**. Dropping a dragged defender on the portal leaves the wave idle. Defend all 50 waves, including major bosses on 20, 35 and 50.
+
+## Undo during build breaks
+
+Choose **Undo** or press **U** to reverse the most recent successful placement, upgrade, move or sale. Finish or cancel a pending move or placement preview first. The button's tooltip names the next edit and pad. After an undo the affected pad gets focus.
+
+The last 12 edits are kept in this tab for the current build break. Starting a wave, returning to Maps, restarting, finishing a defense or reloading clears that history. Purchases and sales made during combat cannot be undone.
+
+Undoing a purchase restores the exact cost and removes its mastery credit. Undoing a sale restores the defender and takes back the original refund. Elapsed cooldown and trap time still count. Target changes on surviving defenders stay in effect. A successful undo updates the ordinary build checkpoint. The undo stack itself stays out of the save.
+
+If another tab changes the same build, Undo refuses to overwrite it. Use Maps to load the latest checkpoint. If browser storage is unavailable, edits and undo still work in memory. Reloading can lose those changes.
+
+## Coverage during build breaks
+
+Choose **Coverage** or press **C** between waves. A red dashed stretch is outside direct fire. Green marks the range of one defender and gold marks two or more. The percentages measure road length, with a separate reading for each lane in Twinroot Grove. The overlap percentage is part of the covered total.
+
+Try **Plan placement**, select a defender and compare two empty pads. The overlay includes the proposed defender before you spend any shards. Cancel to restore the current reading or build to keep the change. The overlay closes when combat begins. It excludes Thornkeeper traps, splash and Nova. Fire rate and enemy speed also affect how many hits land.
+
+## Focus Fire and ambushes
+
+| Action | Controls | Effect |
+| --- | --- | --- |
+| Focus Fire | Tap a foe or press **F** | Mark one target. The first keyboard selection chooses the earliest estimated arrival at the relic. **F** again cycles the remaining threats. |
+| Ambush | Tap an empty stretch of road, choose **Ambush** or press **Z** | Prioritize enemies in the cyan circle. **Z** starts near the selected defender's pad or pad 1, then cycles pads. |
+| Release | Press **X**, choose **Clear** or tap the mark again | Return to normal targeting. A single mark ends when its foe dies or breaches. All orders expire at the end of the wave. |
+
+Only one order can be active. A defender prioritizes marked enemies in range and uses its own targeting preference to break ties. If there are no eligible marked enemies, normal targeting applies. Thornkeeper traps and Nova retain their usual behavior. The gold lines indicate direct attackers in range. The arrival estimate includes current movement, slow expiry and the selected game speed. Future attacks can change it.
+
+The 92-unit ambush radius and targeting controls are prototype balance choices. Orders are free, affect direct target selection only and grant no extra damage or rewards.
+
+Direct hits have a different effect for each defender. Ordered hits use gold for Focus and cyan for Ambush. Watch the entry portal for a major boss's seal. These effects follow the combat clock and stop on pause. Reduced motion disables them and camera shake.
+
+## Save behavior
+
+Build phases save locally. The map previews show the saved wave for each checkpoint. Returning to Maps during a wave restores the last build break when you resume. Live enemies, orders, traps and mid-wave earnings do not carry over. Use **Resume** to continue. When an existing checkpoint is present, **Start New Defense** requires a second confirmation. Escape or a change of map cancels it.
+
+An older tab checks the saved build before writing or clearing it. If it has changed, reopen Maps to load the current build. This comparison protects against stale writes but cannot coordinate simultaneous operations across tabs atomically. Use one tab per campaign. Blocked or full browser storage can prevent recovery.
+
+## Verification
+
+Run `node --test scripts/tower-visual-art.test.cjs` for combat and checkpoint tests, including simulated 50-wave clears with earned shards on all six maps. Run `npm run test:browser -- scripts/browser/tower scripts/browser/arcade-deep-play` for browser checks. Additional local Chrome checks exercised held Enter, stale tabs, portal drops and touch orders on a 320 × 568 emulated display. Automated wins use scripted purchases and Nova timing. Human balance, physical touch devices and hosted performance remain open.
+
+## Historical development pass — October 11, 2026
+
+The following notes describe the earlier 12-wave campaign.
 
 Local finishing candidate; costs, tower statistics, waves and mastery thresholds are unchanged.
 
