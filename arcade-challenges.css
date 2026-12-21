@@ -124,7 +124,7 @@
   .slide-positions button[data-slide] { justify-content:center; text-align:center; font-size:.76rem; padding:3px; }
   .slide-positions button[data-slide]::before { display:none; }
 }
-@media (max-width:680px) {
+@media (max-width:720px) {
   .spotlight .challenge-art { inset:0 0 auto; height:clamp(190px,48vw,270px); border-radius:14px 14px 0 0; }
   .spotlight:has(.challenge-art) { background:#092220; }
   .spotlight:has(.challenge-art)::before { background:linear-gradient(0deg,#092220,transparent 40%); }
