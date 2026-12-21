@@ -13,6 +13,10 @@ test("challenge instructions, keyboard selection and exact return links for each
   await next.press("ArrowRight");
   await expect(slide).toContainText("Daily Vault");
   await page.keyboard.press("ArrowRight");
+  await expect(slide).toContainText("Boss Gauntlet");
+  await page.keyboard.press("ArrowRight");
+  await expect(slide).toContainText("Secret Sprint");
+  await page.keyboard.press("ArrowRight");
   await expect(slide).toContainText("Key Rush");
 
   for (const [title, mode, path, selected] of [

@@ -20,7 +20,7 @@
   const defaultNotice = notice.textContent;
   const grid = document.querySelector(".game-grid");
   const viewButtons = [...document.querySelectorAll("[data-view]")];
-  const modeNames = { daily: "Daily Vault", keys: "Key Rush", rift: "Rift Run" };
+  const modeNames = { daily: "Daily Vault", keys: "Key Rush", rift: "Rift Run", gauntlet: "Boss Gauntlet", sprint: "Secret Sprint" };
   let view = "grid";
   const clearFilters = document.createElement("button");
   clearFilters.type = "button";
@@ -222,6 +222,17 @@
   }
 
   function recentInfo(item, game, progress) {
+    if (item.mode === "gauntlet") {
+      const records = window.ArcadeChallenges.snapshot();
+      const wins = Object.keys(records.gauntlets).length;
+      return { label:"Boss Gauntlet", summary:wins ? `${wins}/6 maps cleared` : "3 bosses · 6 relic HP",
+        goal:"Counter each boss and guard the relic.", action:"Open Boss Gauntlet" };
+    }
+    if (item.mode === "sprint") {
+      const { sprint } = window.ArcadeChallenges.snapshot();
+      return { label:"Secret Sprint", summary:sprint === null ? "3 secret routes" : `Best ${sprint}/15`,
+        goal:sprint === 15 ? "Perfect sprint!" : "Catch all 15 crystals in a single sprint.", action:"Open Secret Sprint" };
+    }
     if (item.mode === "keys") {
       const keys = window.ShardRushKeys;
       const best = keys.best(storage);
@@ -297,7 +308,7 @@
       state = readLibrary();
       render();
     }
-    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key || event.key === "shard-rush-keys-v1") render();
+    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key || event.key === "shard-rush-keys-v1" || event.key === window.ArcadeChallenges?.key) render();
   });
   window.addEventListener("arcade:progress-ready", render);
   window.addEventListener("focus", render);

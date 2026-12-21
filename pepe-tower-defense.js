@@ -7,11 +7,13 @@
   const checkpointHint = document.querySelector("#checkpointHint");
   const checkpointStore = window.EmeraldTowerCheckpoint;
   const mapCatalog = window.EmeraldTowerMaps;
+  const bossEngine = window.EmeraldTowerBosses;
   const mapSelect = document.querySelector("#mapSelect");
   const mapDescription = document.querySelector("#mapDescription");
   const mapRecord = document.querySelector("#mapRecord");
   const mapLabel = document.querySelector("#mapLabel");
   const mapMenuButton = document.querySelector("#mapMenuButton");
+  const mapMenuTitle = mapMenuButton.title;
   const routePreviewToggle = document.querySelector("#routePreviewToggle");
   const planPlacementButton = document.querySelector("#planPlacementButton");
   const placementTools = document.querySelector("#placementTools");
@@ -186,9 +188,13 @@
   };
 
   const RELIC_MAX_HEALTH = 100;
+  const GAUNTLET_HEALTH = 6;
+  const GAUNTLET_WAVES = [20,35,50];
+  const challengeRequest = new URLSearchParams(location.search);
+  const openGauntlet = challengeRequest.get("challenge") === "gauntlet";
   let rememberedMap;
   try { rememberedMap = localStorage.getItem("pepe-tower-defense-selected-map"); } catch { /* default map */ }
-  let activeMap = mapCatalog.get(rememberedMap) || mapCatalog.maps[0];
+  let activeMap = (openGauntlet && mapCatalog.get(challengeRequest.get("map"))) || mapCatalog.get(rememberedMap) || mapCatalog.maps[0];
   let relicBase = activeMap.relic;
   let path = activeMap.routes[0];
   let pads = activeMap.pads;
@@ -267,7 +273,12 @@
     return plan;
   }
   const wavePlans = Array.from({ length: CAMPAIGN_WAVES }, (_, i) => buildWavePlan(i + 1));
-  function currentWavePlan() { return wavePlans[Math.min(CAMPAIGN_WAVES - 1, Math.max(0, state.wave - 1))]; }
+  let trial = null;
+  function relicCapacity() { return trial?.gauntlet ? GAUNTLET_HEALTH : RELIC_MAX_HEALTH; }
+  function trialTitle() {
+    return trial?.gauntlet ? `Gauntlet ${trial.gauntlet.rounds.length+1}/${GAUNTLET_WAVES.length}` : "Boss Trial";
+  }
+  function currentWavePlan() { return trial || wavePlans[Math.min(CAMPAIGN_WAVES - 1, Math.max(0, state.wave - 1))]; }
   function arrivalDelay(plan, nextIndex) {
     const raw = unscaledArrivalDelay(plan, nextIndex);
     if (plan.majorBoss && nextIndex >= plan.bossIndex && nextIndex <= plan.bossIndex + plan.escort.length + 1) return raw;
@@ -359,6 +370,7 @@
     return forecast;
   }
   function waveBrief(plan) {
+    if (trial) return `${trialTitle()} · ${enemyTypes[plan.majorBoss].name} leads ${plan.escort.length} guards, 1.1s apart. Complete a counter and stop the boss. ${trial.gauntlet ? "Relic damage carries over. A loss ends the gauntlet." : "Guard leaks cost relic health."}`;
     const counts = {};
     for (const kind of plan.kinds) counts[kind] = (counts[kind] || 0) + 1;
     const lanes = activeMap.routes.length > 1 ? ` Ordinary arrivals alternate upper/lower lanes.${plan.majorBoss ? ` The major boss and its guards use the ${mapCatalog.routeFor(activeMap,plan,plan.bossIndex)===0?"upper":"lower"} lane.` : " Minor bosses follow the alternating arrival order."}` : "";
@@ -420,6 +432,7 @@
   }
 
   function recordMastery(type, field, delta = 1) {
+    if (trial) return;
     // Merge only this tab's edits. Another map may have earned mastery since
     // launch. Blocked writes stay in memory and cancel out on undo.
     pendingMastery[type][field] += delta;
@@ -556,6 +569,9 @@
   function openMapMenu() {
     if(window.EmeraldArcade?.isPaused?.())return;
     saveBuildCheckpoint();state.playing=false;state.waveActive=false;
+    trial = null;
+    mapMenuButton.textContent = "Maps";
+    mapMenuButton.title = mapMenuTitle;
     overlay.classList.remove("is-hidden");
     chooseBattleground(activeMap.id);mapSelect.focus();
   }
@@ -636,6 +652,7 @@
   }
 
   function saveBuildCheckpoint() {
+    if (trial) return false;
     if (!state.playing || state.waveActive || movingTower) return false;
     if (!checkpointStore) return checkpointWarning("Build-break saving is unavailable.");
     const data = checkpointStore.normalize({ version: activeMap === mapCatalog.legacy ? 1 : 2, mapId:activeMap.id, layoutVersion:activeMap.version, wave: state.wave, score: state.score, shards: state.shards,
@@ -711,7 +728,9 @@
 
   function resetGame(saveCheckpoint = true) {
     pendingRestart = null;
-    window.EmeraldArcade?.beginSession("towerDefense", "pepe-tower-defense.html");
+    if (!trial?.gauntlet) window.ArcadeChallenges?.selectMode(null);
+    else if (!trial.gauntlet.rounds.length) window.ArcadeChallenges?.selectMode("gauntlet", activeMap.id);
+    if (!trial) window.EmeraldArcade?.beginSession("towerDefense", "pepe-tower-defense.html");
     clearBattlefield();
     waveMetrics = null; lastWaveReport = null; reportUnread = false;
     renderWaveReport();
@@ -733,6 +752,72 @@
     if (saveCheckpoint) saveBuildCheckpoint();
     last = null;
     raf = requestAnimationFrame(loop);
+  }
+
+  // A drill uses the map's real combat, with only the boss and its guard.
+  // The campaign checkpoint stays in place, even if the player leaves mid-wave.
+  function startGauntlet(previous) {
+    // Only the intermission can offer the next round. A fresh launch always
+    // starts with all six HP, regardless of this map's campaign checkpoint.
+    const run = previous || { rounds:[], hp:GAUNTLET_HEALTH };
+    startTrial(GAUNTLET_WAVES[run.rounds.length], run);
+  }
+
+  function startTrial(wave, gauntlet = null) {
+    if (state.playing || window.EmeraldArcade?.isPaused?.()) return;
+    const plan = wavePlans[wave - 1];
+    if (!plan?.majorBoss) return;
+    const kinds = [plan.majorBoss, ...plan.escort];
+    trial = { ...plan, kinds, count:kinds.length, bossIndex:0, counters:0, gauntlet };
+    resetGame(false);
+    state.wave = wave;
+    state.vault = gauntlet ? gauntlet.hp : RELIC_MAX_HEALTH;
+    state.shards = 500;
+    mapMenuButton.textContent = "Exit";
+    mapMenuButton.title = gauntlet ? "End this gauntlet and return to maps" : "Leave Boss Trials";
+    checkpointHint.textContent = gauntlet ? "Relic damage carries over. Exit ends the gauntlet." : "Practice only. No campaign saves or rewards.";
+    scoutingWave = 0;
+    const lineup = ["ballista","pepe","hero","alchemist","shard","hero","archer","pepe","ballista"];
+    // Short firing lanes need more opening damage. Keep actual boss HP and speed.
+    const reinforced = wave === 50 && ["twinroot-grove","tideglass-harbor","floodgate-delta"].includes(activeMap.id);
+    pads.forEach((pad, index) => {
+      const type = lineup[index];
+      const spec = towerTypes[type];
+      const tiers = {power:wave === 20 ? 3 : 4, special:0, utility:2};
+      if (reinforced && [0,2,5].includes(index)) tiers.power++;
+      if (wave === 20 && activeMap.id === "twinroot-grove" && [0,2].includes(index)) tiers.power++;
+      const invested = spec.cost + PATH_KEYS.reduce((sum, key) => sum + PATH_COSTS.slice(0, tiers[key]).reduce((a,b) => a+b, 0), 0);
+      const tower = {...spec, pad, type, x:pad.x, y:pad.y, invested, tiers,
+        heroSlot:type === "hero" ? (index === 2 ? 0 : 1) : null, targetMode:"first",
+        combatDamage:0, combatKills:0, cooldown:0, attackPulse:0, upgradePulse:0, evolvePulse:0, aimAngle:-Math.PI/5};
+      rebuildTowerStats(tower);
+      towers.push(tower);
+    });
+    selectTower("pepe");
+    inspectedTower = towers[0];
+    setCommandView("manage");
+    waveButton.textContent = gauntlet ? `Start round ${gauntlet.rounds.length + 1}` : "Start trial";
+    statusLabel.textContent = trialTitle() + " · " + enemyTypes[plan.majorBoss].name;
+    statusMeta.textContent = "Complete a counter and defeat the boss.";
+    updateHud();
+    canvas.focus();
+  }
+
+  function finishTrial() {
+    const { wave, counters, gauntlet } = trial;
+    const breached = !!waveMetrics.leaks[trial.majorBoss];
+    const passed = !breached && counters > 0 && state.vault > 0;
+    const lost = waveMetrics.hpLost;
+    const result = { wave, passed, lost, counters, breached };
+    if (passed) window.ArcadeChallenges?.recordTrial(activeMap.id, wave, lost);
+    if (gauntlet) {
+      const rounds = [...gauntlet.rounds, { ...result }];
+      const won = passed && rounds.length === GAUNTLET_WAVES.length;
+      result.gauntlet = { rounds, hp:state.vault, won };
+      if (won) window.ArcadeChallenges?.recordGauntlet(activeMap.id, GAUNTLET_HEALTH - state.vault);
+    }
+    openMapMenu();
+    window.EmeraldTrials?.show(activeMap, result);
   }
 
   function resetAndLaunch(event) {
@@ -760,6 +845,7 @@
 
   function endGame(title) {
     if (!state.playing) return;
+    if (trial) return finishTrial();
     buildHistory.length = 0;
     updateUndoTitle();
     fireOrder = null;
@@ -826,6 +912,13 @@
     updateHud();
   }
 
+  function startBossPhase(enemy) {
+    const route = activeMap.routes[enemy.routeId || 0] || activeMap.routes[0];
+    const target = route[enemy.pathIndex || 1];
+    enemy.bossPhase = bossEngine.create(enemy.kind, Math.atan2(target.y - enemy.y, target.x - enemy.x));
+    return enemy.bossPhase;
+  }
+
   function spawnEnemy() {
     const plan = currentWavePlan();
     const spawned = state.waveSpawnTotal - state.spawnLeft;
@@ -838,7 +931,11 @@
     const boss = spec.boss;
 
     if (boss) {
-      if (plan.majorBoss) battleFx?.entrance(enemies[enemies.length - 1]);
+      if (plan.majorBoss) {
+        const major = enemies[enemies.length - 1];
+        startBossPhase(major);
+        battleFx?.entrance(major);
+      }
       statusLabel.textContent = spec.name + " entering";
       statusMeta.textContent = plan.majorBoss ? "Strong targeting: boss · First targeting: guards near the relic" : "focus fire the corrupted vault breaker";
       screenShake = Math.max(screenShake, 10);
@@ -856,12 +953,14 @@
     shardLabel.textContent = state.shards;
     waveLabel.textContent = Math.min(CAMPAIGN_WAVES, state.wave);
     const cleared = Math.min(CAMPAIGN_WAVES, Math.max(0, state.wave - 1));
-    campaignProgress.max = CAMPAIGN_WAVES;
+    campaignProgress.max = trial ? 1 : CAMPAIGN_WAVES;
     const brief = state.wave > CAMPAIGN_WAVES ? `Campaign complete - all ${CAMPAIGN_WAVES} waves defended.` : waveBrief(currentWavePlan());
     if (wavePreview.textContent !== brief) wavePreview.textContent = brief;
     updateScouting();
-    campaignProgress.value = cleared;
-    campaignLabel.textContent = `${cleared} / ${CAMPAIGN_WAVES} waves cleared · ${state.vault} relic health`;
+    campaignProgress.value = trial ? Math.min(1,trial.counters) : cleared;
+    campaignLabel.textContent = trial
+      ? `${trialTitle()} · ${trial.counters ? "Counter complete" : "Complete a counter"} · ${state.vault} relic health`
+      : `${cleared} / ${CAMPAIGN_WAVES} waves cleared · ${state.vault} relic health`;
     campaignProgress.setAttribute("aria-valuetext", campaignLabel.textContent);
     vaultLabel.textContent = state.vault;
     mapPlanText.textContent = activeMap.tactics || "Cover the alternating bends and keep a finishing defender near the relic. Ballista and acid can focus bosses while rapid First fire catches guards.";
@@ -907,6 +1006,7 @@
     waveButton.hidden = state.waveActive || Boolean(plannedPad);
     nextWaveHint.textContent = state.wave > CAMPAIGN_WAVES ? `${CAMPAIGN_WAVES}/${CAMPAIGN_WAVES} waves defended` : `Wave ${plan.wave}/${CAMPAIGN_WAVES} - ${plan.name} - ${plan.count} foes`;
     const boss = enemies.find(enemy => enemy.hp > 0 && enemy.boss);
+    window.EmeraldTrials?.update(state, plan, boss, combatSpeed, !!trial);
     const forecast = updateArrivalForecast();
     const queuedBoss = state.waveActive ? forecast.boss : null;
     const nextIndex = state.waveSpawnTotal - state.spawnLeft;
@@ -1445,7 +1545,15 @@
       enemy.acidTimer = Math.max(0, (enemy.acidTimer || 0) - dt);
       if (!enemy.acidTimer) enemy.armorBreak = 0;
       const slowedTime = Math.min(dt, enemy.slowTimer);
-      let travel = enemy.speed * (dt - slowedTime * (enemy.slowStrength || 0) * (1 - (enemy.slowResistance || 0)));
+      const slow = (enemy.slowStrength || 0) * (1 - (enemy.slowResistance || 0));
+      let travel = enemy.speed * (dt - slowedTime * slow);
+      if (enemy.bossPhase) {
+        const order = orderEffect(enemy);
+        const slowedTravel = bossEngine.step(enemy.bossPhase, slowedTime, order);
+        const normalTravel = bossEngine.step(enemy.bossPhase, dt - slowedTime, order);
+        if (trial) trial.counters = enemy.bossPhase.counters;
+        travel = enemy.speed * (slowedTravel * (1 - slow) + normalTravel);
+      }
       enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
       if (!enemy.slowTimer) enemy.slowStrength = 0;
       enemy.hitFlash = Math.max(0, enemy.hitFlash - dt * 5);
@@ -1456,6 +1564,7 @@
         const dx = target.x - enemy.x;
         const dy = target.y - enemy.y;
         const dist = Math.hypot(dx, dy);
+        if (enemy.bossPhase && dist > 0) enemy.bossPhase.heading = Math.atan2(dy, dx);
         if (dist > travel) {
           thornContact(enemy,enemy.x,enemy.y,enemy.x+(dx/dist)*travel,enemy.y+(dy/dist)*travel);
           if(enemy.hp<=0)break;
@@ -1479,7 +1588,7 @@
           relicHitFlash = 1;
           screenShake = Math.max(screenShake, (enemy.boss || enemy.kind === "boss") ? 16 : 8);
           statusLabel.textContent = "Relic base hit";
-          statusMeta.textContent = `-${damage} health · Relic ${state.vault} / ${RELIC_MAX_HEALTH} HP`;
+          statusMeta.textContent = `-${before - state.vault} health · Relic ${state.vault} / ${relicCapacity()} HP`;
           if (!state.vault) { endGame("The relic base was destroyed"); return; }
           break;
         }
@@ -1487,8 +1596,8 @@
     }
   }
 
-  // An order only changes the choice among legal direct targets. It never
-  // modifies a tower's own saved priority, damage, range or attack timer.
+  // Orders select among legal targets and can interrupt a major boss. The
+  // defender's saved priority, damage, range and attack timer stay unchanged.
   function prioritized(enemy) {
     if (!fireOrder) return false;
     const zone = fireOrder.zone;
@@ -1522,14 +1631,35 @@
   // the unexpired portion of a slow. Future hits and new effects are unknown.
   function secondsToRelic(enemy) {
     const route = activeMap.routes[enemy.routeId || 0] || path;
-    const normal = mapCatalog.remaining(enemy, route) / enemy.speed;
+    let normal = mapCatalog.remaining(enemy, route) / enemy.speed;
     const slow = (enemy.slowStrength || 0) * (1 - (enemy.slowResistance || 0));
-    const slowedTime = Math.min(enemy.slowTimer || 0, normal / (1 - slow));
-    return (normal + slowedTime * slow) / combatSpeed;
+    const slowTimer = enemy.slowTimer || 0;
+    const phase = enemy.bossPhase;
+    let elapsed = 0;
+    if (phase && phase.speed !== 1) {
+      const both = Math.min(phase.remaining, slowTimer, normal / (phase.speed * (1 - slow)));
+      normal = Math.max(0, normal - both * phase.speed * (1 - slow));
+      const boostOnly = Math.min(phase.remaining - both, normal / phase.speed);
+      normal = Math.max(0, normal - boostOnly * phase.speed);
+      elapsed = both + boostOnly;
+    }
+    const slowedTime = Math.min(Math.max(0, slowTimer - elapsed), normal / (1 - slow));
+    return (elapsed + normal + slowedTime * slow) / combatSpeed;
+  }
+
+  // The first matching key or button press can reach a winding-up boss even
+  // inside an escort pack. Further presses retain the normal target cycle.
+  function counterTarget(command) {
+    const target = enemies.find(enemy => enemy.hp > 0 && enemy.bossPhase?.stage === "windup"
+      && enemy.bossPhase.command === command && !enemy.bossPhase.assisted && enemy.bossPhase.progress < 1);
+    if (target) target.bossPhase.assisted = true;
+    return target;
   }
 
   function cycleFocus() {
     if (!canOrder()) return false;
+    const boss = counterTarget("focus");
+    if (boss) return issueOrder({ enemy: boss });
     const rows = enemies.filter(enemy => enemy.hp > 0).map(enemy => ({ enemy, eta: secondsToRelic(enemy) }));
     if (!rows.length) return false;
     rows.sort((a,b) => a.eta - b.eta || enemyBreachDamage(b.enemy) - enemyBreachDamage(a.enemy));
@@ -1552,6 +1682,8 @@
 
   function cycleAmbush() {
     if (!canOrder()) return false;
+    const boss = counterTarget("ambush");
+    if (boss) return issueOrder({ zone: { x: boss.x, y: boss.y } });
     const index = fireOrder?.padIndex === undefined ? Math.max(0, pads.indexOf(inspectedTower?.pad))
       : (fireOrder.padIndex + 1) % pads.length;
     return issueOrder({ zone: nearestRoad(pads[index]), padIndex: index });
@@ -1631,7 +1763,7 @@
     return Math.max(0, (enemy.armor || 0) - (enemy.acidTimer > 0 ? enemy.armorBreak || 0 : 0));
   }
   function healthDamageAfterArmor(enemy, damage, armorPierce = 0) {
-    return damage * (1 - effectiveArmor(enemy) * (1 - armorPierce));
+    return damage * (1 - effectiveArmor(enemy) * (1 - armorPierce)) * (enemy.bossPhase?.damage ?? 1);
   }
   function applyAcid(enemy, tower) {
     const strength = enemy.boss || enemy.kind === "boss" || enemy.kind === "warboss" ? tower.bossArmorBreak : tower.armorBreak;
@@ -1643,6 +1775,7 @@
   function applyHealthDamage(enemy, damage, owner) {
     const before = enemy.hp;
     enemy.hp -= damage;
+    if (enemy.bossPhase) bossEngine.hit(enemy.bossPhase, Math.min(before, damage) / enemy.maxHp);
     if (!owner) return;
     const removed = Math.max(0, Math.min(before, damage));
     if (!Number.isFinite(removed) || !removed) return;
@@ -1665,7 +1798,7 @@
     if (splash) {
       bursts.push({ x: enemy.x, y: enemy.y, r: 0, max: splash, color: "#d8b45f", life: 0.32 });
       for (const other of enemies) {
-        if (other !== enemy && distance(enemy.x, enemy.y, other.x, other.y) < splash) applyHealthDamage(other, damage * 0.45 * (1 - effectiveArmor(other)), owner);
+        if (other !== enemy && distance(enemy.x, enemy.y, other.x, other.y) < splash) applyHealthDamage(other, healthDamageAfterArmor(other, damage * .45), owner);
       }
     }
   }
@@ -1778,6 +1911,11 @@
       const enemy = enemies[i];
       if (enemy.hp > 0) continue;
       enemies.splice(i, 1);
+      if (trial && enemy.bossPhase) trial.counters = enemy.bossPhase.counters;
+      if (enemy.isEscort) {
+        const tyrant = enemies.find(foe => foe.hp > 0 && foe.bossPhase?.kind === "tyrant");
+        if (tyrant) bossEngine.guardDown(tyrant.bossPhase);
+      }
       battleFx?.defeat(enemy, orderEffect(enemy));
       if (fireOrder?.enemy === enemy) releaseMark(enemy, true);
       if (state.waveActive && waveMetrics) waveMetrics.defeated++;
@@ -1861,6 +1999,7 @@
       statusMeta.textContent = `${state.spawnLeft + enemies.length} corrupt units in this wave`;
     }
     if (state.spawnLeft <= 0 && enemies.length === 0) {
+      if (trial) return finishTrial();
       fireOrder = null;
       finishWaveReport(true);
       state.waveActive = false;
@@ -2387,16 +2526,18 @@
       ctx.strokeStyle = "#89f3ff";
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#072731";
-      ctx.beginPath();
-      const labelX = clamp(x,58,W-58);
-      const labelTop = Math.max(4, y-AMBUSH_RADIUS-16);
-      ctx.roundRect(labelX-52, labelTop,104,28,8);
-      ctx.fill();
-      ctx.fillStyle = "#aafbff";
-      ctx.font = "bold 18px Arial";
-      ctx.textAlign = "center";
-      ctx.fillText("AMBUSH",labelX,labelTop+20);
+      if (!enemies.some(enemy => enemy.bossPhase && prioritized(enemy))) {
+        ctx.fillStyle = "#072731";
+        ctx.beginPath();
+        const labelX = clamp(x,58,W-58);
+        const labelTop = Math.max(4, y-AMBUSH_RADIUS-16);
+        ctx.roundRect(labelX-52, labelTop,104,28,8);
+        ctx.fill();
+        ctx.fillStyle = "#aafbff";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("AMBUSH",labelX,labelTop+20);
+      }
     } else {
       const enemy = fireOrder.enemy;
       // Trace the remaining route, including the correct Grove branch, and
@@ -2448,7 +2589,12 @@
   }
 
   function drawEnemies() {
-    for (const enemy of enemies) {
+    // A faster guard can overtake the boss. Keep the boss and its telegraph
+    // readable without reordering the combat or targeting arrays.
+    const major = enemies.find(enemy => enemy.bossPhase);
+    if (major) battleFx?.boss(ctx, major);
+    const order = major ? [...enemies.filter(enemy => enemy !== major), major] : enemies;
+    for (const enemy of order) {
       const hp = clamp(enemy.hp / enemy.maxHp, 0, 1);
       const sprite = enemySprites[enemy.kind] || enemySprites.grunt;
       ctx.save();
@@ -2474,7 +2620,7 @@
         ctx.fillText(reduction ? "ACID -" + reduction : "ACID", 0, -enemy.radius - 23);
         ctx.fillRect(-12, enemy.radius + 10, 24, 3);
       }
-      if (["warboss","tyrant","sovereign"].includes(enemy.kind)) {
+      if (!(battleFx && enemy.bossPhase) && ["warboss","tyrant","sovereign"].includes(enemy.kind)) {
         ctx.fillStyle = "#ffd86b"; ctx.font = "bold 13px Arial"; ctx.textAlign = "center";
         ctx.fillText(enemy.kind === "sovereign" ? "RELIC SOVEREIGN" : enemy.kind === "tyrant" ? "JADE TYRANT" : "WARBOSS", 0, -(enemy.size || 138)/2 - 6);
       }
@@ -2486,10 +2632,13 @@
         ctx.fill();
         ctx.globalAlpha = 1;
       }
-      ctx.fillStyle = "rgba(2,8,6,0.86)";
-      ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2, 5);
-      ctx.fillStyle = prioritized(enemy) ? fireOrder.enemy ? "#ffdf72" : "#8af5ff" : "#39ff9a";
-      ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2 * hp, 5);
+      // Major health has a full-width bar above the board. Keep the face clear.
+      if (!enemy.bossPhase || !window.EmeraldTrials) {
+        ctx.fillStyle = "rgba(2,8,6,0.86)";
+        ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2, 5);
+        ctx.fillStyle = prioritized(enemy) ? fireOrder.enemy ? "#ffdf72" : "#8af5ff" : "#39ff9a";
+        ctx.fillRect(-enemy.radius - 8, -enemy.radius - 14, (enemy.radius + 8) * 2 * hp, 5);
+      }
       if (enemy.slowTimer > 0) {
         ctx.strokeStyle = "#9ce8ff";
         ctx.lineWidth = 3;
@@ -2632,7 +2781,7 @@
   }
 
   function drawVault() {
-    const ratio = clamp(state.vault / RELIC_MAX_HEALTH, 0, 1);
+    const ratio = clamp(state.vault / relicCapacity(), 0, 1);
     const color = relicHitFlash > 0 ? "#ff9a82" : ratio <= .25 ? "#ff826f" : "#61ffbd";
     ctx.save();
     ctx.translate(relicBase.x, relicBase.y);
@@ -2678,7 +2827,7 @@
     ctx.textAlign = "center"; ctx.fillStyle = "#f1df9c"; ctx.font = "bold 12px Inter, sans-serif";
     ctx.fillText("RELIC BASE", 0, -77);
     ctx.fillStyle = color; ctx.font = "bold 14px Inter, sans-serif";
-    ctx.fillText(state.vault + " / " + RELIC_MAX_HEALTH + " HP", 0, -60);
+    ctx.fillText(state.vault + " / " + relicCapacity() + " HP", 0, -60);
     ctx.fillStyle = "#14271e"; ctx.fillRect(-54, -52, 108, 7);
     ctx.fillStyle = color; ctx.fillRect(-54, -52, 108 * ratio, 7);
     ctx.restore();
@@ -2704,6 +2853,7 @@
     drawEffects();
     drawFocusReticle();
     drawFloaters();
+    for (const enemy of enemies) if (enemy.bossPhase) battleFx?.signal(ctx, enemy);
     drawTowerHoverInfo();
     ctx.restore();
   }
@@ -2839,6 +2989,13 @@
     updateHud();
   });
   startButton.addEventListener("click", resetAndLaunch);
+  window.EmeraldTrials?.mount(() => activeMap, startTrial, startGauntlet, chooseBattleground);
+  document.querySelector("#bossCounter").addEventListener("click", () => {
+    const target = enemies.find(enemy => enemy.hp > 0 && enemy.bossPhase?.stage === "windup");
+    if (!target) return;
+    if (target.bossPhase.command === "focus") issueOrder({enemy:target});
+    else issueOrder({zone:{x:target.x,y:target.y}});
+  });
   mapSelect.addEventListener("change", () => chooseBattleground(mapSelect.value));
   mapMenuButton.addEventListener("click", openMapMenu);
   routePreviewToggle.addEventListener("change", draw);
@@ -2867,4 +3024,5 @@
   checkpointHint.textContent = checkpointStore ? "Build phases save on this device." : "Build-break saving is unavailable.";
   updateHud();
   draw();
+  if (openGauntlet) window.EmeraldTrials?.show(activeMap);
 })();

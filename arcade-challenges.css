@@ -1,0 +1,150 @@
+/* The carousel and challenge board use the same in-game scenes. */
+.challenge-art {
+  position:relative; overflow:hidden; isolation:isolate; background:#061619;
+  --split:polygon(13% 0,100% 0,87% 100%,0 100%);
+}
+.challenge-art i {
+  position:absolute; inset:0 auto 0 -8%; width:43%;
+  background:var(--first) 50% 30% / cover;
+  transform:scaleX(1.01);
+}
+.challenge-art i:nth-child(2) {
+  left:28.5%; background-image:var(--second); clip-path:var(--split); z-index:1;
+}
+.challenge-art i:nth-child(3) { left:65%; background-image:var(--third); }
+.gauntlet-art {
+  --first:url("assets/pepe-tower-defense/warboss-trial-v1.webp");
+  --second:url("assets/pepe-tower-defense/tyrant-trial-v1.webp");
+  --third:url("assets/pepe-tower-defense/sovereign-trial-v1.webp");
+}
+.sprint-art {
+  --first:url("assets/pepecoin-run/stormwire-v1.webp");
+  --second:url("assets/pepecoin-run/moonwell-v1.webp");
+  --third:url("assets/pepecoin-run/emberfall-v1.webp");
+}
+.sprint-art i:nth-child(2) { background-position:64% 28%; }
+.sprint-art::after {
+  content:""; position:absolute; z-index:2; left:50%; top:52%; height:57%; aspect-ratio:1;
+  background:url("assets/pepecoin-run/lineage-coin-v1.webp") center/contain no-repeat;
+  filter:drop-shadow(0 0 11px #79ffb880) drop-shadow(0 8px 10px #000b);
+  transform:translate(-50%,-50%) rotate(9deg);
+}
+.spotlight[data-mode="gauntlet"] { --highlight:#ffb65b; --shade:#b94205; }
+.spotlight[data-mode="sprint"] { --highlight:#77eaff; --shade:#006499; }
+.spotlight:has(.challenge-art) { background:linear-gradient(114deg,#051a18,#103431); }
+.spotlight:has(.challenge-art) h2 { font-size:clamp(2.05rem,4.65vw,4.45rem); }
+.spotlight .challenge-art { position:absolute; inset:0 0 0 38%; z-index:-2; border-radius:0 20px 20px 0; }
+.spotlight:has(.challenge-art)::before {
+  background:linear-gradient(90deg,#051817 1%,#081f1f 38%,#081f1f00 56%),linear-gradient(0deg,#03121499,transparent 29%);
+}
+
+/* Direct challenge selection, including when using the keyboard. */
+.hub-hero .slide-picker {
+  position:relative; inset:auto; padding:9px 12px; gap:12px; border-top:1px solid #aaffeb26;
+  background:#0c1c1f; border-radius:0 0 19px 19px;
+}
+.hub-hero .spotlight { border-radius:19px 19px 0 0; }
+.spotlight .challenge-art { border-bottom-right-radius:0; }
+.slide-picker > button { flex:none; }
+.hub-hero .slide-positions {
+  padding:0; gap:8px; width:100%; height:auto; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:none;
+}
+.slide-positions button[data-slide] {
+  display:flex; gap:10px; height:48px; width:100%; padding:3px 6px 3px 3px;
+  color:#cddcda; font-weight:720; font-size:clamp(.81rem,1.1vw,1rem); text-align:left;
+  border:1px solid transparent; border-radius:9px;
+}
+.slide-positions button[data-slide]::after { display:none; }
+.slide-positions button[data-slide]::before {
+  content:""; height:100%; flex:0 0 clamp(44px,5.1vw,78px); border-radius:6px;
+  background:var(--preview) 83% center/cover; opacity:.87;
+}
+[data-slide="keys"] { --preview:url("assets/emerald-arcade/key-rush-896.webp"); }
+[data-slide="rift"] { --preview:url("assets/emerald-arcade/rift-run-896.webp"); }
+[data-slide="daily"] { --preview:url("assets/emerald-arcade/daily-vault-896.webp"); }
+[data-slide="gauntlet"] { --preview:url("assets/pepe-tower-defense/sovereign-trial-v1.webp"); }
+[data-slide="sprint"] { --preview:url("assets/pepecoin-run/stormwire-v1.webp"); }
+.slide-positions button[data-slide="gauntlet"]::before { background-position:50% 28%; }
+.slide-positions button[data-slide]:hover { background:#193637; color:white; }
+.slide-positions button[aria-pressed="true"] { background:#104033; border-color:var(--emerald); color:#8dffcc; }
+.slide-positions button[aria-pressed="true"]::before { opacity:1; }
+
+.series-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:14px; }
+.series-card.challenge-card { display:flex; }
+.series-card .challenge-art { aspect-ratio:2.7; border-radius:15px 15px 0 0; }
+.challenge-dialog .series-card .challenge-art { aspect-ratio:2.35; }
+.challenge-dialog form { z-index:1; }
+.series-card .challenge-record { margin-top:auto; }
+.challenge-log { border:1px solid var(--line); background:#0e1b1d; margin-bottom:24px; border-radius:12px; }
+.challenge-log summary {
+  display:flex; align-items:center; padding:16px 20px; gap:12px;
+  font-size:1rem; font-weight:720; list-style:none;
+}
+.challenge-log summary::-webkit-details-marker { display:none; }
+.challenge-log summary::after { content:"+"; font-size:1.3rem; color:var(--emerald); margin-left:auto; }
+.challenge-log[open] summary::after { content:"−"; }
+.challenge-log summary .icon { color:var(--gold); }
+#challengeSummary { color:var(--gold); font-size:.84rem; }
+.record-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:clamp(20px,4vw,55px); padding:10px 20px; }
+.record-grid h3 { font-size:1.2rem; }
+.record-grid p, #recordStorage { color:#b2c7c5; font-size:.86rem; line-height:1.45; }
+.record-grid p { margin:4px 0 12px; }
+#recordStorage { padding:12px 20px; font-size:.78rem; }
+.record-grid table { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.record-grid th, .record-grid td { text-align:center; border-top:1px solid #7ae7c71f; padding:6px 4px; }
+.record-grid tr :first-child { text-align:left; }
+.record-grid thead th { color:#abc5bf; font-size:.79rem; }
+.record-grid td { color:#c7dbd6; }
+.record-grid td.flawless { color:var(--gold); }
+.record-grid a { color:var(--emerald); display:block; padding:5px 0; }
+.record-grid a:hover { text-decoration:underline; }
+#routeRecords { list-style:none; padding:0; display:grid; gap:9px; }
+#routeRecords li {
+  display:flex; align-items:center; gap:12px; padding:0 20px; height:74px;
+  border-radius:8px; background:linear-gradient(90deg,#04101b8c,#04101b45 36%,#06151deb 72%),var(--banner) center 34%/cover;
+  box-shadow:inset 0 0 0 1px var(--line); text-shadow:0 1px 5px black;
+}
+#routeRecords b { margin-right:auto; }
+#routeRecords span { display:flex; gap:9px; }
+#routeRecords i { width:12px; height:12px; transform:rotate(45deg); border:1px solid #bbd7d2; background:#071316; }
+#routeRecords .caught { background:var(--emerald); box-shadow:0 0 9px #40ffcba8; }
+#routeRecords strong { min-width:3ch; }
+#routeRecords [data-route="stormwire"] { --banner:url("assets/pepecoin-run/stormwire-v1.webp"); }
+#routeRecords [data-route="moonwell"] { --banner:url("assets/pepecoin-run/moonwell-v1.webp"); }
+#routeRecords [data-route="emberfall"] { --banner:url("assets/pepecoin-run/emberfall-v1.webp"); }
+@media (max-width:960px) {
+  .record-grid { grid-template-columns:1fr; }
+  .slide-positions button[data-slide] { font-size:.77rem; gap:6px; }
+  .hub-hero .slide-picker, .hub-hero .slide-positions { gap:5px; }
+  .spotlight .challenge-art { left:40%; }
+}
+@media (max-width:800px) {
+  .hub-hero .slide-picker { padding:7px; }
+  .hub-hero .slide-positions { pointer-events:auto; }
+  .slide-positions button[data-slide] { justify-content:center; text-align:center; font-size:.76rem; padding:3px; }
+  .slide-positions button[data-slide]::before { display:none; }
+}
+@media (max-width:680px) {
+  .spotlight .challenge-art { inset:0 0 auto; height:clamp(190px,48vw,270px); border-radius:14px 14px 0 0; }
+  .spotlight:has(.challenge-art) { background:#092220; }
+  .spotlight:has(.challenge-art)::before { background:linear-gradient(0deg,#092220,transparent 40%); }
+  .spotlight:has(.challenge-art) h2 { font-size:clamp(1.95rem,9vw,3.45rem); }
+  .hub-hero .spotlight { border-radius:14px 14px 0 0; }
+  .hub-hero .slide-picker { position:static; padding:6px; border-radius:0 0 14px 14px; }
+  .slide-picker > button { position:absolute; top:10px; z-index:1; }
+  .slide-picker > button:first-child { left:8px; }
+  .slide-picker > button:last-child { right:8px; }
+  .slide-positions button[data-slide] { padding:1px; line-height:1.16; font-size:clamp(.65rem,2.75vw,.8rem); text-wrap:balance; }
+  .hub-hero .slide-positions { gap:2px; }
+  .series-grid { grid-template-columns:1fr; gap:12px; }
+  .challenge-log summary { padding:12px; gap:7px; font-size:.9rem; flex-wrap:wrap; }
+  #challengeSummary { order:1; width:100%; font-size:.76rem; }
+  .record-grid { padding:8px 10px; }
+  .record-grid table { font-size:.75rem; }
+  .record-grid thead th { font-size:.68rem; }
+  .record-grid :is(th,td) { padding:4px 3px; }
+  #recordStorage { padding:12px; }
+  #routeRecords li { height:54px; padding:0 10px; gap:8px; font-size:.85rem; }
+  #routeRecords span { gap:6px; }
+  #routeRecords i { width:9px; height:9px; }
+}

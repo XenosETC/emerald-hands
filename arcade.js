@@ -7,6 +7,7 @@
     STORAGE_KEY,
     SETTINGS_KEY,
     "emerald-arcade-pets-v1",
+    "emerald-challenges-v1",
     "emerald-hands-v1",
     "emerald-hands-v1-previous",
     "etc-rocket-simulator-v1",

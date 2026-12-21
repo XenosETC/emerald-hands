@@ -5,6 +5,94 @@ const path = require('node:path');
 const vm = require('node:vm');
 const lib = require('../arcade-library.js');
 const root = path.resolve(__dirname, '..');
+const challenges = require('../arcade-challenges.js');
+
+test('sprint replays stay paired to the best, with malformed or obsolete paths safely ignored', () => {
+  let raw;
+  const api = challenges({localStorage:{getItem:() => raw, setItem:(key,value) => { raw=value; }}});
+  const ghost = {path:[478,478,340].map(y=>Array(121).fill(y)), hits:[1,...Array(14).fill(0)]};
+  api.recordSprint(1);
+  api.recordSprint(1, ghost);
+  api.recordTrial('courtyard', 20, 1);
+  api.recordSprint(0, {...ghost,hits:Array(15).fill(0)});
+  api.recordSprint(1, {...ghost,path:ghost.path.map(leg => leg.map(() => 220))});
+  assert.deepEqual(api.snapshot().ghost, ghost);
+  api.recordSprint(2);
+  assert.equal(api.snapshot().ghost, undefined);
+  for (const bad of [{path:[]}, {path:[...ghost.path,null]}, {hits:Array(15).fill(0)},
+    {hits:[true,...Array(14).fill(0)]}, {path:[Array(121).fill(479),...ghost.path.slice(1)]}]) {
+    raw = JSON.stringify({sprint:1,ghost:{...ghost,...bad}});
+    assert.equal(api.snapshot().ghost, undefined);
+    assert.equal(api.snapshot().sprint,1);
+  }
+});
+
+test('challenge bests preserve zero, reject invalid inputs and merge across sequential visits', () => {
+  const data = new Map([['emerald-arcade-v1','untouched']]);
+  const localStorage = {getItem:key=>data.get(key) ?? null, setItem:(key,value)=>data.set(key,value)};
+  const first = challenges({localStorage});
+  const other = challenges({localStorage});
+  const maps = require('../pepe-tower-maps.js').maps;
+  assert.deepEqual(first.maps, maps.map(map=>map.id));
+  first.recordTrial('courtyard',20,0);
+  first.recordSecret('moonwell',0);
+  other.recordTrial('floodgate-delta',50,3);
+  other.recordSprint(0);
+  assert.equal(first.snapshot().sprint,0);
+  assert.equal(other.snapshot().secrets.moonwell,0);
+  first.recordSprint(13);
+  first.recordGauntlet('twinroot-grove',1);
+  first.recordSecret('stormwire',5);
+  other.recordGauntlet('twinroot-grove',4);
+  other.recordTrial('courtyard',20,5);
+  other.recordSecret('stormwire',1);
+  other.recordSprint(9);
+  const expected = {trials:{courtyard:{20:0},'floodgate-delta':{50:3}}, gauntlets:{'twinroot-grove':1},
+    secrets:{moonwell:0,stormwire:5}, sprint:13, temporary:false};
+  assert.deepEqual(challenges({localStorage}).snapshot(),expected);
+  for (const bad of [-1,2.5,Infinity,NaN,null,{},'1',true,999]) {
+    first.recordSecret('moonwell',bad);
+    first.recordTrial('courtyard',35,bad);
+    first.recordSprint(bad);
+    first.recordGauntlet('courtyard',bad);
+  }
+  first.recordTrial('courtyard',49,0);
+  first.recordTrial('__proto__',20,0);
+  first.recordSecret('constructor',5);
+  first.recordGauntlet('courtyard',6);
+  assert.deepEqual(other.snapshot(),expected);
+  assert.equal(data.get('emerald-arcade-v1'),'untouched');
+  assert.equal(data.size,2);
+});
+
+test('corrupt and blocked challenge storage keeps only validated records and recovers failed writes', () => {
+  let data = '{', blocked = true;
+  const api = challenges({localStorage:{
+    getItem:()=>data,
+    setItem:(_,value)=>{ if (blocked) throw new Error('quota'); data=value; }
+  }});
+  assert.equal(api.snapshot().sprint,null);
+  data = JSON.stringify({trials:{constructor:{20:0},courtyard:{35:-1,50:3}},sprint:'15',secrets:{emberfall:6}});
+  api.recordSprint(11);
+  assert.deepEqual(api.snapshot(), {trials:{courtyard:{50:3}},gauntlets:{},secrets:{},sprint:11,temporary:true});
+  data = JSON.stringify({gauntlets:{courtyard:0}});
+  blocked = false;
+  api.recordTrial('twinroot-grove',35,2);
+  assert.deepEqual(api.snapshot(),{trials:{'twinroot-grove':{35:2}},gauntlets:{courtyard:0},secrets:{},sprint:11,temporary:false});
+  const offline = challenges({ get localStorage() { throw new Error('blocked'); } });
+  offline.recordSecret('emberfall',4);
+  assert.deepEqual(offline.snapshot(),{trials:{},gauntlets:{},secrets:{emberfall:4},sprint:null,temporary:true});
+});
+
+test('library restores only the correct challenge on each cabinet', () => {
+  for (const [id,mode] of [['pepeRun','sprint'],['towerDefense','gauntlet']]) {
+    const item = lib.visit(null,id,10,mode).recent[0];
+    assert.equal(lib.destination(item),lib.byId(id).path+'?challenge='+mode);
+    for (const other of ['daily','keys','rift',mode==='gauntlet'?'sprint':'gauntlet',mode+'&amp;skip=1']) {
+      assert.equal(lib.destination({id,mode:other}),lib.byId(id).path);
+    }
+  }
+});
 
 test('every released game has one catalog entry, local page, and visit hook', () => {
   assert.equal(lib.games.length, 21);

@@ -8,6 +8,7 @@
     <title>Emerald Arcade — Small games. Big adventures.</title>
     <link rel="stylesheet" href="mini-games.css?v=spotlight-1">
     <link rel="stylesheet" href="arcade-trophies.css?v=1">
+    <link rel="stylesheet" href="arcade-challenges.css?v=1">
     <link rel="icon" href="assets/emerald-arcade/gem.svg">
   </head>
   <body>
@@ -53,7 +54,7 @@
     </header>
     <main class="hub-shell hub-wrap">
       <section class="hub-hero" aria-label="Featured challenges" aria-roledescription="carousel">
-        <article class="spotlight" data-mode="keys" aria-label="1 of 3" >
+        <article class="spotlight" data-mode="keys" aria-label="1 of 5">
           <img src="assets/emerald-arcade/key-rush-1983.webp"
             srcset="assets/emerald-arcade/key-rush-896.webp 896w, assets/emerald-arcade/key-rush-1983.webp 1983w"
             sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" fetchpriority="high">
@@ -67,7 +68,7 @@
             </div>
           </div>
         </article>
-        <article class="spotlight" data-mode="rift" aria-label="2 of 3" hidden>
+        <article class="spotlight" data-mode="rift" aria-label="2 of 5" hidden>
           <img src="assets/emerald-arcade/rift-run-1983.webp"
             srcset="assets/emerald-arcade/rift-run-896.webp 896w, assets/emerald-arcade/rift-run-1983.webp 1983w"
             sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" loading="lazy">
@@ -81,7 +82,7 @@
             </div>
           </div>
         </article>
-        <article class="spotlight" data-mode="daily" aria-label="3 of 3" hidden>
+        <article class="spotlight" data-mode="daily" aria-label="3 of 5" hidden>
           <img src="assets/emerald-arcade/daily-vault-1983.webp"
             srcset="assets/emerald-arcade/daily-vault-896.webp 896w, assets/emerald-arcade/daily-vault-1983.webp 1983w"
             sizes="(max-width: 680px) 140vw, min(1360px, 94vw)" width="1983" height="793" alt="" loading="lazy">
@@ -95,12 +96,38 @@
             </div>
           </div>
         </article>
+        <article class="spotlight" data-mode="gauntlet" aria-label="4 of 5" hidden>
+          <div class="challenge-art gauntlet-art" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="spotlight-copy">
+            <div class="feature-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-castle"/></svg>Tower Defense</span>3 bosses</div>
+            <h2>Boss <em>Gauntlet</em></h2>
+            <p>One relic. Six health. Stop the Warboss, the Tyrant and the Sovereign in a single run.</p>
+            <div class="feature-actions">
+              <a class="hub-action primary" href="pepe-tower-defense.html?challenge=gauntlet" aria-label="Play Boss Gauntlet"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play now</a>
+              <a class="hub-action instructions" href="#boss-gauntlet"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>How to play</a>
+            </div>
+          </div>
+        </article>
+        <article class="spotlight" data-mode="sprint" aria-label="5 of 5" hidden>
+          <div class="challenge-art sprint-art" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="spotlight-copy">
+            <div class="feature-meta"><span><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Emerald Run</span>3 routes</div>
+            <h2>Secret <em>Sprint</em></h2>
+            <p>Jump, flip gravity and fly through three hidden worlds. Can you catch all 15 crystals?</p>
+            <div class="feature-actions">
+              <a class="hub-action primary" href="pepecoin-run.html?challenge=sprint" aria-label="Play Secret Sprint"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play now</a>
+              <a class="hub-action instructions" href="#secret-sprint"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>How to play</a>
+            </div>
+          </div>
+        </article>
         <div class="slide-picker" hidden>
           <button type="button" aria-label="Previous challenge"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="slide-positions">
-            <button type="button" data-slide="keys" aria-label="Show Key Rush" aria-pressed="true"></button>
-            <button type="button" data-slide="rift" aria-label="Show Rift Run" aria-pressed="false"></button>
-            <button type="button" data-slide="daily" aria-label="Show Daily Vault" aria-pressed="false"></button>
+            <button type="button" data-slide="keys" aria-label="Show Key Rush" aria-pressed="true">Key Rush</button>
+            <button type="button" data-slide="rift" aria-label="Show Rift Run" aria-pressed="false">Rift Run</button>
+            <button type="button" data-slide="daily" aria-label="Show Daily Vault" aria-pressed="false">Daily Vault</button>
+            <button type="button" data-slide="gauntlet" aria-label="Show Boss Gauntlet" aria-pressed="false">Boss Gauntlet</button>
+            <button type="button" data-slide="sprint" aria-label="Show Secret Sprint" aria-pressed="false">Secret Sprint</button>
           </div>
           <button type="button" aria-label="Next challenge"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -268,7 +295,7 @@
           <div class="game-body">
             <p class="eyebrow">One-Tap Market Runner</p>
 
-            <p>Ride an ETC-shaped road, tap over purple spikes, stack emerald shards, and keep the frog flying.</p>
+            <p>Ride the ETC market road across 24 regions. Jump through golden rings for secret routes or play all three in Secret Sprint.</p>
             <div class="game-meta">
               <span>One Tap</span>
               <span>ETC Terrain</span>
@@ -287,7 +314,7 @@
           <div class="game-body">
             <p class="eyebrow">Blockchain Tower Defense</p>
 
-            <p>Defend six battlegrounds, from Floodgate Delta to Emerald Celestial Hall. Build, move, sell and specialize nine defender types across 50 waves. Split your defense in Twinroot Grove, protect the 100-health relic, and resume each map's saved build independently.</p>
+            <p>Defend six battlegrounds across 50 waves. Practice the three major bosses in Boss Trials or take on the Boss Gauntlet with just six relic health.</p>
             <div class="game-meta">
               <span>Defense</span>
               <span>6 Battlegrounds</span>
@@ -456,6 +483,40 @@
 
       <section class="updates-section" id="updates" aria-labelledby="updates-title" tabindex="-1">
         <div class="library-heading"><h2 id="updates-title"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Challenges</h2><a href="#games">All games ↑</a></div>
+        <div class="series-grid">
+          <article class="challenge-card series-card" id="boss-gauntlet" tabindex="-1">
+            <div class="challenge-art gauntlet-art" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="challenge-body">
+              <p class="eyebrow">Pepe Tower Defense · 3 fights</p>
+              <h3>Boss Gauntlet</h3>
+              <p>Choose a map and defend one 6-HP relic through three fights. Tap the boss command during a windup. Complete a full counter and stop the boss in each fight.</p>
+              <p class="challenge-record" data-record="gauntlet">18 trials · 6 battlegrounds</p>
+              <a class="hub-action primary" href="pepe-tower-defense.html?challenge=gauntlet"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Boss Gauntlet</a>
+            </div>
+          </article>
+          <article class="challenge-card series-card" id="secret-sprint" tabindex="-1">
+            <div class="challenge-art sprint-art" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="challenge-body">
+              <p class="eyebrow">PepeCoin Emerald Run · 3 routes</p>
+              <h3>Secret Sprint</h3>
+              <p>Jump in Stormwire, flip gravity in Moonwell and flap between vents in Emberfall. Catch five crystals per route. Finish once to race your ghost.</p>
+              <p class="challenge-record" data-record="sprint">15 crystals · 3 secret routes</p>
+              <a class="hub-action primary" href="pepecoin-run.html?challenge=sprint"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Secret Sprint</a>
+            </div>
+          </article>
+        </div>
+        <details class="challenge-log" id="challengeRecords" hidden>
+          <summary><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Map &amp; route records <span id="challengeSummary"></span></summary>
+          <div class="record-grid">
+            <section><h3>Boss Trials</h3><p>Lowest HP lost. A star means no damage. Select a map to play.</p>
+              <table><thead><tr><th scope="col">Map</th><th scope="col">W20</th><th scope="col">W35</th><th scope="col">W50</th><th scope="col">Gauntlet</th></tr></thead><tbody id="trialRecords"></tbody></table>
+            </section>
+            <section><h3>Secret routes</h3><p>Best catches across all runs. Four crystals clear a route.</p>
+              <ul id="routeRecords"></ul>
+            </section>
+          </div>
+          <p id="recordStorage">Challenge records stay in this browser. These modes award no Arcade Shards.</p>
+        </details>
         <div class="update-grid">
           <article class="challenge-card" id="key-rush" tabindex="-1">
             <img src="assets/emerald-arcade/key-rush-896.webp" alt="" loading="lazy" width="896" height="358">
@@ -564,7 +625,8 @@
       </section>
       <footer class="hub-footer"><p><strong>EMERALD ARCADE</strong><a id="continueGame" href="emerald-hands.html">Play Emerald Hands</a></p><p>Fictional games. No wallets or real-money rewards.<br>Satoshi System is an independent guest game with its own save and economy.</p><a href="#top">Back to top ↑</a></footer>
     </main>
-    <script src="arcade.js?v=sanctuary-1"></script>
+    <script src="arcade.js?v=sanctuary-1-challenges"></script>
+    <script src="arcade-challenges.js?v=1"></script>
     <script src="arcade-pet.js?v=pet-lane-4"></script>
     <script src="cabinet-marquees.js?v=2"></script>
     <script src="mini-games.js?v=trophies-1"></script>
@@ -572,8 +634,9 @@
     <script src="shard-rush-keys.js?v=1"></script>
     <script src="arcade-daily-ui.js?v=2"></script>
     <script type="module" src="arcade-progress.mjs?v=ecosystem-5"></script>
-    <script src="arcade-library.js?v=library-4"></script>
-    <script src="arcade-library-ui.js?v=spotlight-1"></script>
-    <script src="arcade-spotlight.js?v=1"></script>
+    <script src="arcade-library.js?v=library-4-challenges"></script>
+    <script src="arcade-library-ui.js?v=spotlight-2"></script>
+    <script src="arcade-spotlight.js?v=2"></script>
+    <script src="arcade-challenge-board.js?v=1"></script>
   </body>
 </html>

@@ -1,0 +1,106 @@
+const { test, expect } = require('@playwright/test');
+
+test.use({hasTouch:true, reducedMotion:'reduce'});
+
+test('Boss Trials keep a phone checkpoint safe through both Crown seals, pause, exit and resume', async ({page}, info) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width:320,height:568});
+  await page.clock.install({time:new Date('2026-12-10T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-12-10T12:01:00Z'));
+  await page.goto('/pepe-tower-defense.html');
+  await page.locator('#startButton').tap();
+  await page.locator('[data-pad="0"]').tap();
+  await page.locator('#mapMenuButton').tap();
+  const save = () => page.evaluate(() => localStorage.getItem('pepe-tower-defense-map-courtyard-v2'));
+  const before = await save();
+  expect(before).toBeTruthy();
+  await page.locator('#openTrials').tap();
+  await expect(page.locator('#trialCards button')).toHaveCount(3);
+  await page.locator('[data-trial="50"]').tap();
+  await expect(page.locator('#bossIdentity')).toContainText('Relic Sovereign');
+  await expect(page.locator('#waveButton')).toBeInViewport({ratio:1});
+  await page.locator('#waveButton').tap();
+  const counter = page.locator('#bossCounter');
+  await expect(counter).toBeInViewport({ratio:1});
+  await expect(counter).toContainText('Focus');
+  await counter.tap();
+  await page.clock.runFor(700);
+  const charge = () => page.locator('#bossCharge').evaluate(n=>n.value);
+  const held = await charge();
+  expect(held).toBeGreaterThan(.35);
+  await page.getByRole('button',{name:'How to play'}).tap();
+  await page.clock.runFor(2000);
+  expect(await charge()).toBe(held);
+  await page.getByRole('button',{name:'Done',exact:true}).tap();
+  await page.clock.runFor(1000);
+  await expect(counter).toContainText('Locked');
+  await page.locator('#speedButton').tap();
+  await page.clock.runFor(1100);
+  await expect(counter).toContainText('Ambush');
+  await counter.tap();
+  await page.clock.runFor(700);
+  await expect(counter).toContainText('Locked');
+  await page.clock.runFor(1150);
+  await expect(page.locator('#bossIdentity')).toContainText('Crown broken');
+  await page.screenshot({path:info.outputPath('crown.png')});
+  await page.locator('#mapMenuButton').tap();
+  await expect(page.locator('#bossIntel')).toBeHidden();
+  expect(await save()).toBe(before);
+  await page.locator('#resumeDefenseButton').tap();
+  await expect(page.locator('#waveLabel')).toHaveText('1');
+  await expect(page.locator('#shardLabel')).toHaveText('105');
+  await expect(page.locator('[data-pad="0"]')).toHaveAccessibleName(/Pepe Blaster/);
+  expect(errors).toEqual([]);
+});
+
+test('Boss Trial cards reflect the selected map and keyboard orders on both other bosses', async ({page}) => {
+  await page.clock.install({time:new Date('2026-12-10T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-12-10T12:01:00Z'));
+  await page.goto('/pepe-tower-defense.html');
+  await page.locator('#mapSelect').selectOption('twinroot-grove');
+  for (const [wave,key,effect] of [[20,'f','Staggered'],[35,'z','Exposed']]) {
+    await page.locator('#openTrials').click();
+    await expect(page.locator('#trialMap')).toContainText('Twinroot');
+    await page.locator('[data-trial="' + wave + '"]').click();
+    await page.locator('#speedButton').click();
+    await page.keyboard.press('w');
+    await page.keyboard.press(key);
+    await page.clock.runFor(2200);
+    await expect(page.locator('#bossIdentity')).toContainText(effect);
+    await page.locator('#mapMenuButton').click();
+    await expect(page.locator('#resumeDefenseButton')).toBeHidden();
+  }
+});
+
+test('a full trial remembers a per-map best after reload', async ({page}) => {
+  test.setTimeout(80000);
+  await page.setViewportSize({width:844,height:390});
+  await page.clock.install({time:new Date('2026-12-10T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-12-10T12:01:00Z'));
+  await page.goto('/pepe-tower-defense.html');
+  await page.locator('#openTrials').tap();
+  const card = page.locator('[data-trial="20"]');
+  await card.tap();
+  await page.locator('#speedButton').tap();
+  await page.locator('#waveButton').tap();
+  await page.locator('#bossCounter').tap();
+  await page.clock.runFor(23500);
+  await expect(page.locator('#trialOutcome')).toContainText('Trial cleared');
+  await expect(card).toContainText('Flawless');
+  await expect(page.locator('#trialTally')).toContainText('1 / 18');
+  await page.locator('#closeTrials').tap();
+  await expect(page.locator('#resumeDefenseButton')).toBeHidden();
+  await page.locator('#mapSelect').selectOption('twinroot-grove');
+  await page.locator('#openTrials').tap();
+  await expect(card).toContainText('Practice');
+  await expect(page.locator('#trialTally')).toContainText('1 / 18');
+  await page.reload();
+  await page.locator('#openTrials').tap();
+  await expect(page.locator('#trialTally')).toContainText('1 / 18');
+  await expect(card).toContainText('Practice');
+  await page.locator('#closeTrials').tap();
+  await page.locator('#mapSelect').selectOption('courtyard');
+  await page.locator('#openTrials').tap();
+  await expect(card).toContainText('Flawless');
+});

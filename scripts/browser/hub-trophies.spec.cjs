@@ -58,7 +58,9 @@ test.describe('phone badge cabinet', () => {
     await expect(page.locator('.badge-empty')).toContainText('No badges earned');
     await feature(page).getByRole('link').tap();
     await expect(page).toHaveURL(/emerald-hands\.html$/);
+    await page.waitForLoadState('domcontentloaded');
     await page.locator('#shardButton').tap();
+    await expect.poll(async () => JSON.parse(await profile(page))?.badges).toContain('emerald-pilot');
     await page.goBack();
     await expect(page.locator('#arcadeBadges')).toHaveText('1');
     await expect(feature(page).getByRole('heading')).toHaveText('Shard Stacker');

@@ -28,8 +28,11 @@
   const key = "emerald-library-v1";
   const byId = id => games.find(game => game.id === id);
   const byPath = path => games.find(game => game.path === path);
+  const modeParameter = id => id === "towerDefense" || id === "pepeRun" ? "challenge" : "mode";
   const validMode = (id, mode) => (id === "rush" && (mode === "daily" || mode === "keys"))
-    || (id === "galaxy" && mode === "rift");
+    || (id === "galaxy" && mode === "rift")
+    || (id === "towerDefense" && mode === "gauntlet")
+    || (id === "pepeRun" && mode === "sprint");
   const searchText = text => text.toLowerCase().replace(/['’]/g, "");
 
   function sanitize(value) {
@@ -70,7 +73,7 @@
   // Destinations are built from catalog IDs, never stored URLs or arbitrary queries.
   function destination(item) {
     const game = byId(item?.id);
-    return game ? game.path + (validMode(game.id, item.mode) ? `?mode=${item.mode}` : "") : null;
+    return game ? game.path + (validMode(game.id, item.mode) ? `?${modeParameter(game.id)}=${item.mode}` : "") : null;
   }
 
   function continuations(value, savedIds = []) {
@@ -93,7 +96,7 @@
     return result;
   }
 
-  const api = Object.freeze({ games: Object.freeze(games), key, byId, byPath, sanitize, read, write, visit, toggleFavorite, select, destination, continuations });
+  const api = Object.freeze({ games: Object.freeze(games), key, byId, byPath, sanitize, read, write, visit, toggleFavorite, select, modeParameter, destination, continuations });
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArcadeLibrary = api;
 })(typeof window !== "undefined" ? window : globalThis);

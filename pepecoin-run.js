@@ -6,6 +6,7 @@ const weather = window.EmeraldWeather;
 const route = window.EmeraldRoute;
 const rush = window.EmeraldRush;
 const actTwo = window.EmeraldActTwo;
+const secrets = window.EmeraldSecrets;
 const worldTour = window.EmeraldWorldTour.create(route.odyssey.worlds);
 let galleryRegion = -2;
 
@@ -125,6 +126,9 @@ function freshVaultState() {
   return { charges: 0, timer: 0, perfect: 0, smashes: 0, flash: 0, label: "", jumps: [], arc: null, trail: [] };
 }
 const state = {
+  secret: secrets.fresh(),
+  secretGate: null,
+  sprint: null,
   vault: freshVaultState(),
   mode: "ready",
   elapsed: 0,
@@ -358,14 +362,14 @@ function regionAdvice(id) {
     valley: "Jump at the cyan arrows to charge Dash.",
     cosmic: "Roll into gold, then smash spikes in the shield.",
     royal: "Tap to soar toward the high sky gates.",
-    tempest: "Jump the purple spikes inside the blue glow.",
+    tempest: "Jump through the ring to find Stormwire.",
     stormbreak: "Tap just before landing to queue a jump.",
     grove: "The magnet attracts gems. Keep jumping spikes.",
     beyond: "Tap to vault while riding the protected rail.",
-    lunar: "Low gravity keeps you airborne longer.",
+    lunar: "Use a long lunar jump to reach Moonwell.",
     eclipse: "Jump for three bells to trigger Slingshot.",
     corrupt: "Save a Dash for the first spike after landing.",
-    volcanic: "Roll into the green frog for a gem magnet.",
+    volcanic: "Jump through the ring to enter Emberfall.",
     endless: "Chain perfect vaults across the last 840 m.",
   };
   // Tour sections alternate between the gold and magnet halves of a pickup cycle.
@@ -375,9 +379,10 @@ function regionAdvice(id) {
 }
 
 function startGame({ sameRoad = false, practiceId } = {}) {
-  if (state.mode === "running" || window.EmeraldArcade?.isPaused?.()) return;
+  if (state.mode === "running" || state.sprint || window.EmeraldArcade?.isPaused?.()) return;
   const section = route.chapters.find(item => item.id === practiceId);
   if (practiceId !== undefined && !section) return;
+  window.ArcadeChallenges?.selectMode(null);
   const repeating = sameRoad && currentRoad !== null;
   if (repeating) {
     // Data can arrive while the result screen is open. Preserve that newer tape
@@ -419,6 +424,8 @@ function startGame({ sameRoad = false, practiceId } = {}) {
   const thisRun = ++runId;
   stopAudio();
   state.vault = freshVaultState();
+  state.secret = secrets.fresh();
+  state.secretGate = null;
   if (!practice) window.EmeraldArcade?.beginSession("pepeRun", "pepecoin-run.html");
   ui.stopPractice.hidden = !practice;
   ui.bestCaption.textContent = practice ? "to go" : "best";
@@ -495,7 +502,7 @@ function buildCourse() {
       lastHazardX = spikeX;
       // Chart peaks can rise farther than a jump. Do not add a spike unless
       // the jump physics can clear it at low, middle and capped normal speed.
-      if (hasJumpApproach(hazard)) {
+      if (!secrets.nearGate(spikeX) && hasJumpApproach(hazard)) {
         hazards.push(hazard);
       }
     }
@@ -544,7 +551,12 @@ function pickupApproach(worldX, reservations) {
 }
 
 function jump() {
-  if (state.mode !== "running") return;
+  if (window.EmeraldArcade?.isPaused?.() || (state.mode !== "running" && !state.sprint)) return;
+  const branch = state.sprint ?? state.secret;
+  if (branch.active) {
+    if (!branch.handoff && secrets.press(branch.active)) tone(520, .06, "triangle");
+    return;
+  }
   if (actTwo.vault(state)) { tone(740, .1, "triangle"); return; }
   if (royal.soar(state)) { tone(660, .1, "sine"); return; }
   state.jumpBuffer = .12;
@@ -578,6 +590,7 @@ function sampleJump() {
 }
 
 function dash() {
+  if (state.secret.active) return;
   const vault = state.vault;
   if (state.mode !== 'running' || window.EmeraldArcade?.isPaused?.() ||
       !vault.charges || vault.timer > 0 || protectedRide()) return;
@@ -612,8 +625,107 @@ function updateVault(hazard, previousX, worldX, base) {
   ui.announcement.textContent = `Perfect vault. ${vault.charges} of 2 dashes ready. Press X or Dash before a spike.`;
 }
 
+function approachSecret(previousX, worldX) {
+  const gate = state.secretGate;
+  // Falling off a slope or automatically floating on a power-up cannot opt in.
+  if (gate && previousX < gate.route.gate && worldX >= gate.route.gate &&
+      state.vault.arc && !protectedRide() && Math.abs(player.y - gate.y) <= 72) {
+    secrets.enter(state.secret, gate.route);
+    state.secretGate = null;
+    state.jumpBuffer = 0;
+    ui.announcement.textContent = gate.route.name + " secret route. " + gate.route.tip + " Catch four of five shards.";
+    tone(1046, .25, "triangle");
+    return;
+  }
+  state.secretGate = secrets.preview(state.distance, player.x, state.speed, terrainAt);
+  const ahead = state.secretGate;
+  if (!ahead || ahead.route.id === state.secret.announced || ahead.x - player.x > 880) return;
+  state.secret.announced = ahead.route.id;
+  ui.announcement.textContent = ahead.route.name + " ahead. Jump through the ring or roll underneath to stay on the road.";
+}
+
+// A sprint owns only branch state. Keep the previous run, results and retry intact.
+function startSecretSprint() {
+  if (state.mode === "running" || state.sprint || window.EmeraldArcade?.isPaused?.()) return;
+  window.ArcadeChallenges?.selectMode("sprint");
+  const sprint = {
+    ...secrets.fresh(), resumeMode:state.mode, total:0, handoff:0,
+    trace:{path:secrets.routes.map(() => []), hits:[]},
+    ghost:document.querySelector("#raceGhost")?.checked ? window.ArcadeChallenges?.snapshot?.().ghost : null,
+  };
+  state.sprint = sprint;
+  state.mode = "sprint";
+  state.lastFrame = null;
+  stopAudio();
+  secrets.enter(sprint, secrets.routes[0]);
+  ui.overlay.classList.add("is-hidden");
+  ui.stopPractice.hidden = false;
+  ui.stopPractice.textContent = "End sprint";
+  ui.announcement.textContent = "Secret Sprint. Catch fifteen crystals across three routes. " + sprint.active.route.tip;
+  updateHud();
+  canvas.focus({preventScroll:true});
+  tone(880, .15, "triangle");
+}
+
+function endSecretSprint() {
+  const sprint = state.sprint;
+  if (!sprint) return;
+  state.sprint = null;
+  state.mode = sprint.resumeMode;
+  const finished = sprint.results.length === secrets.routes.length;
+  if (finished) window.ArcadeChallenges?.recordSprint(sprint.total, sprint.trace);
+  stopAudio();
+  ui.stopPractice.hidden = true;
+  ui.stopPractice.textContent = "End practice";
+  ui.overlay.classList.remove("is-hidden");
+  updateHud();
+  ui.announcement.textContent = finished ? "Sprint complete. " + sprint.total + " of 15 crystals." : "Sprint ended early.";
+  window.EmeraldSecretView?.report(sprint, finished);
+  tone(finished ? 1175 : 330, .22, "triangle");
+}
+
+function playSecret(dt) {
+  const secret = state.sprint ?? state.secret;
+  if (secret.handoff > 0) {
+    const wait = Math.min(dt, secret.handoff);
+    secret.handoff -= wait;
+    dt -= wait;
+    if (!secret.handoff) tone(880, .1, "triangle");
+  }
+  const attempt = secret.active;
+  const previous = attempt.last;
+  const result = secrets.step(secret, dt);
+  if (result) {
+    window.ArcadeChallenges?.recordSecret(result.route.id, result.collected);
+    if (state.sprint) {
+      secret.total += result.collected;
+      const next = secrets.routes[secret.results.length];
+      if (!next) return endSecretSprint();
+      secrets.enter(secret, next);
+      secret.handoff = 2;
+      ui.announcement.textContent = `${result.route.name} · ${result.collected}/5. Next · ${next.name}. ${next.tip}`;
+      tone(result.cleared ? 1175 : 440, .2, "triangle");
+      updateHud();
+      return;
+    }
+    const message = `${result.route.name} · ${result.collected}/5 · ${result.cleared ? "Route cleared!" : "Back on the road"}`;
+    showMilestone(message, 4, 2.5);
+    ui.announcement.textContent = message;
+    tone(result.cleared ? 1175 : 440, .2, "triangle");
+  } else if (attempt.last !== previous) {
+    const caught = attempt.last.status === "hit";
+    tone(caught ? 520 + attempt.collected * 110 : 170, .1, "sine");
+    ui.announcement.textContent = (caught ? "Shard caught. " : "Missed. ") + attempt.collected + " of 5.";
+  }
+  updateHud();
+}
+
 function update(dt) {
   if (window.EmeraldArcade?.isPaused?.()) return;
+  if (state.sprint || (state.mode === "running" && state.secret.active)) {
+    playSecret(dt);
+    return;
+  }
   updateEffects(dt);
   if (state.mode !== "running") return;
   const vault = state.vault;
@@ -814,6 +926,7 @@ function update(dt) {
   }
 
   samplePowerTrail();
+  if (state.mode === "running") approachSecret(previousX, worldX);
   // Keep a bounded rolling course; append beyond the last generated position.
   while (hazards.length && hazards[0].x < state.distance - 120) hazards.shift();
   while (emeralds.length && emeralds[0].x < state.distance - 120) emeralds.shift();
@@ -989,12 +1102,18 @@ function collectShard(shard, x, y) {
   tone(620 + state.combo * 55, .06, "sine");
 }
 
+function secretSummary() {
+  return state.secret.results.map(result => " · " + (result.cleared ? "✓ " : "") + result.route.name + " " + result.collected + "/5").join("");
+}
+
 // Count distinct regions, including a valid zero-point clear. A stopped or failed
 // attempt can update distance but never replaces a completed score.
 function endPractice(reason) {
   const practice = currentRoad?.practice;
   if (!practice || state.mode !== "running") return;
   state.mode = "gameover";
+  state.secret.active = null;
+  state.secretGate = null;
   stopAudio();
   const cleared = reason === "cleared";
   const total = Math.ceil((practice.to - practice.from) / 10);
@@ -1021,7 +1140,7 @@ function endPractice(reason) {
   ui.resultShards.textContent = state.shards.toLocaleString();
   ui.resultSmashes.textContent = state.smashed.toLocaleString();
   ui.resultStatues.textContent = state.statuesCaught;
-  ui.resultVaults.textContent = `Perfect vaults ${state.vault.perfect} · Dash hits ${state.vault.smashes}`;
+  ui.resultVaults.textContent = `Perfect vaults ${state.vault.perfect} · Dash hits ${state.vault.smashes}` + secretSummary();
   const highlight = previous === null ? "First clear" : score > previous ? "New region best" : "Best clear";
   ui.resultPeak.textContent = result.bestScore === null ? `Farthest this visit · ${result.farthest}m`
     : `${cleared ? highlight : "Best clear"} · ${result.bestScore.toLocaleString()} points this visit`;
@@ -1052,6 +1171,8 @@ function crash(hazard) {
   if (state.mode !== "running") return;
   hazard.hit = true;
   if (currentRoad?.practice) return endPractice("crash");
+  state.secret.active = null;
+  state.secretGate = null;
   state.mode = "gameover";
   stopAudio();
   state.shake = 16;
@@ -1096,6 +1217,7 @@ function crash(hazard) {
     ui.resultStatues.textContent = state.statuesCaught.toLocaleString();
     ui.resultVaults.textContent = `Perfect vaults ${state.vault.perfect} · Dash hits ${state.vault.smashes} · ` +
       (state.vault.jumps.length ? "Retry to see your last jump arcs." : "Jump at the cyan arrows to charge Dash.");
+    if (state.secret.results.length) ui.resultVaults.textContent += secretSummary();
     const reached = route.chapterAt(state.distance + player.x);
     ui.resultRoute.textContent = state.distance + player.x >= route.odyssey.end ? "Grand tour complete · Beyond All Worlds"
       : state.distance + player.x >= route.odyssey.start ? `Frontier complete · ${reached.name} · ${Math.floor(route.odysseyProgress(state.distance + player.x) * 100)}% of grand tour`
@@ -1148,6 +1270,11 @@ function rankFor(score) {
 
 function draw() {
   ctx.clearRect(0, 0, W, H);
+  const branch = state.sprint ?? state.secret;
+  if (branch.active && window.EmeraldSecretView) {
+    window.EmeraldSecretView.draw(ctx, branch.active, player, runnerViewOffset(), coinImage, state.sprint);
+    return;
+  }
   ctx.save();
   if (state.shake && !reducedMotion?.matches) ctx.translate((Math.random() - .5) * state.shake, (Math.random() - .5) * state.shake);
   drawSky();
@@ -1159,6 +1286,7 @@ function draw() {
   drawPracticeFinish();
   drawJumpGuides();
   drawObjects();
+  if (state.secretGate) window.EmeraldSecretView?.gate(ctx, state.secretGate, state.elapsed);
   drawCathedralBells();
   drawFarthestMarker();
   drawPlayer();
@@ -1842,7 +1970,7 @@ function drawCrystal(image, x, y, width, height) {
 // Sample by distance, keeping the cost the same on high refresh rate screens.
 function samplePowerTrail() {
   const trail = state.vault.trail;
-  if (reducedMotion?.matches || !(protectedRide() || state.vault.timer)) {
+  if (reducedMotion?.matches || !(protectedRide() || state.vault.timer || state.secret.results.some(r => r.cleared))) {
     trail.length = 0;
     return;
   }
@@ -1854,7 +1982,11 @@ function samplePowerTrail() {
 
 function drawPowerTrail() {
   const {trail, timer} = state.vault;
-  if (reducedMotion?.matches || trail.length < 2 || !(timer || protectedRide())) return;
+  if (reducedMotion?.matches || trail.length < 2) return;
+  if (!(timer || protectedRide())) {
+    window.EmeraldSecretView?.trail(ctx, trail, state.distance, player, state.secret.results);
+    return;
+  }
   const color = timer ? "#42eaff" : royal.active(state) ? "#80ebff" : actTwo.active(state) ? "#b59eff" : "#ffd442";
   const left = player.x - (state.distance - trail[0].distance);
   const shine = ctx.createLinearGradient(left, 0, player.x, 0);
@@ -2030,6 +2162,16 @@ function circleTriangleCollision(cx, cy, radius, tx, base, width, height) {
 function distance(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
 
 function updateHud() {
+  if (state.sprint) {
+    const { active, handoff } = state.sprint;
+    ui.jump.disabled = Boolean(handoff || window.EmeraldArcade?.isPaused?.());
+    ui.dash.disabled = true;
+    ui.jump.textContent = active.route.action;
+    ui.goal.textContent = active.route.tip;
+    ui.goal.classList.remove("has-milestone");
+    window.EmeraldSecretView?.update(active, state.sprint);
+    return;
+  }
   ui.score.textContent = Math.floor(state.score).toLocaleString();
   ui.shards.textContent = state.shards;
   ui.combo.textContent = `x${state.combo}`;
@@ -2046,7 +2188,7 @@ function updateHud() {
   ui.jump.disabled = state.mode !== "running" || Boolean(window.EmeraldArcade?.isPaused?.());
   const vault = state.vault;
   const dashMode = protectedRide() ? "protected" : vault.timer ? "active" : vault.charges ? "ready" : "empty";
-  ui.dash.disabled = ui.jump.disabled || dashMode !== "ready";
+  ui.dash.disabled = ui.jump.disabled || Boolean(state.secret.active) || dashMode !== "ready";
   ui.dash.setAttribute("data-state", dashMode);
   ui.dash.textContent = vault.timer ? `Dash ${(Math.ceil(vault.timer * 10) / 10).toFixed(1)}s` : `Dash ${vault.charges}/${DASH_CAPACITY}`;
   const cosmicPowered = state.mode === "running" && state.boost > 0;
@@ -2124,6 +2266,21 @@ function updateHud() {
   ui.event.hidden = !cosmicPowered;
   ui.eventName.textContent = eventPhase();
   ui.eventPrice.textContent = `$${state.eventPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const active = state.secret.active;
+  const branch = secrets.routes.find(r => r.region === chapter.id);
+  if (branch && state.distance + player.x >= branch.gate && !active) {
+    const result = state.secret.results.find(r => r.route === branch);
+    ui.routeDetail.textContent = result
+      ? branch.name + " · " + result.collected + "/5" + (result.cleared ? " ✓" : "")
+      : "Main road · " + nextWorld;
+  }
+  if (active) {
+    ui.jump.textContent = active.route.action;
+    ui.goal.textContent = active.route.tip;
+  } else if (state.secretGate && state.secretGate.x > player.x) {
+    ui.goal.textContent = state.secretGate.route.name + " · Jump through the ring or roll under";
+  }
+  window.EmeraldSecretView?.update(active);
 }
 
 function eventPhase() {
@@ -2196,7 +2353,7 @@ function setSound(enabled) {
 }
 
 function action(event) {
-  if (window.EmeraldArcade?.isPaused?.() || state.mode !== "running") return;
+  if (window.EmeraldArcade?.isPaused?.() || (state.mode !== "running" && !state.sprint)) return;
   if (event?.repeat || event?.ctrlKey || event?.metaKey || event?.altKey) return;
   if (event?.target?.closest?.("button, a, input, select, textarea, [contenteditable='true']")) return;
   if (event) event.preventDefault();
@@ -2222,7 +2379,9 @@ ui.nextRegion.addEventListener("click", () => {
   if (state.mode === "gameover" && nextPractice) startGame({ practiceId: nextPractice.id });
 });
 ui.stopPractice.addEventListener("click", () => {
-  if (!window.EmeraldArcade?.isPaused?.()) endPractice("stop");
+  if (window.EmeraldArcade?.isPaused?.()) return;
+  if (state.sprint) endSecretSprint();
+  else endPractice("stop");
 });
 ui.retry.addEventListener("click", () => startGame({ sameRoad: true }));
 ui.dash.addEventListener("pointerdown", (event) => {
@@ -2253,7 +2412,7 @@ stage.addEventListener("pointerdown", (event) => {
 });
 window.addEventListener("keydown", (event) => { if ([" ", "ArrowUp", "w", "W", "x", "X"].includes(event.key)) action(event); });
 function focusRun() {
-  if (state.mode === "running" && !window.EmeraldArcade?.isPaused?.()) canvas.focus({preventScroll:true});
+  if ((state.mode === "running" || state.sprint) && !window.EmeraldArcade?.isPaused?.()) canvas.focus({preventScroll:true});
 }
 ui.sound.addEventListener("click", () => { setSound(!state.sound); focusRun(); });
 document.querySelector("#canvasGameInfo")?.addEventListener("close", focusRun);

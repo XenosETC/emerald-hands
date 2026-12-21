@@ -8,11 +8,39 @@ Reach the next route marker or use **End practice** to stop early. The last regi
 
 Cross the gold finish line to clear the region. Pickups and obstacles from the next region stay beyond the finish. Choose **Next Region** to advance on a fresh road or **Retry Region** to keep the same terrain and see your previous jumps. **Full Run** starts a scored road in Jade Valley. At the end of Beyond All Worlds, reopen **Practice** to find unfinished regions. You can clear the atlas in any order.
 
-The atlas shows each region's best completed score, farthest incomplete distance or untried status. Only a successful finish updates the best score. The visit ends on reload or when the page closes. Practice never writes arcade records, badges or rewards.
+The atlas shows each region's best completed score, farthest incomplete distance or untried status. Only a successful finish updates the best score. These 24 region records reset on reload or when the page closes. Practice grants no arcade points, badges or rewards.
 
 To check progression, clear Jade Valley, choose Next Region, stop early and reopen the atlas. Expect one clear and partial progress in Cosmic Causeway. Retry Jade Valley and crash to confirm the earlier clear survives. Reload to confirm progress returns to zero and the saved arcade best is unchanged.
 
 The [cover artwork](assets/pepecoin-run/emerald-ascent-v1.json) uses the supplied Lineage Stone medallion as a reference. The [region artwork](assets/pepecoin-run/valley-skies-v1.json) appears in the atlas and on the road through Tempest Reach, Stormbreak and Emerald Grove. Both files list the exported images and generation prompts.
+
+## Branching secret routes
+
+In a full run, jump at the **gold arrows** to enter a floating ring. Stay on the road by rolling underneath. The cyan spike cues still work normally. For a shorter approach, choose **Practice → Secrets** and select a route. That starts the surrounding region so you can practice the same entrance.
+
+| Region | Secret route | How to play |
+| --- | --- | --- |
+| Tempest Reach | Stormwire | Jump at the gold arrows on each bridge to catch a shard over the gap. |
+| Lunar Lotus Sea | Moonwell | Tap once to reverse gravity. Watch for two successive shards on the same rail. |
+| Volcanic Forge | Emberfall | Tap repeatedly for lift, then let the coin sink through lower vents. |
+
+Collect four of five crystals to clear a route. Each detour lasts about 10.6 seconds of play. A missed crystal costs one chance. Either way, you return to the same jump on the original road. Each clear adds a color to the coin trail for the rest of that attempt. Dash and protected rides show their own colors while active. Reduced motion keeps the clear indicators and removes the trail.
+
+The road, combo clock, score and existing powers freeze during a detour. Branch crystals never increase the arcade score, wallet balance or region count. The atlas shows the best crystal count for each finished detour across full runs, practice and Secret Sprint. Retrying keeps the same entrances and resets the attempt's trail. The [landscape manifest](assets/pepecoin-run/secret-routes-v1.json) lists the artwork and generation prompt.
+
+Run `npm run test:browser -- scripts/browser/runner-secrets` for touch, entry, return and atlas checks. The controller suite in `scripts/frame-clock.test.cjs` also follows the jump cues on rolling terrain and clears all three routes on one scored road.
+
+## Secret Sprint
+
+Open **Practice → Secret Sprint** or visit [the sprint entrance](pepecoin-run.html?challenge=sprint) and select **Start sprint**. Each sprint takes about 36 seconds. Begin on Stormwire, flip gravity on Moonwell and tap to glide through Emberfall. A two-second preview between routes shows your last result and the next control. Pausing also freezes the preview.
+
+Every crystal counts, even on a route where you caught fewer than four. Finishing all three gives a total out of 15. The report shows each route's result. Choose **Retry sprint** for another attempt or **Close** to return to your previous screen with its road retry intact.
+
+The best full sprint total and best individual routes stay in this browser. With storage blocked, they last for the visit. **End sprint** keeps finished routes and discards the partial total. The sprint never changes a road seed, arcade score or region clear.
+
+Finish once, then select **Race my best** in Practice. The pale blue dotted line follows your best run. The counter compares your crystal total at the same checkpoint. The finish screen compares each route separately. Reduced motion keeps the comparison and hides the moving ghost. Only a higher total replaces your recording. Matching a best from an older version adds the missing recording.
+
+Run `npm run test:browser -- scripts/browser/runner-sprint` for the launch link, phone rotation, controls, pause, retry and saved results. Run `node --test --test-name-pattern="Secret Sprint" scripts/frame-clock.test.cjs` for input-driven perfect runs and early-exit checks.
 
 ## Perfect Vault and Crystal Dash
 

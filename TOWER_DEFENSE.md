@@ -6,6 +6,32 @@ Choose one of six battlegrounds using the previews or the drop-down menu. The di
 
 Start with 180 defense shards and 100 relic health. A fresh defense opens in build mode. Select a defender, then choose a pad on the map or use a numbered pad button. **Plan placement** previews coverage before spending. Send waves deliberately with **Start Wave**, the entry portal or **W**. Dropping a dragged defender on the portal leaves the wave idle. Defend all 50 waves, including major bosses on 20, 35 and 50.
 
+## Major bosses and Boss Trials
+
+During a windup, tap the command beside the boss health bar once or press **F** for Focus or **Z** for Ambush. The first matching key targets the boss even in a crowd. The assigned order keeps working after you release the key. Leave it in place until the bar fills. Ambush counts only while the boss is inside the circle. Direct hits and guard defeats can contribute alongside orders where indicated.
+
+| Wave | Windup at normal speed | Full counter | Miss |
+| --- | --- | --- | --- |
+| 20 · Goblin Warboss | During the 4-second Stampede warning, Focus for 1.5 seconds or remove 12% of max health. | Slows by 35%. | Charges 35% faster. |
+| 35 · Jade Tyrant | During the 4-second ward warning, Ambush for 1.5 seconds or defeat two of the escort guards. | Takes 20% more damage. | Takes 25% less damage. |
+| 50 · Relic Sovereign | Focus for 1.25 seconds during the first 3.5-second seal. Ambush for 1.25 seconds during the second. | Moves 20% slower and takes 20% more damage. | Missing both seals grants 16% more speed and 16% damage reduction. Breaking one stops the surge. |
+
+Each outcome lasts three game seconds. The boss recovers for four seconds before winding up again. At 2× speed, the displayed command and countdown use the shorter real-time windows. Pausing freezes the fight. Reduced motion retains the timing and order indicators.
+
+From the map screen choose **Boss Trials** to face just the boss and its guards. Each of six maps offers all three fights. You start with an upgraded defense and 500 extra shards. Some short firing lanes have stronger starting towers. The map, enemies, targeting and upgrade rules match the campaign. To clear a trial, complete a full counter and stop the boss. Losing zero relic health earns **Flawless**.
+
+The picker remembers the lowest health loss on each cleared trial on this device. If browser storage is unavailable, the picker labels those records **this visit**. Practice records stay separate from your saved build, mastery, score and campaign rewards. The [boss portrait manifest](assets/pepe-tower-defense/boss-trials-v1.json) lists artwork and its generation prompt.
+
+To test, start a defense, place a tower and return to Maps. Try the Sovereign and watch for **Crown broken** after both orders. Exit and resume the saved build. Run `npm run test:browser -- scripts/browser/tower-trials scripts/browser/tower-effects` to check the live controls, effects, pause, map records and checkpoint isolation.
+
+## Boss Gauntlet
+
+Choose **Boss Trials → Start gauntlet** to face the Warboss, Tyrant and Sovereign on one battleground. The relic starts with **six HP for all three rounds**. Each fight gives you a fresh formation and 500 shards. Guard damage carries over. A boss breach, zero relic HP or a kill without a full counter ends the attempt. Stop every boss without losing relic health for a flawless victory.
+
+After each win, inspect the remaining HP and select **Next fight** to prepare the next formation. Each round also qualifies as a single trial clear. Only finishing all three counts toward the gauntlet record for that map. **End run**, **Exit** or reloading ends the active attempt. **Retry gauntlet** starts from the Warboss with six HP.
+
+The [Twinroot Grove challenge](pepe-tower-defense.html?challenge=gauntlet&map=twinroot-grove) opens the picker on that map. Tap the map name to compare trial clears and choose any battleground. The map locks between rounds. An unknown map falls back to the current battleground. The six-HP limit is a gameplay tuning choice. The controller tests simulate every map with the starting formations. Run `npm run test:browser -- scripts/browser/tower-gauntlet` to check the phone ladder, reload, deep link and campaign recovery.
+
 ## Undo during build breaks
 
 Choose **Undo** or press **U** to reverse the most recent successful placement, upgrade, move or sale. Finish or cancel a pending move or placement preview first. The button's tooltip names the next edit and pad. After an undo the affected pad gets focus.
@@ -32,9 +58,9 @@ Try **Plan placement**, select a defender and compare two empty pads. The overla
 
 Only one order can be active. A defender prioritizes marked enemies in range and uses its own targeting preference to break ties. If there are no eligible marked enemies, normal targeting applies. Thornkeeper traps and Nova retain their usual behavior. The gold lines indicate direct attackers in range. The arrival estimate includes current movement, slow expiry and the selected game speed. Future attacks can change it.
 
-The 92-unit ambush radius and targeting controls are prototype balance choices. Orders are free, affect direct target selection only and grant no extra damage or rewards.
+The 92-unit ambush radius and targeting controls are prototype balance choices. Orders are free. They prioritize targets and can interrupt major bosses during windups. Orders carry no separate reward.
 
-Direct hits have a different effect for each defender. Ordered hits use gold for Focus and cyan for Ambush. Watch the entry portal for a major boss's seal. These effects follow the combat clock and stop on pause. Reduced motion disables them and camera shake.
+Direct hits have a different effect for each defender. Ordered hits use gold for Focus and cyan for Ambush. Watch the entry portal for a major boss's seal. These effects follow the combat clock and stop on pause. Reduced motion disables decorative bursts and camera shake.
 
 ## Save behavior
 

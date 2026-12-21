@@ -1,0 +1,142 @@
+/* Boss briefings share the current battleground and campaign controls. */
+.trial-tools { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+#gameOverlay #openTrials, #closeTrials {
+  padding:8px 11px; min-height:38px; border-radius:8px; border:1px solid #986d39;
+  background:#322919; color:#ffda90; font:800 .82rem/1.1 system-ui,sans-serif; cursor:pointer;
+}
+#trialMenu {
+  box-sizing:border-box; width:min(915px,96vw); max-width:none; max-height:96dvh; padding:clamp(14px,2.3vw,28px);
+  background:linear-gradient(140deg,#102e2c,#061317 65%); border:1px solid #3b655b;
+  border-radius:19px; color:#f1fff9; font-family:"Segoe UI",system-ui,sans-serif; overscroll-behavior:contain;
+}
+#trialMenu::backdrop { background:#000d10dc; backdrop-filter:blur(6px); }
+#trialMenu header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#trialMenu :is(h2,p) { margin:0; }
+#trialMenu h2 { font-size:clamp(1.5rem,3vw,2.25rem); letter-spacing:-.04em; }
+.trial-picker {
+  display:inline-flex; position:relative; align-items:center; gap:9px; min-height:36px;
+  margin-top:3px; padding:3px 10px; background:#09231f; border:1px solid #367663; border-radius:8px;
+}
+.trial-picker::after {
+  content:""; width:6px; height:6px; flex:none; margin-bottom:4px;
+  border:solid #90efcb; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.trial-picker:focus-within { outline:2px solid #ffdb8a; }
+.trial-picker:has(:disabled) { padding:0; min-height:0; background:none; border:none; }
+.trial-picker:has(:disabled)::after { display:none; }
+#trialMapChoice { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#trialMap { color:#78e7c1; font-weight:800; text-transform:uppercase; font-size:.73rem; letter-spacing:.08em; }
+#trialMenu #trialGoal { margin:9px 0 18px; color:#c0d9d6; line-height:1.44; font-size:.93rem; }
+#trialMenu #trialOutcome { margin:0 0 12px; font-weight:800; color:#ffb794; }
+#trialOutcome[data-passed=true] { color:#64ffb7 !important; }
+#gauntletPanel {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-bottom:14px; padding:12px 16px; border:1px solid #92723b; border-radius:12px;
+  background:linear-gradient(110deg,#39271ae8,#25172af0),url("assets/pepe-tower-defense/sovereign-trial-v1.webp") center 31% / cover;
+}
+#gauntletHeading { margin:0 0 3px; color:#ffdc8d; font-size:1.06rem; }
+#gauntletRule { font-size:.87rem; color:#fff5e6; }
+#startGauntlet {
+  background:#ffcf69; color:#231c12; font:850 .91rem/1.15 system-ui,sans-serif;
+  border:1px solid #ffe9a0; border-radius:8px; min-height:44px; padding:8px 16px;
+  box-shadow:inset 0 -3px 0 #d79037; cursor:pointer; flex:none;
+}
+#startGauntlet:hover { background:#ffe491; }
+#trialCards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+[data-kind="warboss"] { --tint:#ffb35c; }
+[data-kind="tyrant"] { --tint:#78ffc2; }
+[data-kind="sovereign"] { --tint:#deb1ff; }
+#trialCards button {
+  isolation:isolate; position:relative; overflow:hidden; background:#081817; border-radius:13px;
+  display:flex; flex-direction:column; align-items:flex-start; height:clamp(310px,calc(96dvh - 306px),465px);
+  padding:clamp(12px,1.4vw,21px); color:white; font:inherit; text-align:left; line-height:1.25;
+  border:1px solid color-mix(in srgb,var(--tint) 55%,#031312); cursor:pointer;
+}
+#trialCards img, #trialCards button::before { position:absolute; inset:0; width:100%; height:100%; z-index:-2; object-fit:cover; object-position:50% 31%; }
+#trialCards button::before { content:""; z-index:-1; background:linear-gradient(transparent 28%,#020a0dc7 63%,#020a0d); }
+#trialCards button:enabled:is(:hover,:focus-visible), #trialCards button.next-fight { border-color:var(--tint); box-shadow:0 0 0 2px var(--tint); }
+#trialCards button:disabled { cursor:default; opacity:1; }
+#trialCards button:disabled img { opacity:.62; }
+#trialCards button:disabled b::after { content:none; }
+#trialCards small { margin-bottom:auto; color:var(--tint); background:#000c; font-weight:800; border-radius:5px; padding:4px 8px; }
+#trialCards strong { font-size:clamp(1.1rem,2vw,1.52rem); letter-spacing:-.035em; }
+#trialCards span { color:#d6e4e5; line-height:1.38; font-size:.88rem; min-height:3em; margin:6px 0 14px; }
+#trialCards b { color:var(--tint); display:flex; justify-content:space-between; width:100%; }
+#trialCards b::after { content:"→"; }
+#trialMenu #trialTally { margin:12px 0 0; text-align:center; font-size:.8rem; color:#b1d3cc; }
+#bossIntel:not([hidden]) {
+  grid-column:1/-1; display:flex; align-items:center; gap:10px; text-align:left; color:#effffc;
+  padding:5px 10px; background:linear-gradient(100deg,color-mix(in srgb,var(--tint) 13%,#051215),#051215);
+  border-top:1px solid #2f443f; pointer-events:auto; font:700 .94rem/1.15 "Segoe UI",system-ui,sans-serif;
+}
+#bossPortrait { width:46px; height:48px; object-fit:cover; object-position:50% 28%; border:1px solid var(--tint); border-radius:7px; }
+#bossIntel section { flex:1; min-width:0; }
+#bossIdentity { color:var(--tint); }
+#bossIntel progress { display:block; width:100%; height:5px; margin:3px 0; border:0; background:#2b4147; accent-color:var(--tint); }
+#bossIntel progress::-webkit-progress-bar { background:#2b4147; }
+#bossIntel progress::-webkit-progress-value { background:var(--tint); }
+#bossInstruction { margin:0; font-size:.83em; font-weight:600; }
+#bossCounter:not([hidden]) {
+  display:grid; grid-template-columns:auto auto; gap:3px 10px; align-content:center; min-height:44px;
+  font:inherit; font-variant-numeric:tabular-nums; color:#001911; background:var(--tint); border-radius:7px;
+  padding:5px 12px; border:1px solid var(--tint); cursor:pointer; pointer-events:auto;
+}
+#bossCounter:disabled { opacity:1; color:var(--tint); background:#091a20; cursor:default; }
+#bossCounter #bossCharge { grid-column:1/-1; margin:0; }
+#bossCounter:enabled progress::-webkit-progress-value { background:#f5fffb; }
+body:has(#bossIntel:not([hidden])) :is(#bossHealth,#nextWaveHint) { display:none !important; }
+@media (max-width:760px) and (min-height:481px), (max-width:600px) {
+  #gameOverlay .mission-controls .map-picker, .trial-tools { grid-column:1/-1; }
+  #gameOverlay #openTrials { min-height:34px; padding:5px 10px; }
+  body[data-strategy-screen="tower"] .stage-wrap:has(#bossIntel:not([hidden])) {
+    grid-template-rows:min(57dvh,calc(56vw + 134px)) minmax(0,1fr);
+  }
+}
+@media (max-width:600px), (max-height:510px) {
+  #gauntletPanel { margin-bottom:10px; padding:8px; gap:7px; }
+  #gauntletHeading { font-size:.89rem; }
+  #gauntletRule { font-size:.74rem; line-height:1.25; }
+  #startGauntlet { font-size:.79rem; padding:5px 10px; max-width:32%; }
+  #trialCards { grid-template-columns:1fr; gap:9px; }
+  #trialMenu #trialGoal, #trialMenu #trialOutcome { margin:5px 0 10px; font-size:.8rem; }
+  #trialCards button { height:auto; min-height:114px; padding:10px 8px 10px 34%; }
+  #trialCards button::before { background:linear-gradient(90deg,transparent 12%,#061113 34%); }
+  #trialCards img { width:35%; }
+  #trialCards span { font-size:.77rem; margin:3px 0 6px; min-height:0; }
+  #trialCards small { padding:0; font-size:.7rem; background:none; }
+  #trialCards b { font-size:.8rem; }
+  #trialCards strong { font-size:1rem; }
+  #bossIntel:not([hidden]) { padding:4px; gap:5px; font-size:.81rem; }
+  #bossPortrait { width:32px; height:42px; }
+  #bossCounter:not([hidden]) { padding:3px 6px; gap:3px 5px; font-size:.73rem; }
+}
+@media (max-width:600px) and (max-height:680px) {
+  #trialMenu { padding:9px; }
+  #trialMenu h2 { font-size:1.1rem; }
+  #trialMap { font-size:.62rem; }
+  #trialMenu #trialGoal, #trialMenu #trialOutcome, #trialMenu #trialTally { font-size:.72rem; margin:5px 0; }
+  #trialCards { gap:6px; }
+  #trialCards button { min-height:86px; padding:5px 5px 5px 34%; }
+  #trialCards span { font-size:.71rem; margin:2px 0; }
+  #trialCards strong { font-size:.89rem; }
+  #trialCards small { font-size:.62rem; }
+  #trialCards b { font-size:.73rem; }
+}
+@media (max-width:365px), (max-height:420px) {
+  #bossPortrait { display:none; }
+  #bossIntel:not([hidden]) { font-size:.75rem; }
+}
+@media (min-width:601px) and (max-height:510px) {
+  #trialMenu { padding:10px 14px; }
+  #trialMenu h2 { font-size:1.15rem; }
+  #trialMap { font-size:.65rem; }
+  #trialMenu #trialGoal, #trialMenu #trialOutcome, #trialMenu #trialTally {
+    margin:6px 0; line-height:1.15; font-size:.76rem;
+  }
+  #trialCards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #trialCards button { height:clamp(159px,calc(96dvh - 207px),300px); padding:8px; }
+  #trialCards img { width:100%; object-position:50% 33%; }
+  #trialCards button::before { background:linear-gradient(transparent 24%,#020a0ddb 66%,#020a0d); }
+  #trialCards small { padding:3px 6px; background:#030a0ddb; }
+  #trialCards span { min-height:2.7em; font-size:.73rem; }
+}

@@ -25,6 +25,33 @@
   ]);
 
   function buildAtlas() {
+    const sprint = document.createElement("button");
+    sprint.id = "startSprint";
+    sprint.type = "button";
+    sprint.innerHTML = '<strong>Secret Sprint</strong><small>3 routes · 15 crystals</small><small id="sprintRecord"></small><b>Start sprint →</b>';
+    sprint.addEventListener("click", () => {
+      atlas.close();
+      startSecretSprint();
+    });
+    list.append(sprint);
+    const ghost = document.createElement("label");
+    ghost.id = "ghostOption";
+    ghost.innerHTML = '<input id="raceGhost" type="checkbox"> Race my best <small></small>';
+    list.append(ghost);
+    const secrets = document.createElement("section");
+    secrets.className = "secret-trails";
+    secrets.innerHTML = '<h3>Secret routes</h3><p>Start in the entry region. Jump at the gold arrows to take the ring.</p><div></div>';
+    for (const route of window.EmeraldSecrets.routes) {
+      const region = chapters.find(chapter => chapter.id === route.region);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.dataset.secret = route.id;
+      card.innerHTML = `<img src="assets/pepecoin-run/${route.id}-v1.webp" alt="">
+        <strong>${route.name}</strong><small>via ${region.name}</small><small class="secret-best"></small>`;
+      card.addEventListener("click", () => list.querySelector('[data-region="' + route.region + '"]').click());
+      secrets.querySelector("div").append(card);
+    }
+    list.append(secrets);
     let grid;
     for (const [i, chapter] of chapters.entries()) {
       if (groups.has(chapter.id)) {
@@ -60,6 +87,28 @@
   }
 
   function refreshProgress() {
+    const progress = window.ArcadeChallenges?.snapshot();
+    const scope = progress && !progress.temporary ? "Local best" : "Best this visit";
+    document.getElementById("sprintRecord").textContent = progress?.sprint == null
+      ? "Jump, flip and fly" : scope + " · " + progress.sprint + "/15";
+    const ghost = document.getElementById("raceGhost");
+    ghost.disabled = !progress?.ghost;
+    if (ghost.disabled) ghost.checked = false;
+    document.querySelector("#ghostOption small").textContent = ghost.disabled
+      ? (progress?.sprint == null ? "Finish a sprint to unlock" : "Match your best to unlock")
+      : window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Compare crystal counts" : "Ghost trail + crystal count";
+    let clears = 0;
+    for (const card of list.querySelectorAll("[data-secret]")) {
+      const id = card.dataset.secret;
+      const route = window.EmeraldSecrets.routes.find(route => route.id === id);
+      const best = progress ? progress.secrets[id] : window.EmeraldSecrets.history.get(id)?.best;
+      const cleared = best >= route.goal;
+      if (cleared) clears++;
+      card.classList.toggle("cleared", cleared);
+      card.querySelector(".secret-best").textContent = best === undefined ? "Undiscovered"
+        : (cleared ? "✓ Cleared" : "Best") + " · " + best + "/5";
+    }
+    list.querySelector(".secret-trails h3").textContent = "Secret routes · " + clears + "/3 · " + scope;
     const completed = regionsCleared();
     const meter = document.getElementById("atlasProgress");
     meter.max = chapters.length;
@@ -76,7 +125,11 @@
     }
   }
 
-  open.addEventListener("click", () => {
+  document.getElementById("findSecrets").addEventListener("click", () => {
+    list.scrollTop = 0;
+    list.querySelector("[data-secret]").focus({preventScroll:true});
+  });
+  function showAtlas(sprint = false) {
     if (!list.childElementCount) buildAtlas();
     refreshProgress();
     document.getElementById("practiceRetryNotice").hidden = !currentRoad;
@@ -86,10 +139,29 @@
     // When a player gets stuck, open on their last section.
     const region = currentRoad?.practice?.id ?? state.routeId;
     const active = list.querySelector('[data-region="' + region + '"]');
-    if (state.mode === "gameover" && active) {
+    if (sprint) {
+      list.scrollTop = 0;
+      document.getElementById("startSprint").focus({preventScroll:true});
+    } else if (state.mode === "gameover" && active) {
       active.setAttribute("aria-current", "location");
       active.scrollIntoView({ block: "center" });
     } else list.scrollTop = 0;
+  }
+  open.addEventListener("click", () => showAtlas());
+  window.addEventListener("storage", event => {
+    if (atlas.open && (event.key === null || event.key === window.ArcadeChallenges?.key)) refreshProgress();
   });
+  window.addEventListener("emeraldarcade:reset", () => { if (atlas.open) refreshProgress(); });
+  const report = document.getElementById("sprintReport");
+  document.getElementById("retrySprint").addEventListener("click", () => {
+    report.close();
+    startSecretSprint();
+  });
+  document.getElementById("sprintAtlas").addEventListener("click", () => {
+    report.close();
+    showAtlas(true);
+  });
+  document.getElementById("closeSprint").addEventListener("click", () => report.close());
   open.hidden = false;
+  if (new URLSearchParams(location.search).get("challenge") === "sprint") showAtlas(true);
 })();

@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
     <link rel="stylesheet" href="arcade-field.css?v=1">
     <link rel="stylesheet" href="pepecoin-atlas.css?v=expedition-2">
+    <link rel="stylesheet" href="pepecoin-secrets.css?v=sprint-1">
   </head>
   <body data-no-arcade-pet="true" class="arcade-game" data-game="runner">
     <main class="game-shell">
@@ -26,6 +27,16 @@
 
       <section class="stage-wrap" aria-label="PepeCoin Classic Emerald Run">
         <canvas id="gameCanvas" width="1280" height="720" aria-label="Jump over purple spikes, collect emeralds, and catch gold frog statues for cosmic speed and spike smashing" tabindex="0" aria-describedby="game-controls"></canvas>
+        <section id="secretHUD" aria-label="Secret route" hidden>
+          <strong id="secretName"></strong>
+          <div><p id="secretGoal"></p><small hidden id="ghostPace"></small></div>
+          <div id="secretLights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <progress max="1" id="secretDistance" value="0" aria-label="Secret route progress"></progress>
+        </section>
+        <section id="sprintHandoff" hidden>
+          <small></small><strong></strong><p></p>
+          <progress value="0" max="1" aria-label="Next route starting"></progress>
+        </section>
 
         <section class="hud" aria-label="Run statistics">
           <div><span id="scoreLabel">0</span><small>score</small></div>
@@ -96,17 +107,33 @@
         <div><p class="eyebrow">Route atlas</p><h2 id="atlasTitle">Practice a region</h2></div>
         <form method="dialog"><button autofocus type="submit">Close</button></form>
       </header>
-      <p>Reach the next marker to advance. Practice earns no arcade records or rewards.<span id="practiceRetryNotice" hidden> Picking a region replaces your current retry.</span></p>
+      <p>Cross the next marker to clear a region. Practice awards no arcade points or currency.<span id="practiceRetryNotice" hidden> Picking a region replaces your current retry.</span></p>
       <div class="atlas-progress">
         <label for="atlasProgress" id="atlasCount">0 regions cleared</label>
         <progress id="atlasProgress" value="0" max="24"></progress>
-        <small>Resets on reload</small>
+        <button type="button" id="findSecrets">Secrets</button>
+        <small>Regions reset on reload</small>
       </div>
       <div id="atlasRegions"></div>
     </dialog>
 
+    <dialog id="sprintReport" aria-labelledby="sprintTitle" aria-describedby="sprintSummary">
+      <header>
+        <section><small>Secret Sprint</small><h2 id="sprintTitle"></h2></section>
+        <button id="closeSprint" type="button">Close</button>
+      </header>
+      <p id="sprintSummary"><strong id="sprintTotal"></strong> <span id="sprintBest"></span></p>
+      <ol id="sprintBreakdown"></ol>
+      <footer>
+        <button type="button" id="retrySprint" autofocus>Retry sprint</button>
+        <button type="button" id="sprintAtlas">Route atlas</button>
+      </footer>
+    </dialog>
+
     <footer class="game-guide" aria-label="How to play">
       <div><span class="game-guide__label">Practice</span><p>Choose a region and cross the gold finish line. Next Region continues your expedition. Your clears last until reload and stay separate from arcade rewards.</p></div>
+      <div><span class="game-guide__label">Secret routes</span><p>Jump into a floating ring to take a detour or roll underneath to stay on the road. Catch four of the five crystals to clear it. You return to the same road either way. The Practice atlas shows each entry region and your best finds.</p></div>
+      <div><span class="game-guide__label">Secret Sprint</span><p>Choose Practice and start Secret Sprint. Jump at gold arrows, flip gravity on Moonwell and tap to fly through Emberfall. Catch all 15 crystals. Finish once to race your best and compare crystal counts at each checkpoint. Your previous road retry stays available.</p></div>
       <div><span class="game-guide__label">Lineage coin</span><p>Look for the gold smile on the coin when you can smash spikes. A dash protects against one hit. A ride protects you until it ends. The magnet alone leaves you vulnerable.</p></div>
       <div><span class="game-guide__label">Perfect vaults</span><p>Jump at the cyan arrows. Clear a spike near the top of your jump to bank a dash. Store up to two. Use <kbd>X</kbd> or Dash to break one spike within 1.2 seconds. A dashed arc shows your previous jumps when you retry the same road.</p></div>
       <div><span class="game-guide__label">One-tap runner</span><p><strong>Read the road. Time the jump.</strong> Collect emeralds and avoid purple spikes. Gold frog statues turn the world cosmic for 8 seconds: run 35% faster and smash spikes. A gold ring shows your shield through a brief protected slowdown. An exit pulse clears nearby spikes once as protection ends; jump the purple shards beyond it.</p></div>
@@ -134,7 +161,7 @@
     </footer>
 
     <script src="canvas-game-screen.js?v=1"></script>
-    <script src="arcade.js?v=sanctuary-1"></script>
+    <script src="arcade.js?v=sanctuary-1-challenges"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
     <script src="pepecoin-route.js?v=disco-spacing-4"></script>
     <script src="pepecoin-world-tour.js?v=recovery-2"></script>
@@ -142,8 +169,11 @@
     <script src="pepecoin-weather.js?v=1"></script>
     <script src="pepecoin-rush.js?v=1"></script>
     <script src="pepecoin-act-two.js?v=bells-1"></script>
-    <script src="pepecoin-run.js?v=expedition-4"></script>
-    <script src="pepecoin-atlas.js?v=expedition-2"></script>
-  <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
+    <script src="arcade-challenges.js?v=1"></script>
+    <script src="pepecoin-secrets.js?v=sprint-1"></script>
+    <script src="pepecoin-secret-view.js?v=sprint-1"></script>
+    <script src="pepecoin-run.js?v=sprint-1"></script>
+    <script src="pepecoin-atlas.js?v=sprint-1"></script>
+  <script src="arcade-library.js?v=library-2-challenges"></script><script src="arcade-visit.js?v=library-2-challenges"></script>
 </body>
 </html>

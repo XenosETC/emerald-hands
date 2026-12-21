@@ -83,6 +83,7 @@ function game(file, savedValues, legacyFixtures=true) {
   if (file === 'pepes-paradox.js') source = source.replace(/\}\)\(\);\s*$/, 'window.__paradoxRead = expression => eval(expression); })();');
   if (file === "pepe-tower-defense.js") {
     runTowerScript(fs.readFileSync(path.join(__dirname, "..", "pepe-tower-maps.js"), "utf8"));
+    runTowerScript(fs.readFileSync(path.join(__dirname, "..", "pepe-tower-bosses.js"), "utf8"));
     read(fs.readFileSync(path.join(__dirname, "..", "pepe-tower-checkpoint.js"), "utf8"));
     runTowerScript(source);
   } else read(source);
@@ -1047,6 +1048,275 @@ test('Orders respect board coordinates, pad input, pause and map boundaries on a
     g.nodes.get('#resumeDefenseButton').emit('click');
     assert.equal(g.nodes.get('#focusPanel').hidden,true);
     assert.equal(g.act('state.waveActive'),false);
+  }
+});
+
+function counterBossAttacks(g) {
+  // One input per telegraph. Towers, orders, leaks and guard timing all run normally.
+  g.act(`for(let i=0;state.playing && i<3600;i++){
+    const boss=enemies.find(enemy=>enemy.bossPhase);
+    if(boss?.bossPhase.stage==="windup" && !boss.bossPhase.assisted && boss.bossPhase.progress<1
+      && boss.bossPhase.duration - boss.bossPhase.remaining > .7) {
+      if(boss.bossPhase.command==="focus") cycleFocus();
+      else cycleAmbush();
+    }
+    update(.033,false);
+  }`);
+  return g.read('window.outcome');
+}
+
+test('All 18 Boss Trials are clearable with the opening formation, timely counters and no campaign writes',()=>{
+  const g = checkpointGame(new Map(),false);
+  g.read('window.EmeraldTrials={show:(name,result)=>window.outcome=result,update(){}}');
+  for (const map of g.act('mapCatalog.maps')) {
+    g.act(`chooseBattleground("${map.id}")`);
+    const saved = Array.from(g.saves);
+    for (const wave of [20,35,50]) {
+      g.read('window.outcome=null');
+      g.act(`startTrial(${wave});startWave()`);
+      assert.equal(g.act('state.shards'),500);
+      assert.equal(g.act('currentWavePlan().count'),wave === 50 ? 7 : 5);
+      assert.equal(g.act('enemies[0].routeId'),map.routes.length > 1 && wave === 35 ? 1 : 0);
+      const result=counterBossAttacks(g);
+      assert.ok(result?.passed && result.counters>0, map.id + ' wave ' + wave);
+      assert.deepEqual(Array.from(g.saves),saved);
+      assert.equal(g.act('state.playing || !!trial'),false);
+    }
+  }
+  assert.deepEqual(g.sessions,[]);
+  assert.deepEqual(g.records,[]);
+});
+
+function gauntletGame() {
+  const g=checkpointGame(new Map(),false);
+  g.read(`
+    window.EmeraldTrials={show:(map,result)=>window.outcome=result,update(){}};
+    window.trials=[]; window.runs=[];
+    window.ArcadeChallenges={
+      selectMode(){},
+      recordTrial(...args){window.trials.push(args)},
+      recordGauntlet(...args){window.runs.push(args)}
+    };`);
+  return g;
+}
+
+test('Boss Gauntlet can clear every map on six shared HP and records each round and finale once',()=>{
+  const g=gauntletGame();
+  for (const map of g.act('mapCatalog.maps')) {
+    g.act(`chooseBattleground("${map.id}")`);
+    const saved=Array.from(g.saves);
+    g.read('window.outcome=null;window.trials=[];window.runs=[]');
+    let hp=6;
+    for (const [index,wave] of [20,35,50].entries()) {
+      g.act('startGauntlet(window.outcome?.gauntlet);window.outcome=null;startWave()');
+      assert.equal(g.act('state.wave'),wave);
+      assert.equal(g.act('state.vault'),hp);
+      assert.equal(g.act('state.shards'),500);
+      assert.equal(g.pending(),1);
+      const result=counterBossAttacks(g);
+      assert.ok(result?.passed,map.id + ' wave ' + wave);
+      hp-=result.lost;
+      assert.ok(hp>0);
+      assert.equal(result.gauntlet.hp,hp);
+      assert.equal(result.gauntlet.won,wave===50);
+      assert.equal(result.gauntlet.rounds.length,index+1);
+      assert.equal(g.read('window.trials.length'),index+1);
+      assert.deepEqual(Array.from(g.read('window.trials.at(-1)')),[map.id,wave,result.lost]);
+      assert.equal(g.read('window.runs.length'),wave===50?1:0);
+      assert.equal(g.pending(),0);
+      assert.deepEqual(Array.from(g.saves),saved);
+    }
+    assert.deepEqual(Array.from(g.read('window.runs[0]')),[map.id,6-hp]);
+  }
+  assert.equal(g.sessions.length+g.records.length,0);
+});
+
+test('Boss Gauntlet rejects a fatal guard leak after a successful counter and leaves a fresh retry',()=>{
+  const g=gauntletGame();
+  // The last guard overtakes the defeated boss with one relic HP remaining.
+  g.act(`startGauntlet({rounds:[{wave:20},{wave:35}],hp:1});startWave();
+    enemies.length=0;state.spawnLeft=1;spawnEnemy();state.spawnLeft=0;trial.counters=1;
+    const e=enemies[0], r=activeMap.routes[e.routeId], end=r.at(-1);
+    Object.assign(e,{pathIndex:r.length-1,x:end.x-1,y:end.y});
+    update(.033,false)`);
+  const result=g.read('window.outcome');
+  assert.equal(result.breached,false);
+  assert.equal(result.passed,false);
+  assert.equal(result.gauntlet.hp,0);
+  assert.equal(result.gauntlet.won,false);
+  g.act('startGauntlet()');
+  assert.equal(g.act('state.wave'),20);
+  assert.equal(g.act('state.vault'),6);
+  g.act('startWave();openMapMenu()');
+  assert.equal(g.read('window.trials.length+window.runs.length'),0);
+  assert.equal(g.act('relicCapacity()'),100);
+  assert.equal(g.pending(),0);
+});
+
+test('Boss Trials preserve an existing build through abandonment and require a completed counter',()=>{
+  const g=checkpointGame(new Map(),false);
+  g.start();
+  g.act('buildOrUpgrade(pads[0]);openMapMenu()');
+  const saved=Array.from(g.saves);
+  g.read('window.EmeraldTrials={show:(name,result)=>window.outcome=result,update(){}}');
+  g.act('startTrial(20);startWave();openMapMenu();startTrial(35);startWave();for(let i=0;state.playing&&i<3000;i++)update(.033,false)');
+  const result=g.read('window.outcome');
+  assert.equal(result.breached,false);
+  assert.equal(result.passed,false);
+  assert.equal(result.counters,0);
+  assert.deepEqual(Array.from(g.saves),saved);
+  assert.equal(g.sessions.length,1);
+  assert.equal(g.records.length,0);
+});
+
+function bossEncounter(wave, guards = 0, map = 'courtyard') {
+  const g = checkpointGame(undefined, false);
+  g.act(`chooseBattleground('${map}')`);
+  g.start();
+  // Skip only the opener. Spawn the real boss and guards, with normal route
+  // and stat selection, and advance enemy movement without unrelated volleys.
+  g.act(`state.wave=${wave};startWave();enemies.length=0;
+    state.spawnLeft=state.waveSpawnTotal-currentWavePlan().bossIndex;
+    for(let n=0;n<=${guards};n++){spawnEnemy();state.spawnLeft--}
+    window.major=enemies[0];window.phase=window.major.bossPhase;updateHud()`);
+  return g;
+}
+
+test('Boss portraits stay above overlapping escorts without changing combat order',()=>{
+  const g=bossEncounter(50,6);
+  g.drawingCalls.length=0;
+  g.act(`for (const e of enemies) {
+    const sprite=enemySprites[e.kind];
+    sprite.complete=true;
+    sprite.naturalWidth=512;
+  }
+  drawEnemies()`);
+  const units=g.drawingCalls.filter(call=>call.method==='drawImage');
+  assert.equal(units.length,7);
+  assert.equal(units.at(-1).args[0],g.act('enemySprites.sovereign'));
+  assert.equal(g.act('enemies[0]===window.major'),true);
+});
+
+test('Boss phase clocks preserve movement across boundaries, repeat, and ignore ordinary vault breakers',()=>{
+  const engine = require('../pepe-tower-bosses.js');
+  assert.equal(engine.create('boss'), null);
+  const lastHit=engine.create('warboss');
+  engine.hit(lastHit,.12);
+  assert.equal(lastHit.counters,1);
+  engine.step(lastHit,4,'focus');
+  assert.equal(lastHit.counters,1);
+  for(const hz of [1,30,60,144]) {
+    const phase=engine.create('warboss');
+    let traveled=0;
+    for(let i=0;i<11*hz;i++) traveled += engine.step(phase,1/hz,null);
+    assert.ok(Math.abs(traveled-(4+3*1.35+4))<1e-8);
+    assert.equal(phase.cycle,2);
+    assert.equal(phase.stage,'windup');
+    assert.equal(phase.progress,0);
+    assert.equal(phase.stacks,0);
+    assert.equal(phase.speed,1);
+  }
+  const p=engine.create('sovereign');
+  assert.ok(Math.abs(engine.step(p,14.75,'focus')-14.75)<1e-8);
+  assert.equal(p.cycle,2);
+  assert.ok(Math.abs(p.progress-.6)<1e-8);
+});
+
+test('Boss phase Warboss accepts actual health lost or Focus, preserves normal cycling and respects active slows',()=>{
+  const g=bossEncounter(20,1);
+  g.read('window.EmeraldArcade.isPaused=()=>true;window.emit("keydown",{key:"f"})');
+  assert.equal(g.act('fireOrder'),null);
+  assert.equal(g.act('window.phase.assisted'),false);
+  g.read('window.EmeraldArcade.isPaused=()=>false;window.emit("keydown",{key:"f"})');
+  assert.equal(g.act('fireOrder.enemy===window.major'),true);
+  g.act('updateEnemies(.75)');
+  g.nodes.get('#focusButton').emit('click');
+  assert.equal(g.act('fireOrder.enemy===enemies[1]'),true);
+  g.act('damageEnemy(window.major,window.major.maxHp*.08,0,0)');
+  assert.equal(g.act('window.phase.progress'),1); // 8% raw less 25% armor, plus half the hold
+  g.act('updateEnemies(3.25)');
+  assert.equal(g.act('window.phase.name'),'Staggered');
+  assert.equal(g.act('window.phase.speed'),.65);
+  assert.equal(g.act('window.phase.success'),true);
+  const missed=bossEncounter(20);
+  missed.act('updateEnemies(4);applySlow(window.major,.4,1)');
+  assert.equal(missed.act('window.phase.name'),'Rush');
+  const eta=missed.act('secondsToRelic(window.major)');
+  const distance='mapCatalog.remaining(window.major,activeMap.routes[window.major.routeId])';
+  const before=missed.act(distance);
+  missed.act('updateEnemies(3)');
+  assert.ok(Math.abs(before-missed.act(distance)-missed.act('window.major.speed')*1.35*2.6)<1e-7);
+  assert.ok(Math.abs(eta-missed.act('secondsToRelic(window.major)')-3)<1e-7);
+  assert.equal(missed.act('window.phase.stage'),'recovery');
+  assert.equal(missed.act('window.phase.speed'),1);
+});
+
+test('Boss phase Tyrant counts defeated guards only and applies Aegis to direct and splash damage',()=>{
+  const g=bossEncounter(35,3);
+  g.act(`Object.assign(enemies[3],{x:relicBase.x,y:relicBase.y,pathIndex:path.length-1});
+    updateEnemies(.01);enemies[2].hp=0;collectDefeatedEnemies();collectDefeatedEnemies()`);
+  assert.equal(g.act('enemies.length'),2);
+  assert.equal(g.act('window.phase.progress'),.5);
+  g.act('enemies[1].hp=0;collectDefeatedEnemies();updateEnemies(3.99)');
+  assert.equal(g.act('window.phase.name'),'Exposed');
+  assert.equal(g.act('healthDamageAfterArmor(window.major,100)'),90);
+  const missed=bossEncounter(35,1);
+  missed.act('updateEnemies(4)');
+  assert.equal(missed.act('window.phase.name'),'Aegis');
+  assert.equal(missed.act('healthDamageAfterArmor(window.major,100)'),56.25);
+  missed.act(`Object.assign(enemies[1],{x:window.major.x,y:window.major.y});
+    damageEnemy(enemies[1],100,0,30)`);
+  assert.equal(missed.act('window.major.maxHp-window.major.hp'),56.25*.45);
+  missed.act('updateEnemies(3)');
+  assert.equal(missed.act('healthDamageAfterArmor(window.major,100)'),75);
+});
+
+test('Boss phase Ambush lands on the Tyrant on the lower road and only counts time in the circle',()=>{
+  const g=bossEncounter(35,1,'twinroot-grove');
+  assert.equal(g.act('window.major.routeId'),1);
+  assert.ok(Number.isFinite(g.act('window.phase.heading')));
+  g.read('window.emit("keydown",{key:"z"})');
+  assert.equal(g.act('orderEffect(window.major)'),'ambush');
+  g.act('updateEnemies(.75)');
+  assert.equal(g.act('window.phase.progress'),.5);
+  g.nodes.get('#ambushButton').emit('click');
+  assert.equal(g.act('fireOrder.padIndex'),0);
+  g.act('issueOrder({zone:{x:1000,y:1000}});updateEnemies(.5)');
+  assert.equal(g.act('window.phase.progress'),.5);
+  g.act('enemies[1].hp=0;collectDefeatedEnemies();updateEnemies(2.75)');
+  assert.equal(g.act('window.phase.name'),'Exposed');
+  g.act('openMapMenu()');
+  assert.equal(g.act('enemies.length'),0);
+  assert.equal(g.act('fireOrder'),null);
+});
+
+test('Boss phase Sovereign has two independent seals, partial protection and bounded failure',()=>{
+  for(const [focus,ambush,name,speed,damage,stacks] of [
+    [true,true,'Crown broken',.8,1.2,0],
+    [false,true,'Partial',1,1,1],
+    [true,false,'Partial',1,1,1],
+    [false,false,'Surge',1.16,.84,2],
+  ]) {
+    const g=bossEncounter(50,1);
+    if(focus) g.nodes.get('#focusButton').emit('click');
+    g.act('for(let i=0;i<105;i++)updateEnemies(1/30)');
+    assert.equal(g.act('window.phase.command'),'ambush');
+    assert.equal(g.act('window.phase.progress'),0);
+    assert.equal(g.act('window.phase.stacks'),focus ? 0 : 1);
+    if(ambush) g.nodes.get('#ambushButton').emit('click');
+    g.act('for(let i=0;i<105;i++)updateEnemies(1/30)');
+    const phase=g.act('window.phase');
+    assert.equal(phase.name,name);
+    assert.equal(phase.stacks,stacks);
+    assert.equal(phase.speed,speed);
+    assert.equal(phase.damage,damage);
+    assert.equal(phase.success,stacks===0);
+    g.act('updateEnemies(7)');
+    assert.equal(phase.cycle,2);
+    assert.equal(phase.command,'focus');
+    assert.equal(phase.assisted,false);
+    assert.equal(phase.speed,1);
+    assert.equal(phase.damage,1);
   }
 });
 

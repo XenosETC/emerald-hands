@@ -85,19 +85,21 @@ function game(file, options = {}) {
     read(fs.readFileSync(path.join(__dirname, '..', 'pepecoin-weather.js'), 'utf8'));
     read(fs.readFileSync(path.join(__dirname, '..', 'pepecoin-rush.js'), 'utf8'));
     read(fs.readFileSync(path.join(__dirname, '..', 'pepecoin-act-two.js'), 'utf8'));
+    read(fs.readFileSync(path.join(__dirname, '..', 'pepecoin-secrets.js'), 'utf8'));
   }
   if (file === 'pepe-tower-defense.js') source = source.replace(/\}\)\(\);\s*$/, 'window.__towerRead = expression => eval(expression); })();');
   if (file === 'pepe-wars.js') source = source.replace(/\}\)\(\);\s*$/, 'window.__warsRead = expression => eval(expression); })();');
   if (file === 'pepes-paradox.js') source = source.replace(/\}\)\(\);\s*$/, 'window.__paradoxRead = expression => eval(expression); })();');
   if(file==='pepe-tower-defense.js') {
     read(fs.readFileSync(path.join(__dirname,'..','pepe-tower-maps.js'),'utf8'));
+    read(fs.readFileSync(path.join(__dirname,'..','pepe-tower-bosses.js'),'utf8'));
     read(fs.readFileSync(path.join(__dirname,'..','pepe-tower-checkpoint.js'),'utf8'));
   }
   read(source);
   // These established clock/combat fixtures preserve the legacy saved-run geometry.
   if(file==='pepe-tower-defense.js')read('window.__towerRead("applyMap(mapCatalog.legacy);refreshMapMenu();updateHud();draw()")');
   return {
-    read, nodes, sessions, records, timers, drawingCalls,
+    read, nodes, sessions, records, timers, drawingCalls, saves,
     start: () => nodes.get('#startButton').emit('click'),
     setWallTime: value => { wallTime = value; },
     pending: () => frames.size,
@@ -2284,6 +2286,162 @@ test('Runner Lineage coin means spike protection, including Dash but excluding a
   assert.match(face(), /pepecoin-classic\.png$/);
   g.read('collectStatue({collected:false},245,400)');
   assert.match(face(), /lineage-coin-v1\.webp$/);
+});
+
+test('Secret Sprint perfects all three legs with player inputs and preserves a previous road retry', () => {
+  const g = game('pepecoin-run.js');
+  g.read(`window.challengeResults = [];
+    window.ArcadeChallenges = {
+      selectMode() {},
+      recordSecret(id,n) { window.challengeResults.push(id + " " + n) },
+      recordSprint(n) { window.challengeResults.push("total " + n) }
+    };
+    applyMarketSeries([20,20],false,"flat");
+    startGame({practiceId:"valley"});update(1/60);endPractice("stop")`);
+  const original='JSON.stringify([state.mode,currentRoad,state.distance,state.score,state.vault,player,hazards,Array.from(practiceResults)])';
+  const before=g.read(original);
+  const seed=g.read('currentRoad.seed');
+  g.read(`startSecretSprint();
+    for(let frame=0;frame<2300 && state.sprint;frame++) {
+      const a=state.sprint.active;
+      const target=a.points.find(p=>p.status==="pending");
+      if(target && !state.sprint.handoff) {
+        const gap=target.x-a.distance;
+        if(a.route.id==="stormwire" && gap<142 && a.y===478) jump();
+        if(a.route.id==="moonwell" && gap<240 && (target.y<350)===(a.gravity>0)) jump();
+        if(a.route.id==="emberfall" && a.y>target.y+15 && a.vy>0) jump();
+      }
+      update(1/60);
+    }
+    endSecretSprint()`);
+  assert.equal(g.read('state.sprint'),null);
+  assert.deepEqual(Array.from(g.read('window.challengeResults')),['stormwire 5','moonwell 5','emberfall 5','total 15']);
+  assert.equal(g.read(original),before);
+  assert.equal(g.sessions.length+g.records.length+g.saves.size,0);
+  g.nodes.get('#retryRoadButton').emit('click');
+  assert.equal(g.read('currentRoad.seed'),seed);
+  assert.equal(g.read('currentRoad.attempt'),2);
+});
+
+test('Secret Sprint handoffs use simulation time and stopping early never saves a total', () => {
+  const g=game('pepecoin-run.js');
+  g.read(`window.catches = [];
+    window.ArcadeChallenges = {
+      selectMode() {},
+      recordSecret(id,n) { window.catches.push(id + " " + n) },
+      recordSprint() { throw new Error("Partial sprint total") }
+    };
+    startSecretSprint();startGame();dash();
+    for(let frame=0;frame<640;frame++) update(1/60);
+    jump()`);
+  assert.equal(g.read('state.sprint.active.route.id'),'moonwell');
+  assert.ok(g.read('state.sprint.handoff > 1 && state.sprint.active.gravity===1'));
+  const checkpoint=g.read('JSON.stringify(state.sprint)');
+  g.read('window.EmeraldArcade.isPaused=()=>true;update(5);jump()');
+  assert.equal(g.read('JSON.stringify(state.sprint)'),checkpoint);
+  g.read('window.EmeraldArcade.isPaused=()=>false;update(2);jump()');
+  assert.equal(g.read('state.sprint.active.gravity'),-1);
+  g.nodes.get('#stopPractice').emit('click');
+  assert.deepEqual(Array.from(g.read('window.catches')),['stormwire 0']);
+  assert.equal(g.read('state.mode'),'ready');
+  assert.equal(g.read('currentRoad'),null);
+  assert.equal(g.sessions.length+g.records.length+g.saves.size,0);
+});
+
+test('Emerald Run can enter, perfect and rejoin all three secret routes on one scored road', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20],false,"flat");startGame()');
+  // Read cues and press the real controls. No teleports, removed hazards,
+  // invulnerability or state edits drive this journey.
+  const events = g.read(`(()=>{
+    const entered = [];
+    for (let frame = 0; frame < 7600 && state.mode === "running"; frame++) {
+      const active = state.secret.active;
+      if (active) {
+        if (!active.distance) entered.push([active.route.id, state.elapsed]);
+        const target = active.points.find(point => point.status === "pending");
+        if (target) {
+          const gap = target.x - active.distance;
+          if (active.route.id === "stormwire" && gap < 142 && active.y === 478) jump();
+          if (active.route.id === "moonwell" && gap < 240 && (target.y < 350) === (active.gravity > 0)) jump();
+          if (active.route.id === "emberfall" && active.y > target.y + 15 && active.vy > 0) jump();
+        }
+      } else if (player.grounded && !protectedRide()) {
+        const obstacle = hazards.find(h => !h.hit && h.x >= state.distance + player.x);
+        if (obstacle && obstacle.x - state.distance - player.x < state.speed * .365 ||
+            state.secretGate?.ready && state.secretGate.takeoffX <= player.x + 3) jump();
+      }
+      update(1/60);
+      if (state.secret.results.length === 3) break;
+    }
+    return entered;
+  })()`);
+  assert.deepEqual(Array.from(events, event => event[0]), ['stormwire','moonwell','emberfall']);
+  assert.ok(events[0][1] < 25);
+  assert.equal(g.read('state.mode'),'running');
+  assert.ok(g.read('state.secret.results.every(result => result.collected === 5 && result.cleared)'));
+  assert.ok(g.read('Array.from(secrets.history.values()).every(r=>r.visits===1 && r.best===5 && r.cleared)'));
+  assert.equal(g.sessions.length, 1);
+  assert.equal(g.records.length, 0);
+  g.read('for(let i=0;i<40;i++)update(1/60)');
+  assert.ok(g.read('player.grounded && state.mode==="running" && !state.secret.active'));
+});
+
+test('Practice entrances stay reachable using jump cues on rising and falling terrain', () => {
+  const g = game('pepecoin-run.js');
+  const checks = g.read(`secrets.routes.flatMap(route => [0,7,17,26].map(offset => {
+    const tape = Array.from({length:96},(_,i)=>20+Math.sin(offset+i/4)*3+Math.cos(offset*2+i/3));
+    applyMarketSeries(tape,false,'rolling');
+    startGame({practiceId:route.region});
+    let pressed = false;
+    for(let frame=0;frame<1060 && state.mode==='running' && !state.secret.active;frame++) {
+      const position=state.distance+player.x;
+      const threat=hazards.find(h=>!h.hit && h.x>position && h.x-position<900);
+      if(player.grounded && threat && takeoffMarker(threat)!==null && position>=takeoffMarker(threat)) jump();
+      if(state.secretGate?.ready && !pressed && state.secretGate.takeoffX<=player.x+3) {
+        pressed=true;
+        jump();
+      }
+      update(1/60);
+    }
+    const entered=state.secret.active?.route.id;
+    if(state.mode==='running') endPractice('stop');
+    return {offset,expected:route.id,entered};
+  }))`);
+  for (const {offset,expected,entered} of checks) assert.equal(entered,expected,expected+' at offset '+offset);
+});
+
+test('Emerald Run secret entrances require a jump and preserve the road, score, timers and retry', () => {
+  const g = game('pepecoin-run.js');
+  g.read('applyMarketSeries([20,20],false,"flat"); startGame({practiceId:"tempest"})');
+  const seed = g.read('currentRoad.seed');
+  const layout = g.read('JSON.stringify(hazards)');
+  g.read(`for(let i=0;i<450&&state.mode==="running"&&!state.secret.active;i++){
+    if(!state.secretGate && player.grounded && hazards.some(h=>h.x>=state.distance+player.x&&h.x-state.distance-player.x<state.speed*.37))jump();
+    if(state.secretGate?.ready && state.secretGate.takeoffX<player.x+6)jump();
+    update(1/60);
+  }`);
+  assert.equal(g.read('state.secret.active?.route.id'), 'stormwire');
+  const snapshot = 'JSON.stringify([state.distance,state.elapsed,state.score,state.shards,state.comboClock,state.vault,state.speed,player,hazards])';
+  const frozen = g.read(snapshot);
+  g.read('window.EmeraldArcade.isPaused=()=>true;update(.5);jump();dash()');
+  assert.equal(g.read('state.secret.active.distance+state.secret.active.vy'),0);
+  g.read('window.EmeraldArcade.isPaused=()=>false;dash();while(state.secret.active) update(1/60)');
+  assert.equal(g.read(snapshot), frozen);
+  assert.equal(g.read('state.secret.results[0].collected'),0);
+  assert.equal(g.read('secrets.history.get("stormwire").cleared'),false);
+  g.nodes.get('#stopPractice').emit('click');
+  assert.match(g.nodes.get('#resultVaults').textContent,/Stormwire 0\/5/);
+  g.nodes.get('#retryRoadButton').emit('click');
+  assert.equal(g.read('currentRoad.seed'),seed);
+  assert.equal(g.read('JSON.stringify(hazards)'),layout);
+  g.read(`for(let i=0;i<450&&state.mode==="running";i++){
+    if(player.grounded && hazards.some(h=>h.x>=state.distance+player.x && h.x-state.distance-player.x<state.speed*.37))jump();
+    update(1/60);
+  }`);
+  assert.ok(g.read('state.distance+player.x>9300 && !state.secret.active && state.secret.results.length===0'));
+  assert.equal(g.read('secrets.history.get("stormwire").visits'),1);
+  assert.equal(g.sessions.length + g.records.length,0);
 });
 
 test('Runner practice advances only on request, keeps section bests and stops after the last region', () => {

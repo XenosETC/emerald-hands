@@ -1,0 +1,14 @@
+{
+  "source": "Built-in image_gen",
+  "references": [
+    "goblin-brute-v1.webp",
+    "jade-tyrant-v1.webp",
+    "relic-sovereign-v1.webp"
+  ],
+  "files": [
+    "warboss-trial-v1.webp",
+    "tyrant-trial-v1.webp",
+    "sovereign-trial-v1.webp"
+  ],
+  "prompt": "Use case: stylized-concept. A production-quality boss selector art atlas for a lush fantasy tower defense game. Wide horizontal canvas with three seamless, EQUAL WIDTH portrait panels left to right, each exactly one third canvas width. No frame, no separators, no writing of any kind, no letters, no icons, no gameplay, no watermarks. Completely repaint the three supplied character references as dramatic action key art. One boss PER PANEL, matching each reference in order. Keep each head and upper torso completely contained in its third, face centered horizontally in its panel and vertically at one THIRD from top. Close-up cropped chest-up only. Exaggerated perspective, dramatic, kinetic, high-budget, stylized cinematic painterly splash art. Each face expressive and sharply detailed with a readable silhouette. Painterly gradients, brilliant rim light and luminous eyes in deep shadow, bright sparks and warm flecks of gold. LEFT THIRD: the FIRST reference, unhelmeted green tusked goblin warboss with earrings, enraged mouth open, dark gold-edged armor, raising hammer and charging through a burning battlefield, scarlet orange backlight, black and red smoke. CENTER THIRD: the SECOND reference, veteran green goblin king wearing the iconic spiked gold crown with the green faceted emeralds, dark crimson cloak and massive golden shoulders, grim downturned mouth. Glowing malachite energy spirals, emerald green shadowy jade temple. RIGHT THIRD: the THIRD reference, hulking black stone golem sovereign ringed with a crown of green gem obelisks, blazing violet eyes, emerald chest core framed in chunky gold armor, violent violet lightning storm, purple smoke and electric violet backlight. Fill all three equally, avoid crossing the third divisions. No title and no typography, art only, 3:2 overall landscape canvas."
+}
