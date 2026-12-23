@@ -37,7 +37,7 @@ body[data-strategy-screen="hands"] .event-card{margin:0;padding:8px;font-size:.7
 body[data-strategy-screen="hands"] .progress-shell{margin:0}.prestige-button{min-height:44px}
 .strategy-details .shop{display:grid;grid-template-columns:1fr;gap:10px}.strategy-details .upgrade-card{min-height:0}.strategy-details .hands-shop-heading{padding:8px 0 12px}.strategy-details .hands-journey{grid-template-columns:1fr;padding:12px;gap:14px}
 /* Satoshi System */
-body[data-strategy-screen="satoshi"] .system-shell{height:100dvh;max-height:100dvh;width:100%;max-width:none;margin:0;padding:5px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:0;overflow:hidden}
+body[data-strategy-screen="satoshi"] .system-shell{height:100dvh;max-height:100dvh;width:100%;max-width:none;margin:0;padding:5px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:0;overflow:hidden}
 body[data-strategy-screen="satoshi"] .system-header{display:flex;flex-wrap:wrap;justify-content:space-between}
 body[data-strategy-screen="satoshi"] .brand-lockup{gap:0}
 body[data-strategy-screen="satoshi"] .save-status{padding:3px 10px;font-size:.7rem;line-height:1.25}
@@ -211,6 +211,16 @@ body[data-strategy-screen="hands"] .strategy-details .upgrade-card p{font-size:.
 body[data-strategy-screen="hands"] .strategy-details .upgrade-card span{font-size:.75rem;line-height:1.35}
 body[data-strategy-screen="hands"] .strategy-details .buy-button{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){body[data-strategy-screen="hands"] .strategy-details .shop{grid-template-columns:minmax(0,1fr)}body[data-strategy-screen="satoshi"] .strategy-screen-tools{flex-wrap:wrap}body[data-strategy-screen="satoshi"] .strategy-screen-tools .strategy-next-step{flex-basis:100%;max-width:none;min-height:30px;padding:4px 8px}}
+@media(max-width:420px) and (max-height:680px){
+ body[data-strategy-screen="satoshi"] .system-header{padding-block:0 4px;gap:4px;align-items:center}
+ body[data-strategy-screen="satoshi"] .system-header .system-nav{margin-top:0}
+ body[data-strategy-screen="satoshi"] .click-card{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+ body[data-strategy-screen="satoshi"] .rank-strip{padding-bottom:4px;gap:5px}
+ body[data-strategy-screen="satoshi"] .primary-balance{gap:2px;text-align:center;overflow-wrap:anywhere}
+ body[data-strategy-screen="satoshi"] .primary-balance small{font-size:.6rem}
+ body[data-strategy-screen="satoshi"] .genesis-star{padding:12px}
+ body[data-strategy-screen="satoshi"] .quick-stats small{margin-top:0}
+}
 @media(max-height:480px) and (min-width:601px){
  body[data-strategy-screen="hands"] .strategy-details[open]{grid-template-rows:auto minmax(0,1fr)}
  body[data-strategy-screen="hands"] .strategy-details>header{position:absolute;right:14px;top:14px}

@@ -74,7 +74,7 @@
       sound=false;audio=null;$('sound').textContent='Sound off';
     }
   }
-  function begin(){if(!fallback2D&&!window.templeCharacter?.loaded){$('message').textContent='Summoning the Rumble Crown character… Give it a moment, then enter.';return;}touch=null;corrupted=false;shards=0;realmEntry=null;const currencyLabel=$('jade-label')||$('jade').previousElementSibling;if(currencyLabel)currencyLabel.textContent='JADE';$('jade').textContent='0';const flowLabel=document.getElementById('flow-count')?.previousElementSibling;if(flowLabel)flowLabel.textContent='JADE FLOW';$('zone').textContent='01 / JADE CAUSEWAY';if($('zone-progress'))$('zone-progress').style.width='0%';if($('zone-next'))$('zone-next').textContent='THE SUNKEN SANCTUM / 500 M';state='running';window.TempleFeedback?.reset();window.TempleTurns?.reset();if(document.getElementById('turn-warning'))document.getElementById('turn-warning').hidden=true;magnet=0;shield=false;lane=visualLane=1;distance=jade=0;speed=25;objects=[];spawn=0;row=0;route=1;combo=0;comboTime=0;milestone=0;notice='FOLLOW THE JADE / ↑ JUMP · ↓ SLIDE';noticeTime=5;action='';actionTime=0;seed=0xC0FFEE;$('overlay').hidden=true;canvas.focus?.({preventScroll:true});$('pause').textContent='Ⅱ';$('toast').textContent='';last=performance.now();tone(220,.3);syncControls();}
+  function begin(){if(!fallback2D&&!window.templeCharacter?.loaded){$('message').textContent='Summoning the Rumble Crown character… Give it a moment, then enter.';return;}touch=null;corrupted=false;shards=0;realmEntry=null;const currencyLabel=$('jade-label')||$('jade').previousElementSibling;if(currencyLabel)currencyLabel.textContent='JADE';$('jade').textContent='0';const flowLabel=document.getElementById('flow-count')?.previousElementSibling;if(flowLabel)flowLabel.textContent='JADE FLOW';$('zone').textContent='01 / JADE CAUSEWAY';if($('zone-progress'))$('zone-progress').style.width='0%';if($('zone-next'))$('zone-next').textContent='THE SUNKEN SANCTUM / 500 M';state='running';window.TempleFeedback?.reset();window.TempleTurns?.reset();if(document.getElementById('turn-warning'))document.getElementById('turn-warning').hidden=true;magnet=0;shield=false;lane=visualLane=1;distance=jade=0;speed=25;objects=[];spawn=0;row=0;route=1;combo=0;comboTime=0;milestone=0;notice='FOLLOW THE JADE / ↑ JUMP · ↓ SLIDE';noticeTime=5;action='';actionTime=0;seed=0xC0FFEE;$('overlay').hidden=true;canvas.focus?.({preventScroll:true});$('pause').textContent='Ⅱ';$('toast').textContent='';last=performance.now();tone(220,.3);syncControls();if(relay?.selected){objects=relay.begin();speed=relay.pace();}}
   function pauseSummary(run){
     const totals=`${Math.floor(run.distance)} m · ${run.jade} jade${run.corrupted?' · '+run.shards+' shards':''}`;
     const turn=run.turn;
@@ -89,8 +89,8 @@
     }
     return totals+'\n'+next;
   }
-  function pause(){if(state==='running'){touch=null;state='paused';$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume game');show('TAKE A BREATH','Temple on hold.',pauseSummary({distance,jade,shards,corrupted,lane,objects,turn:window.TempleTurns?.diagnostics()}),'Continue running');}else if(state==='paused'){state='running';$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause game');$('overlay').hidden=true;canvas.focus?.({preventScroll:true});last=performance.now();syncControls();}}
-  function show(over,title,message,button){if(document.getElementById('turn-warning'))document.getElementById('turn-warning').hidden=true;$('overline').textContent=over;$('title').textContent=title;$('message').textContent=message;$('start').innerHTML=button+' <span>↗</span>';$('overlay').hidden=false;$('start').focus?.({preventScroll:true});syncControls();}
+  function pause(){if(state==='running'){touch=null;state='paused';$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume game');show('TAKE A BREATH','Temple on hold.',relay?.selected ? relay.pause(distance,lane,window.TempleTurns.diagnostics()) : pauseSummary({distance,jade,shards,corrupted,lane,objects,turn:window.TempleTurns?.diagnostics()}),'Continue running');}else if(state==='paused'){state='running';$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause game');$('overlay').hidden=true;canvas.focus?.({preventScroll:true});last=performance.now();syncControls();}}
+  function show(over,title,message,button){if(relay)$('relayMode').hidden=state==='paused'&&!relay.selected;if(document.getElementById('turn-warning'))document.getElementById('turn-warning').hidden=true;$('overline').textContent=over;$('title').textContent=title;$('message').textContent=message;$('start').innerHTML=button+' <span>↗</span>';$('overlay').hidden=false;$('start').focus?.({preventScroll:true});syncControls();}
   function runResult(distance,jade,previousBest,type,shards=null){
     const meters=Math.floor(distance),best=Math.max(previousBest,meters),newBest=meters>previousBest,corner=type.startsWith('turn-');
     const coaching=corner?'Press or swipe '+type.slice(5)+' in the final 28 m.':type==='gap'?'Jump over broken bridges.':type==='gate'?'Slide under the low arches.':type==='boulder'?'Dodge rolling jade stones.':type==='spire'?'Dodge the corruption thorns.':'Dodge stone idols.';
@@ -101,6 +101,26 @@
   window.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('select,input,textarea'))return;if((e.key===' '||e.key==='Enter')&&e.target?.closest?.('button,a')){if(e.repeat)e.preventDefault();return;}const map={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',w:'jump',W:'jump',' ':'jump',ArrowDown:'slide',s:'slide',S:'slide',Escape:'pause',p:'pause'};if(map[e.key]){e.preventDefault();if(!e.repeat)input(map[e.key]);}if(e.key==='Enter'&&state!=='running'){e.preventDefault();if(!e.repeat&&!$('start').disabled)$('start').click();}});
   function recordAction(recovery=false){const result=recovery?records?.enableRecovery():records?.save(best);if(!result)return;best=Math.max(best,result.best);$('best').innerHTML=`${best} <i>m</i>`;recordStatus(result);if(result.ok)$('start').focus?.({preventScroll:true});}
   $('retry-record').onclick=()=>recordAction();$('recover-record').onclick=()=>recordAction(true);
+  const relay=window.JadeRelay;
+  function entryLabel(){ return relay?.selected ? 'Start relay' : 'Enter the temple'; }
+  function switchMode(selected){
+    if(state==='running')return;
+    touch=null;state='ready';distance=jade=shards=combo=magnet=shake=0;
+    action='';actionTime=0;lane=visualLane=1;objects=[];shield=corrupted=false;realmEntry=null;
+    window.TempleTurns.reset();window.TempleFeedback?.reset();
+    const copy=relay.choose(selected);
+    $('distance').innerHTML='0 <i>m</i>';
+    $('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause game');
+    $('toast').textContent='';updateChapter();
+    if(!selected){
+      const current=records?.load()||loadedRecord;
+      recordStatus(current);
+      best=current.best;
+      $('best').innerHTML=best+' <i>m</i>';
+      $('jade').textContent='0';$('flow-count').textContent='0';
+    }
+    show(...copy,$('start').disabled ? 'Opening the temple…' : entryLabel());
+  }
   $('start').onclick=()=>state==='paused'?pause():begin();
   $('pause').addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;e.preventDefault();pause();});
   $('pause').onclick=e=>{if(!e||e.detail===0)pause();};
@@ -111,6 +131,7 @@
   const cancelSwipe=e=>{if(touch&&touch.id===e.pointerId)touch=null;};canvas.addEventListener('pointercancel',cancelSwipe);canvas.addEventListener('lostpointercapture',cancelSwipe);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='running')pause();});
   window.addEventListener('blur',()=>{if(state==='running')pause();});
+  relay?.mount(switchMode);
   function project(l,z){if(!fallback2D&&window.templeTrack?.loaded&&window.templeWorldProject)return window.templeWorldProject(l,z);const p=Math.pow(Math.max(0,1-z/150),2);return{x:w/2+(l-1)*w*.245*p+(window.TempleTurns?.diagnostics().visualBend||0)*w*.105*Math.pow(1-p,2),y:h*.43+h*.52*p,s:p};}
   function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();}
   function rect(x,y,ww,hh,c){ctx.fillStyle=c;ctx.fillRect(x,y,ww,hh);}
@@ -136,11 +157,23 @@
     if(row>2&&row%5===3)add(route,161,row%10===3?'shield':'magnet');
     row++;spawn+=Math.max(52,80-distance/65);
   }
+  function clearsHazard(o){return o.type==='gap'&&action==='jump'||o.type==='gate'&&action==='slide';}
   function update(dt){
     window.TempleFeedback?.update(dt);
     magnet=Math.max(0,magnet-dt);noticeTime=Math.max(0,noticeTime-dt);comboTime=Math.max(0,comboTime-dt);if(comboTime===0)combo=0;
     const travelled=speed*dt;distance+=travelled;speed=Math.min(49,25+distance/110);visualLane+=(lane-visualLane)*Math.min(1,dt*13);
-    const turnEvent=window.TempleTurns?.update(distance,dt),turn=window.TempleTurns?.diagnostics();
+    const turnEvent=window.TempleTurns?.update(distance,dt,relay?.selected),turn=window.TempleTurns?.diagnostics();
+    if(relay?.selected){
+      if(actionTime>0){actionTime-=dt;if(actionTime<=0)action='';}
+      const {hit,finished}=relay.advance(dt,distance,lane,turn,turnEvent,objects,travelled,clearsHazard);
+      if(turnEvent){lane=visualLane=1;action='';actionTime=0;}
+      if(hit!==null)tone(hit?940:140,.16);
+      objects=objects.filter(o=>o.z>-14);
+      speed=relay.pace();
+      setHTML($('distance'),Math.floor(distance)+' <i>m</i>');
+      if(finished){state='complete';relay.finish(show);}
+      return;
+    }
     if(turnEvent?.type==='missed'){die('turn-'+turnEvent.direction);return;}
     if(turnEvent?.type==='completed'){lane=visualLane=route=1;action='';actionTime=0;spawn=Math.max(spawn,25);notice='CLEAN CORNER / KEEP THE CROWN MOVING';noticeTime=2;window.TempleFeedback?.emit('clear',{lane,label:'CLEAN CORNER'});tone(900,.2);}
     // Clear the corner approach of hazards and stop rows landing around the bend.
@@ -156,7 +189,7 @@
           if(o.type==='magnet'){magnet=10;tone(850,.3);window.TempleFeedback?.emit('magnet',{lane,label:corrupted?'SHARD MAGNET':'JADE MAGNET'});}
           else if(o.type==='shield'){shield=true;tone(500,.3);window.TempleFeedback?.emit('chain',{lane,label:'CROWN PROTECTED'});}
           else if(o.type==='jade'){if(corrupted)shards++;else jade++;combo++;comboTime=3.5;window.TempleFeedback?.emit('jade',{lane:o.lane,z:o.z,realm:corrupted?'corrupt':'jade'});tone(650+(corrupted?shards:jade)%5*90,.07);if(combo%10===0){notice=`${corrupted?'SHARD':'JADE'} FLOW / ${combo} IN A ROW`;noticeTime=2;tone(1100,.2);window.TempleFeedback?.emit('chain',{lane,label:`${combo} ${corrupted?'SHARD':'JADE'} CHAIN`});}}
-          else if(!(o.type==='gap'&&action==='jump'||o.type==='gate'&&action==='slide')){
+          else if(!clearsHazard(o)){
             o.failed=true;
             if(shield){shield=false;combo=0;notice='CROWN SAVED YOU / KEEP RUNNING';noticeTime=2.5;shake=10;tone(140,.2);window.TempleFeedback?.emit('shield',{lane,label:'SHIELD SAVE'});}else{die(o.type);break;}
           }
@@ -205,6 +238,6 @@
     const p=project(visualLane,3),jump=action==='jump'?Math.sin(Math.max(0,actionTime)/.85*Math.PI)*100:0,slide=action==='slide',size=Math.min(w*.28,240);ctx.fillStyle='#031b1599';ctx.beginPath();ctx.ellipse(p.x,h*.93,size*.3,size*.075,0,0,7);ctx.fill();const bob=state==='running'?Math.sin(time*17)*5:Math.sin(time*2)*3;ctx.save();ctx.translate(p.x,h*.92-jump+bob);ctx.rotate(state==='running'?Math.sin(time*9)*.035:0);if(sheet.complete&&sheet.naturalWidth&&state==='running'){let col=action==='jump'?0:slide?0:1+Math.floor(time*9)%2,row=action==='jump'?1:slide?2:0;const cell=sheet.naturalWidth/3;ctx.drawImage(sheet,col*cell,row*cell,cell,cell,-size/2,-size*.92,size,size);}else if(hero.complete&&hero.naturalWidth)ctx.drawImage(hero,-size/2,-size*.92,size,size);ctx.restore();
     }
     for(let i=0;i<25;i++){ctx.fillStyle='#d0e9a044';ctx.beginPath();ctx.arc((i*137+Math.sin(time*.4+i)*20)%w,(i*83+time*(6+i%3))%h,1.5,0,7);ctx.fill();}const shade=ctx.createLinearGradient(0,h*.65,0,h);shade.addColorStop(0,'#03181200');shade.addColorStop(1,'#03181288');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);const fx=world3d?window.templeEffectsContext:ctx;if(world3d&&fx)fx.clearRect(0,0,w,h);if(fx)window.TempleFeedback?.draw(fx,w,h,project,{magnet,shield,lane:visualLane,project,objects});ctx.restore();}
-  function frame(now){const ratio=Math.min(devicePixelRatio,2);if(w&&h&&(canvasRatio!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)))resize();if($('start').disabled&&(fallback2D||(window.templeCharacter?.loaded&&window.templeTrack?.loaded&&window.templeWorld?.loaded))){$('start').disabled=false;$('start').innerHTML='Enter the temple <span>↗</span>';}const dt=Math.min(.04,(now-last)/1000||0);last=now;if(state!=='paused')time+=dt;if(state==='running')update(dt);syncControls();draw();requestAnimationFrame(frame);}syncControls();requestAnimationFrame(frame);
+  function frame(now){const ratio=Math.min(devicePixelRatio,2);if(w&&h&&(canvasRatio!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)))resize();if($('start').disabled&&(fallback2D||(window.templeCharacter?.loaded&&window.templeTrack?.loaded&&window.templeWorld?.loaded))){$('start').disabled=false;$('start').innerHTML=entryLabel()+' <span>↗</span>';}const dt=Math.min(.04,(now-last)/1000||0);last=now;if(state!=='paused')time+=dt;if(state==='running')update(dt);syncControls();draw();requestAnimationFrame(frame);}syncControls();requestAnimationFrame(frame);
   window.templeRunDiagnostics=()=>({state,time,actionTime,magnet,shield,realm:corrupted?'corrupt':'jade',shards,realmEntry:realmEntry?{...realmEntry}:null,realmThreshold:CORRUPT_DISTANCE,chapter:realmStage(distance),lane,visualLane,distance,jade,best,speed,action,row,route,combo,turn:window.TempleTurns?.diagnostics(),track:window.templeTrack,scenery:window.templeScenery,world:window.templeWorld,feedback:window.TempleFeedback?.diagnostics(),environment:window.TempleEnvironment?.diagnostics(),scene:corrupted?'corrupt':window.TempleEnvironment?.sceneAt(distance),objects:objects.map(o=>({...o})),heroLoaded:hero.complete&&hero.naturalWidth>0});
 })();

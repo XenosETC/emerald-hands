@@ -28,11 +28,13 @@
   const key = "emerald-library-v1";
   const byId = id => games.find(game => game.id === id);
   const byPath = path => games.find(game => game.path === path);
-  const modeParameter = id => id === "towerDefense" || id === "pepeRun" ? "challenge" : "mode";
-  const validMode = (id, mode) => (id === "rush" && (mode === "daily" || mode === "keys"))
-    || (id === "galaxy" && mode === "rift")
-    || (id === "towerDefense" && mode === "gauntlet")
-    || (id === "pepeRun" && mode === "sprint");
+  const modes = new Map([
+    ["rush", ["mode", "daily", "keys"]], ["galaxy", ["mode", "rift", "expert"]],
+    ["towerDefense", ["challenge", "gauntlet"]], ["pepeRun", ["challenge", "sprint"]],
+    ["pets", ["challenge", "echo"]], ["templeRun", ["challenge", "relay"]],
+  ]);
+  const modeParameter = id => modes.get(id)?.[0];
+  const validMode = (id, mode) => modes.get(id)?.includes(mode, 1);
   const searchText = text => text.toLowerCase().replace(/['’]/g, "");
 
   function sanitize(value) {

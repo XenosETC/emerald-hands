@@ -1,0 +1,122 @@
+/* Echo Grove uses its own native dialog. Its pads never trigger care actions. */
+[data-game="pets"] #openEcho {
+  flex:none; color:#baffef; font-size:.85rem; font-weight:750; border-color:#61c6ac99;
+  background:linear-gradient(#174838,#10322d); box-shadow:inset 0 -2px 0 #081713;
+}
+#openEcho span { color:#ffe79c; margin-right:3px; }
+[data-game="pets"] #openEcho:hover { background:#225d49 }
+#echoGrove {
+  --ink:#06161c; --mint:#83ffcf; --sky:#a4eaff;
+  padding:0; width:min(630px,calc(100vw - 16px)); max-width:none; max-height:calc(100dvh - 16px);
+  background:var(--ink); color:#fffde9; border:1px solid #568983; border-radius:20px;
+  box-shadow:0 20px 75px #000a; overscroll-behavior:contain; font-variant-numeric:tabular-nums;
+}
+#echoGrove::backdrop { background:#01090ee0; backdrop-filter:blur(5px); }
+#echoGrove :is(h2,h3,p) { margin:0; }
+#echoGrove header { display:flex; align-items:center; gap:8px; padding:10px 16px; }
+#echoGrove h2 { font-size:clamp(1.05rem,4.2vw,1.5rem); letter-spacing:-.035em; margin-right:auto; }
+#echoGrove [hidden] { display:none; }
+#echoGrove button {
+  border-color:#34545e; background:#102833; color:#d9faff;
+  padding:7px 14px; font-size:.91rem; font-weight:700; touch-action:manipulation;
+}
+#echoGrove button:hover:enabled { background-color:#23515e; }
+#echoGrove button:focus-visible { outline:2px solid #fff1b2; outline-offset:2px; }
+#echoGrove .echo-stage {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  height:clamp(160px,29dvh,264px); text-align:center; position:relative;
+  border-top:1px solid #42a9c988;
+  background:linear-gradient(180deg,#00182755,transparent 48%,var(--ink)),
+    url("assets/etc-pets/habitat-moonlit-v1.webp") center 47% / cover;
+}
+.echo-stats {
+  display:flex; justify-content:space-between; position:absolute; top:10px; left:10px; right:10px;
+  font-size:.92rem; font-weight:750; color:#ffefb0;
+}
+.echo-stats > * { padding:6px 10px; background:#050e20d9; border:1px solid #a5e0ea55; border-radius:8px; }
+#echoScore { color:var(--mint); }
+#echoPet {
+  height:70%; aspect-ratio:1; background-size:400% 200%; background-repeat:no-repeat;
+  filter:drop-shadow(0 6px 5px #0009) drop-shadow(0 0 16px #73ffe569);
+}
+#echoPet.is-singing { filter:drop-shadow(0 3px 4px #0009) drop-shadow(0 0 18px #ffe584ba); }
+#echoName { font-size:1.13rem; text-shadow:0 1px 5px #000; }
+#echoBest { font-size:.85rem; color:var(--sky); }
+.echo-board { background:linear-gradient(0deg,#10253066,transparent); text-align:center; padding:18px 20px; }
+#echoGrove #echoCall { color:#fae6aa; font-size:1.32rem; letter-spacing:-.025em; }
+#echoGrove[data-phase="repeat"] #echoCall { color:var(--mint); }
+#echoGrove #echoHint {
+  margin:3px auto; max-width:39ch; min-height:2.6em; font-size:.94rem;
+  color:#e4edf3; text-wrap:balance; line-height:1.3;
+}
+#echoSteps { height:30px; display:flex; justify-content:center; gap:8px; margin:8px auto 14px; }
+#echoGrove[data-phase="ready"] #echoSteps { color:var(--sky); font-weight:750; align-items:center; font-size:.82rem; }
+#echoSteps span {
+  aspect-ratio:1; display:grid; place-items:center; font-size:.9rem; font-weight:800;
+  border:1px solid #477078; border-radius:100%; color:var(--mint); background:#102d39;
+}
+#echoSteps .current { background:#ffdb80; border-color:#fff3c7; box-shadow:0 0 12px #ffc86c88; }
+#echoSteps [data-hit="true"] { border-color:#57ffbf; background:#135a43; }
+#echoSteps [data-hit="false"] { border-color:#ff9c82; background:#6a3029; color:#fff1db; border-radius:5px; }
+.echo-pads { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+#echoGrove .echo-pads button {
+  display:grid; place-items:center; position:relative; color:var(--tone);
+  padding:10px 3px; gap:5px; border-color:var(--tone); border-bottom-width:4px;
+  font-size:.9rem; border-radius:14px; opacity:1;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 20%,transparent),#081922 75%);
+}
+.echo-pads [data-note="1"] { --tone:#adf987; }
+.echo-pads [data-note="2"] { --tone:#ffce75; }
+.echo-pads [data-note="3"] { --tone:#79dbff; }
+.echo-pads [data-note="4"] { --tone:#deb0ff; }
+.echo-pads kbd { position:absolute; top:6px; left:8px; font:800 .82rem system-ui; }
+.echo-pads img { width:85%; height:clamp(48px,9dvh,95px); object-fit:contain; pointer-events:none; }
+#echoGrove .echo-pads button[data-lit] {
+  color:#071b28; background:var(--tone); box-shadow:0 0 18px color-mix(in srgb,var(--tone) 56%,transparent);
+  border-color:white;
+}
+#echoGrove .echo-pads button[data-lit="miss"] { background:#ff9979; box-shadow:none; }
+.echo-actions { display:grid; grid-template-columns:1fr 2fr; margin:16px auto 9px; gap:10px; }
+#echoGrove #echoAction { background:var(--mint); color:#03251b; font-weight:800; }
+#echoGrove #echoAction:hover:enabled { background:#b1ffe2; }
+#echoGrove #echoSlow[aria-pressed="true"] { border-color:#ffdc91; color:#fff3ba; background:#4a391c; }
+.echo-board > small { color:#9cb8c2; font-size:.76rem; }
+@media (prefers-reduced-motion:no-preference) {
+  #echoPet.is-singing { animation:echo-hop .28s ease-out; }
+  @keyframes echo-hop { 48% { transform:translateY(-8px) rotate(3deg); } }
+  .echo-pads [data-lit] { transform:translateY(2px); }
+}
+@media (max-width:540px), (max-height:660px) {
+  [data-game="pets"] #openEcho { font-size:.77rem; padding:5px 9px; }
+  #echoGrove header { padding:6px 9px; }
+  #echoGrove button { padding-inline:9px; font-size:.81rem; }
+  #echoGrove .echo-stage { height:clamp(145px,26dvh,183px); }
+  .echo-stats { font-size:.71rem; left:5px; right:5px; top:6px; }
+  .echo-stats > * { padding:5px 7px; }
+  #echoName { font-size:.94rem; }
+  #echoBest { font-size:.74rem; }
+  .echo-board { padding:10px; }
+  #echoGrove #echoCall { font-size:1.05rem; }
+  #echoGrove #echoHint { font-size:.82rem; }
+  #echoSteps { height:24px; gap:5px; margin:7px auto 10px; }
+  .echo-pads { gap:5px; }
+  #echoGrove .echo-pads button { font-size:clamp(.65rem,3.3vw,.8rem); border-radius:10px; padding:14px 0 6px; }
+  .echo-pads kbd { font-size:.71rem; top:3px; left:5px; }
+  .echo-actions { margin:12px auto 5px; gap:6px; grid-template-columns:1fr 1.65fr; }
+  .echo-board > small { font-size:.68rem; }
+}
+@media (max-height:480px) and (min-width:490px) {
+  #echoGrove[open] { display:grid; grid-template-columns:32% minmax(0,1fr); width:min(780px,calc(100vw - 12px)); }
+  #echoGrove header { grid-column:1/-1; padding:3px 10px; }
+  #echoGrove h2 { font-size:1.1rem; }
+  #echoGrove .echo-stage { height:auto; min-height:230px; justify-content:center; }
+  #echoPet { height:auto; width:min(95%,39dvh); margin-top:25px; }
+  .echo-board { padding:6px 10px; }
+  .echo-pads img { height:39px; }
+  #echoSteps { margin:4px auto 6px; }
+  .echo-actions { margin:6px auto 2px; }
+  .echo-board > small { font-size:.65rem; }
+}
+@media (max-height:350px) and (min-width:490px) {
+  .echo-board > small { display:none; }
+}

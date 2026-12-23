@@ -9,9 +9,13 @@ Survive 45 seconds through 12 narrowing laser gates. Use the dot on the ship to 
 - Passing through the opening earns 1,000 points. Centering on the gold diamond earns 2,000 instead and activates wingmen for three seconds.
 - Each miss costs one of three shield cells, even during the brief protection after a hit. Enemy missiles still drain shield charge and hull collisions still cost cells.
 - Fighters and meteors use existing combat scores. The trial has no random drops or bosses. Weapons advance with points or at the 15- and 30-second marks.
-- Only surviving the full trial counts toward the best score on this page. The best lasts across retries and mode switches until reload or navigation. Ending early is unranked.
+- Only surviving the full trial counts toward the best score. Ending early is unranked.
 
-The arcade library can remember a mode choice as navigation history. The trial skips shared session and reward calls. It adds no save keys, currency, badges or changes to Defense scores.
+## Rift Expert
+
+[Fly the expert course](emerald-galactic-heroes.html?mode=expert) for a choice at every gate. Centering on consecutive gold diamonds adds 500 to the value of the next diamond, up to 4,000 per gate. A regular crossing earns 1,000. The wide blue lane awards 500 and repairs one cell up to three. Only a gold center continues the chain. Either lane counts as a cleared gate. The review shows misses, repairs, normal clears and gold centers in flight order.
+
+Both courses save completed runs in `emerald-rift-v1`. Each keeps its highest score and highest number of cleared gates independently. The [Passport](index.html#passport) uses the expert gate record, so a higher scoring flight with fewer gates preserves stars. A blocked write keeps a temporary best. Neither trial modifies Defense scores or grants XP, badges or shards.
 
 ### Checks
 

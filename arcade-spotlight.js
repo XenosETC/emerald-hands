@@ -77,7 +77,7 @@
   dialog.addEventListener("close", () => document.querySelector("#challengeDetails").replaceChildren());
 
   function updateNav() {
-    const hash = ["#updates", "#progress"].includes(location.hash) ? location.hash : "#games";
+    const hash = ["#updates", "#progress", "#passport"].includes(location.hash) ? location.hash : "#games";
     for (const link of document.querySelectorAll(".hub-nav nav a")) {
       if (link.hash === hash) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");

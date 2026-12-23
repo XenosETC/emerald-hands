@@ -9,11 +9,13 @@
     <link rel="stylesheet" href="mini-games.css?v=cabinets-3">
     <link rel="stylesheet" href="arcade-trophies.css?v=1">
     <link rel="stylesheet" href="arcade-challenges.css?v=cabinets-3">
+    <link rel="stylesheet" href="arcade-passport.css?v=1">
     <link rel="icon" href="assets/emerald-arcade/gem.svg">
   </head>
   <body>
     <a class="skip-link" href="#games">Skip to games</a>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icon-set" aria-hidden="true">
+      <symbol id="i-passport" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M9 18h6m-3-12 4 4-4 4-4-4z"/></symbol>
       <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M8 6h8c3.3 0 4 2.3 5 6.7l.8 4.2c.5 3.1-2 4.1-4 2.1L15 16H9l-2.8 3c-2 2-4.5 1-4-2.1l.8-4.2C4 8.3 4.7 6 8 6Z"/><path d="M8 9v4m-2-2h4m5 .8h.1m2.4-2h.1"/></symbol>
       <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-5 3h10m-8 0 1-3h4l1 3"/></symbol>
       <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2 3 14h8l-1 8 11-13h-8z"/></symbol>
@@ -43,6 +45,7 @@
         <nav aria-label="Main navigation">
           <a href="#games" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>Games</a>
           <a href="#updates"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Challenges</a>
+          <a href="#passport" id="passportNav" hidden><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg>Passport</a>
           <a href="#progress"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Trophies</a>
         </nav>
         <div class="hub-tools">
@@ -211,7 +214,7 @@
             <a class="cabinet-entry" href="pepe-temple-run/index.html" aria-label="Open Pepe Temple Run"><img class="cabinet-art" src="assets/arcade-cabinets/templeRun-base-v1.webp" alt="" loading="lazy" decoding="async" width="640" height="960"></a>
             <h2 class="cabinet-marquee" aria-label="Pepe Temple Run">Pepe Temple Run</h2>
           </div>
-          <div class="game-body"><p class="eyebrow">Crown Pepe · Endless runner</p><p>Keep the crown. Dodge idols, jump broken bridges, and slide beneath ancient gates in a jade-fueled temple escape.</p><div class="game-meta"><span>Three lanes</span><span>Keyboard &amp; touch</span></div><a href="pepe-temple-run/index.html">Play Pepe Temple Run</a></div>
+          <div class="game-body"><p class="eyebrow">Crown Pepe · Endless runner</p><p>Keep the crown. Dodge idols, jump broken bridges and slide beneath gates. Collect all 12 seals in Jade Relay.</p><div class="game-meta"><span>Three lanes</span><span>Keyboard &amp; touch</span></div><a href="pepe-temple-run/index.html">Play Pepe Temple Run</a></div>
         </article>
         <article class="game-card game-card--satoshi" data-category="idle">
           <div class="cabinet" data-cabinet="satoshiSystem">
@@ -265,7 +268,7 @@
           <div class="game-body">
             <p class="eyebrow">Arcade Companion Network</p>
 
-            <p>Care for eleven arcade companions in a bamboo sanctuary. Feed with shoots, train with sticks, play for free, and carry their assist into supported games.</p>
+            <p>Care for eleven arcade companions in a bamboo sanctuary. Feed with shoots, train with sticks, practice memory in Echo Grove and carry pet assists into supported games.</p>
             <div class="game-meta"><span>Virtual Pets</span><span>Pet Switching</span><span>Supplies & Training</span></div>
             <p class="game-stat" data-stat="pets">0 aura | Pocket Meme</p>
             <a href="etc-pets.html">Open Pet Sanctuary</a>
@@ -448,7 +451,7 @@
           <div class="game-body">
             <p class="eyebrow">Space Defense</p>
 
-            <p>Defend the emerald sector, auto-fire lasers, manage regenerating shields, and break the Gas Empire fleet. Try Rift Run to fly a laser course.</p>
+            <p>Defend the emerald sector with lasers and shields. Fly Rift Run or take the split gates in Rift Expert.</p>
             <div class="game-meta">
               <span>Shooter</span>
               <span>Boss Waves</span>
@@ -479,6 +482,36 @@
         </article>
       </section>
 
+      </section>
+
+      <section id="passport" aria-labelledby="passportTitle" tabindex="-1" hidden>
+        <div class="passport-hero">
+          <div class="passport-copy">
+            <small><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg> <span id="passportRank"></span></small>
+            <h2 id="passportTitle">Arcade Passport</h2>
+            <p id="passportGoal"></p>
+            <div class="passport-count"><progress max="18" value="0" aria-label="Passport stars"></progress><b id="starCount"></b></div>
+            <button type="button" id="openCard" aria-haspopup="dialog">My player card <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="passport-pet" aria-hidden="true"></div>
+        </div>
+        <div id="passportRecap" hidden>
+          <strong role="status"></strong>
+          <button type="button" aria-haspopup="dialog" hidden></button>
+        </div>
+        <div id="passportGames"></div>
+        <p id="passportNote">Stars come from bests in this browser and unlock card artwork. They have no currency value.</p>
+        <dialog id="playerCard" aria-labelledby="cardTitle">
+          <header><h3 id="cardTitle">My player card</h3><form method="dialog"><button aria-label="Close player card" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></header>
+          <canvas id="playerArt" width="960" height="1200" role="img" aria-label="Passport scorecard"></canvas>
+          <div id="cardControls">
+            <h4>Cover art</h4>
+            <div id="cardCovers" role="group" aria-label="Card cover"></div>
+            <p id="coverStatus" role="status"></p>
+            <button type="button" id="saveCard">Save card as PNG</button>
+            <p id="cardMessage" role="status">Saved to your device only when you download it.</p>
+          </div>
+        </dialog>
       </section>
 
       <section class="updates-section" id="updates" aria-labelledby="updates-title" tabindex="-1">
@@ -534,7 +567,7 @@
               <p class="eyebrow">Galactic Heroes · 45 seconds</p>
               <h3>Rift Run</h3>
               <p>Drag or use the arrows to steer through 12 laser gates. Fly through the gold centers for double points and wingmen. Each missed gate costs a shield cell.</p>
-              <p class="challenge-record">Your best lasts until you leave the game.</p>
+              <p class="challenge-record" id="riftStatus">Classic and Expert have separate local records.</p>
               <a class="hub-action primary" href="emerald-galactic-heroes.html?mode=rift"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play Rift Run</a>
             </div>
           </article>
@@ -605,7 +638,7 @@
           <table><caption>Shared wallet earning games</caption><thead><tr><th scope="col">Game</th><th scope="col">What affects the reward</th></tr></thead><tbody>
             <tr data-shard-game="hands"><td><a href="emerald-hands.html">Emerald Hands</a></td><td>OG points when play is recorded</td></tr>
             <tr data-shard-game="rush"><td><a href="shard-rush.html">Shard Rush</a></td><td>Classic sprint score only. Daily Vault and Key Rush keep separate records.</td></tr>
-            <tr data-shard-game="galaxy"><td><a href="emerald-galactic-heroes.html">Emerald Galactic Heroes</a></td><td>Classic mode wave reached. Rift Run is a separate challenge.</td></tr>
+            <tr data-shard-game="galaxy"><td><a href="emerald-galactic-heroes.html">Emerald Galactic Heroes</a></td><td>Defense wave reached. Rift Run and Rift Expert keep separate records.</td></tr>
             <tr data-shard-game="rumble"><td><a href="pepe-relic-rumble.html">Pepe Relic Rumble</a></td><td>Wins; a tournament win adds 50</td></tr>
             <tr data-shard-game="pepeRun"><td><a href="pepecoin-run.html">PepeCoin Emerald Run</a></td><td>Shards collected during the run</td></tr>
             <tr data-shard-game="spaceUnchained"><td><a href="pepe-space-unchained.html">Pepe: Space Unchained</a></td><td>Waves and collected shards</td></tr>
@@ -625,7 +658,7 @@
       </section>
       <footer class="hub-footer"><p><strong>EMERALD ARCADE</strong><a id="continueGame" href="emerald-hands.html">Play Emerald Hands</a></p><p>Fictional games. No wallets or real-money rewards.<br>Satoshi System is an independent guest game with its own save and economy.</p><a href="#top">Back to top ↑</a></footer>
     </main>
-    <script src="arcade.js?v=sanctuary-1-challenges"></script>
+    <script src="arcade.js?v=passport-1"></script>
     <script src="arcade-challenges.js?v=1"></script>
     <script src="arcade-pet.js?v=pet-lane-4"></script>
     <script src="cabinet-marquees.js?v=3"></script>
@@ -634,9 +667,11 @@
     <script src="shard-rush-keys.js?v=1"></script>
     <script src="arcade-daily-ui.js?v=2"></script>
     <script type="module" src="arcade-progress.mjs?v=ecosystem-5"></script>
-    <script src="arcade-library.js?v=library-4-challenges"></script>
-    <script src="arcade-library-ui.js?v=spotlight-2"></script>
-    <script src="arcade-spotlight.js?v=2"></script>
+    <script src="arcade-library.js?v=passport-1"></script>
+    <script src="arcade-passport.js?v=1"></script>
+    <script src="arcade-library-ui.js?v=passport-1"></script>
+    <script src="arcade-spotlight.js?v=passport-1"></script>
+    <script src="arcade-passport-ui.js?v=1"></script>
     <script src="arcade-challenge-board.js?v=1"></script>
   </body>
 </html>

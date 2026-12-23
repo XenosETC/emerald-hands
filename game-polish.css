@@ -68,7 +68,7 @@
   white-space: nowrap;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
-.arcade-game .arcade-topbar a[href="index.html"] { color: #d8e9df; }
+.arcade-game .arcade-topbar a:is([href="index.html"], [href="index.html#passport"]) { color: #d8e9df; }
 .arcade-game .arcade-topbar :is(a, button):hover {
   border-color: #95c6a6;
   background-color: #193b29;
@@ -171,7 +171,7 @@
 @media (max-width: 1100px) {
   .arcade-game .arcade-topbar { gap: 12px; }
   .arcade-game .arcade-topbar :is(nav, .topbar-actions) { gap: 6px; }
-  .arcade-game .arcade-topbar :is(nav, .topbar-actions) a:not([href="index.html"]) { display: none; }
+  .arcade-game .arcade-topbar :is(nav, .topbar-actions) a:not([href="index.html"], [href="index.html#passport"]) { display: none; }
   [data-game="hands"] .hero-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
   .flight-hud { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
 }

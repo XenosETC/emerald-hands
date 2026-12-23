@@ -5,9 +5,10 @@
   <meta name="description" content="A living home for your Emerald Arcade companions. Care, collect, and furnish your sanctuary.">
   <title>ETC Pets · Living Sanctuary</title>
   <link rel="preload" href="assets/etc-pets/pet-sanctuary.png" as="image">
-  <link rel="stylesheet" href="game-polish.css?v=1">
+  <link rel="stylesheet" href="game-polish.css?v=1-passport">
   <link rel="stylesheet" href="etc-pets-sanctuary.css?v=1">
-  <link rel="stylesheet" href="etc-pets.css?v=sanctuary-shop-2">
+  <link rel="stylesheet" href="etc-pets.css?v=sanctuary-shop-3">
+  <link rel="stylesheet" href="etc-pets-echo.css?v=1">
 </head>
 <body data-no-arcade-pet="true" class="arcade-game" data-game="pets">
   <main class="pets-shell">
@@ -26,7 +27,9 @@
       <p class="scene-hint">Tap a resident to care for them</p>
     </section>
     <section class="care-deck" aria-label="Selected pet care">
-      <div class="pet-identity"><div><p class="eyebrow" id="petTitle">Shard Sniffer</p><h2 id="petName">Emerald Pepe</h2></div><p id="petMood">Ready for some company.</p></div>
+      <div class="pet-identity"><div><p class="eyebrow" id="petTitle">Shard Sniffer</p><h2 id="petName">Emerald Pepe</h2></div><p id="petMood">Ready for some company.</p>
+        <button type="button" id="openEcho" aria-haspopup="dialog" aria-controls="echoGrove"><span aria-hidden="true">♫</span> Echo Grove</button>
+      </div>
       <div class="pet-meters">
         <span><small>Fed</small><i><b id="hungerBar"></b></i><strong id="hungerLabel">78%</strong></span>
         <span><small>Joy</small><i><b id="joyBar"></b></i><strong id="joyLabel">72%</strong></span>
@@ -65,8 +68,43 @@
     </div>
     <p id="panelStatus" role="status" aria-live="polite"></p>
   </dialog>
-  <script src="arcade.js?v=sanctuary-1"></script><script src="arcade-pet.js?v=sanctuary-1"></script>
+  <dialog id="echoGrove" aria-labelledby="echoTitle" aria-describedby="echoHint" data-phase="ready">
+    <header>
+      <h2 id="echoTitle">Echo Grove</h2>
+      <button type="button" id="echoPause" hidden>Pause</button>
+      <button type="button" id="closeEcho">Exit</button>
+    </header>
+    <div class="echo-stage">
+      <div class="echo-stats">
+        <span id="echoRound"></span>
+        <strong id="echoScore"></strong>
+      </div>
+      <div id="echoPet" aria-hidden="true"></div>
+      <strong id="echoName"></strong>
+      <small id="echoBest"></small>
+    </div>
+    <section class="echo-board" aria-label="Memory game">
+      <div role="status" aria-atomic="true">
+        <h3 id="echoCall"></h3>
+        <p id="echoHint"></p>
+      </div>
+      <div id="echoSteps" aria-hidden="true"></div>
+      <div class="echo-pads" role="group" aria-label="Play the notes with taps or keys 1 to 4">
+        <button type="button" aria-keyshortcuts="1" data-note="1"><kbd>1</kbd><img alt="" src="assets/etc-pets/supply-shoots-v1.webp">Bamboo</button>
+        <button type="button" aria-keyshortcuts="2" data-note="2"><kbd>2</kbd><img alt="" src="assets/etc-pets/decoration-lantern-v1.webp">Lantern</button>
+        <button type="button" aria-keyshortcuts="3" data-note="3"><kbd>3</kbd><img alt="" src="assets/etc-pets/decoration-pond-v1.webp">Pond</button>
+        <button type="button" aria-keyshortcuts="4" data-note="4"><kbd>4</kbd><img alt="" src="assets/etc-pets/decoration-crystals-v1.webp">Crystal</button>
+      </div>
+      <div class="echo-actions">
+        <button type="button" id="echoSlow" aria-pressed="false">Slow cues</button>
+        <button type="button" id="echoAction" autofocus>Start round 1</button>
+      </div>
+      <small>Just for fun · No pet stats or supplies change</small>
+    </section>
+  </dialog>
+  <script src="arcade.js?v=passport-1"></script><script src="arcade-pet.js?v=sanctuary-1"></script>
   <script src="etc-pets-sanctuary.js?v=1"></script><script src="etc-pets.js?v=sanctuary-shop-2"></script>
-  <script src="arcade-library.js?v=library-2-launch"></script><script src="arcade-visit.js?v=library-2"></script>
+  <script src="etc-pets-echo.js?v=1"></script>
+  <script src="arcade-library.js?v=passport-1"></script><script src="arcade-visit.js?v=passport-1"></script>
 </body>
 </html>

@@ -1,0 +1,122 @@
+/* Six linked challenges and the local player card. */
+#passport { margin-top:42px; }
+#passportRecap:not([hidden]) {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:4px 12px;
+  margin-top:12px; padding:10px 16px; color:#ffe59a; font-size:.92rem; line-height:1.45;
+  border:1px solid #a68b4c; border-radius:12px; background:linear-gradient(120deg,#3c321e,#102826);
+}
+#passportRecap button { min-height:44px; padding:6px 14px; border-radius:8px; background:#ffe498; color:#231b05; font-weight:800; }
+@media(prefers-reduced-motion:no-preference) {
+  #passportRecap:not([hidden]) { animation:passport-reveal .38s ease-out; }
+  @keyframes passport-reveal { from { opacity:.1; transform:translateY(6px); } }
+}
+.passport-hero {
+  display:flex; align-items:center; justify-content:space-between; position:relative;
+  border-radius:18px; border:1px solid #92efd346; overflow:hidden;
+  background:linear-gradient(98deg,#03121b 10%,#021521ed 32%,transparent 76%),var(--cover) center 42% / cover #072634;
+}
+.passport-copy { padding:26px 4%; text-shadow:0 2px 6px #011; z-index:1; }
+.passport-copy small, .passport-count, #openCard, #playerCard header, #cardCovers, .passport-tile strong {
+  display:flex; gap:10px; align-items:center;
+}
+.passport-copy small { color:var(--foil); letter-spacing:.13em; font-weight:800; text-transform:uppercase; }
+.passport-copy h2 { font:1000 italic clamp(2rem,3.4vw,3.4rem)/1.15 "Arial Black",system-ui,sans-serif; letter-spacing:-.055em; margin:6px 0; }
+.passport-copy p { font-size:.95rem; color:#d7e5ec; }
+.passport-count { margin:15px 0 18px; color:#ffdc79; font-weight:800; }
+.passport-count progress { width:min(45vw,260px); height:9px; accent-color:#ffdc79; border:0; border-radius:8px; overflow:hidden; background:#335057; }
+.passport-count progress::-webkit-progress-bar { background:#335057; }
+.passport-count progress::-webkit-progress-value { background:linear-gradient(90deg,#ffc039,#ffe998); }
+#openCard,#saveCard { min-height:44px; background:var(--foil); color:#001f25; border-radius:9px; padding:10px 19px; font-weight:800; }
+#openCard:hover,#saveCard:hover { background:white; }
+.passport-pet {
+  position:absolute; width:min(25%,202px); aspect-ratio:1; bottom:7%; right:9%; background:var(--pet) var(--pose) / 400% 200%;
+  filter:drop-shadow(0 12px 8px #000a) drop-shadow(0 0 24px var(--foil));
+}
+#passportGames { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin:14px 0; }
+.passport-tile {
+  display:grid; position:relative; isolation:isolate; min-height:145px; align-content:center; gap:6px;
+  border:1px solid #d8f8ff30; border-radius:14px; background:#0b1b20; overflow:hidden; padding:18px;
+}
+.passport-tile::before,.passport-tile::after { content:""; position:absolute; inset:0; z-index:-1; }
+.passport-tile::before { left:35%; background:var(--art) 68% center / cover; }
+.passport-tile::after { background:linear-gradient(95deg,#0b1b20 26%,#0b1b20f2 42%,#09202700 90%),linear-gradient(transparent 50%,#010f1bd1); }
+.passport-tile[data-game=sprint] { --art:url("assets/pepecoin-run/emberfall-v1.webp"); }
+.passport-tile[data-game=relay] { --art:url("assets/arcade-cabinets/templeRun-base-v1.webp"); }
+.passport-tile[data-game=relay]::before { background-size:172%; background-position:center 20%; }
+.passport-tile[data-game=echo] { --art:url("assets/etc-pets/habitat-moonlit-v1.webp"); }
+.passport-tile[data-game=echo] i { position:absolute; right:4%; width:30%; aspect-ratio:1; bottom:8%; background:var(--pet) var(--pose) / 400% 200%; }
+.passport-tile[data-game=keys] { --art:url("assets/emerald-arcade/key-rush-896.webp"); }
+.passport-tile[data-game=expert] { --art:url("assets/emerald-arcade/rift-run-896.webp"); }
+.passport-tile[data-game=gauntlet] { --art:url("assets/pepe-tower-defense/sovereign-trial-v1.webp"); }
+.passport-tile[data-game=gauntlet]::before { background-position:center 26%; }
+.passport-tile:hover,.passport-tile:focus-visible { border-color:var(--emerald); box-shadow:0 0 18px #45ffc025; }
+.passport-tile strong { font-size:clamp(1.12rem,1.65vw,1.55rem); letter-spacing:-.04em; text-shadow:0 2px 5px black; }
+.passport-tile strong::after { content:"›"; color:var(--emerald); }
+.passport-tile b { color:#d5e6e9; font-size:.87rem; }
+.passport-tile small { justify-self:start; background:#021016df; color:#abf5de; padding:5px 8px; font-size:.82rem; border-radius:5px; }
+.passport-stars { display:inline-flex; gap:4px; margin-right:9px; vertical-align:middle; }
+.passport-stars .icon { width:17px; height:17px; color:#819a9e; }
+.passport-stars .won { fill:#ffcf53; color:#ffe895; }
+#passportNote { font-size:.86rem; color:var(--muted); }
+#playerCard {
+  width:min(740px,95vw); border:1px solid #588582; padding:20px; background:#0b1b21;
+  color:var(--text); border-radius:18px; max-height:95dvh; overscroll-behavior:contain;
+}
+#playerCard[open] { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px 24px; align-items:center; }
+#playerCard::backdrop { background:#000d12d9; backdrop-filter:blur(7px); }
+#playerCard header { grid-column:1/-1; justify-content:space-between; font-size:1.35rem; }
+#playerCard form button { width:44px; height:44px; display:grid; place-items:center; background:#223942; border-radius:12px; }
+#playerArt { width:100%; border-radius:14px; }
+#cardControls h4 { margin:0 0 10px; font-size:1.12rem; }
+#cardCovers { gap:7px; }
+#cardCovers button {
+  min-height:54px; flex:1; border:2px solid transparent; border-radius:9px;
+  font-weight:bold; color:#ffde92; text-shadow:0 1px 4px #000; background:var(--skin) center / cover;
+}
+#cardCovers button[aria-pressed=true] { border-color:var(--foil); }
+#cardCovers button:disabled { opacity:.82; box-shadow:inset 0 0 0 40px #001018aa; }
+#cardControls p { font-size:.87rem; color:var(--muted); margin:10px 0 0; line-height:1.4; }
+#saveCard { width:100%; margin-top:24px; }
+@media(max-width:1020px) {
+  #passportGames { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hub-nav nav { gap:2vw; }
+  .hub-nav nav a { gap:5px; font-size:.86rem; }
+}
+@media(max-width:900px) {
+  .hub-nav nav { justify-content:space-around; gap:0; }
+}
+@media(max-width:680px) {
+  #passport { margin-top:26px; }
+  .passport-copy { padding:18px; }
+  .passport-copy h2 { font-size:clamp(1.52rem,6vw,2rem); }
+  .passport-copy p { max-width:70%; font-size:.84rem; line-height:1.35; }
+  .passport-copy small { font-size:.7rem; }
+  .passport-count { margin:11px 0; font-size:.9rem; }
+  .passport-count progress { width:33vw; }
+  .passport-pet { width:34%; right:0; bottom:10%; }
+  #passportGames { grid-template-columns:1fr; gap:9px; }
+  .passport-tile { min-height:112px; padding:12px 14px; }
+  .passport-tile[data-game=echo] i { width:min(30%,102px); }
+  .hub-nav nav a { font-size:.78rem; gap:4px; }
+}
+@media(max-width:580px) {
+  #playerCard[open] { display:block; padding:10px 14px 14px; }
+  #playerArt { display:block; width:min(100%,38dvh); margin:7px auto 13px; }
+  #cardControls h4 { display:none; }
+  #cardCovers button { min-height:44px; }
+  #saveCard { margin-top:8px; }
+  #cardControls p { font-size:.78rem; margin-top:6px; }
+}
+@media(max-width:440px) {
+  .hub-nav nav a { flex-direction:column; justify-content:center; line-height:1; font-size:.72rem; min-width:22%; }
+  .hub-nav nav .icon { width:16px; height:16px; }
+  .hub-nav nav a[aria-current]::after { height:2px; }
+}
+@media(min-width:500px) and (max-height:460px) {
+  #playerCard[open] { display:grid; padding:9px 14px; grid-template-columns:minmax(0,1fr) minmax(245px,1fr); gap:6px 14px; }
+  #playerArt { margin:0 auto; width:min(100%,calc(74dvh - 44px)); }
+  #cardControls h4 { display:none; }
+  #cardControls p { font-size:.78rem; margin-top:5px; }
+  #cardCovers button { min-height:44px; }
+  #saveCard { margin-top:8px; }
+}

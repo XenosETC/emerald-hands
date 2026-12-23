@@ -352,6 +352,9 @@ test('confirmed arcade reset announces the erase and removes Hands recovery whil
   h.saves.set('emerald-hands-v1', 'current-hands');
   h.saves.set('emerald-hands-v1-previous', 'previous-hands');
   h.saves.set('pepe-soul-world-v1', 'independent-soul');
+  const linked = ['emerald-challenges-v1','emerald-rift-v1','emerald-pets-echo-v1','pepe-temple-relay-v1','emerald-passport-cover-v1'];
+  for (const key of linked) h.saves.set(key,'saved');
+  h.saves.set('shard-rush-keys-v1','16');
   let announced=false;
   h.window.addEventListener('emeraldarcade:reset', () => { announced = h.saves.has('emerald-hands-v1'); });
   h.click('[data-arcade-command="controls"]');
@@ -361,6 +364,8 @@ test('confirmed arcade reset announces the erase and removes Hands recovery whil
   assert.equal(h.saves.has('emerald-hands-v1'),false);
   assert.equal(h.saves.has('emerald-hands-v1-previous'),false);
   assert.equal(h.saves.get('pepe-soul-world-v1'),'independent-soul');
+  for (const key of linked) assert.equal(h.saves.has(key),false,key);
+  assert.equal(h.saves.get('shard-rush-keys-v1'),'16');
   assert.equal(h.saves.get('satoshi-system-save-v1'),'{"ticks":99}');
 });
 

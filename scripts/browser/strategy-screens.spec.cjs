@@ -7,6 +7,16 @@ const games=[
  ['etc-rocket-simulator','rocket','#launchButton','Hangar'],
 ];
 const sizes=[{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1440,height:900}];
+test('wide phone fonts keep the Treasury clear of the rank and stats',async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/satoshi-system.html');
+  await page.addStyleTag({content:'* {font-family:Verdana, sans-serif!important}'});
+  await onScreen(page,'.strategy-screen-tools');
+  const [rank, balance, stats] = await Promise.all(['.rank-strip','.primary-balance','.quick-stats']
+    .map(selector => page.locator(selector).boundingBox()));
+  expect(rank.y + rank.height).toBeLessThanOrEqual(balance.y);
+  expect(balance.y + balance.height).toBeLessThanOrEqual(stats.y);
+});
 async function onScreen(page,selector){const box=await page.locator(selector).boundingBox();expect(box).not.toBeNull();const viewport=page.viewportSize();expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.y).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width+1);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height+1);expect(box.width).toBeGreaterThan(20);expect(box.height).toBeGreaterThan(20);}
 for(const [file,kind,primary,panel]of games)for(const size of sizes){
  test(`${kind} screen fits and keeps actions usable at ${size.width}×${size.height}`,async({page})=>{

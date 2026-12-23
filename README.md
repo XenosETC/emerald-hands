@@ -4,10 +4,27 @@ Emerald Arcade brings 21 browser games together in a local-first library. It inc
 
 Run `npm run dev` and open the printed address. Use the spotlight arrows or swipe to switch challenges. Press `/` to search the library, or open Trophies to find a badge within reach.
 
+## Arcade Passport
+
+Open the [Passport](index.html#passport), choose a challenge, then use the game's Hub or Arcade link to return. Each tile shows your local record and the next goal. Earn up to three stars per game. You can reach a higher tier in a single run.
+
+| Challenge | One star | Two stars | Three stars |
+| --- | --- | --- | --- |
+| [Secret Sprint](pepecoin-run.html?challenge=sprint) | Finish all three routes | 10 crystals | 15 crystals |
+| [Jade Relay](pepe-temple-run/index.html?challenge=relay) | Finish three legs | 8 seals | 12 seals |
+| [Echo Grove](etc-pets.html?challenge=echo) | Finish five rounds | 15 correct notes | 25 correct notes |
+| [Key Rush](shard-rush.html?mode=keys) | Finish the timer | 16 points | 24 points |
+| [Rift Expert](emerald-galactic-heroes.html?mode=expert) | Survive 45 seconds | 8 gates | 12 gates |
+| [Boss Gauntlet](pepe-tower-defense.html?challenge=gauntlet) | Win one boss trial | Clear all three in one run | Clear with all 6 HP |
+
+**My player card** saves a 960 × 1200 PNG of your selected companion, rank and records. Stormwire is free. Moonwell, Emberfall, Jade Tyrant and Sovereign unlock at 3, 9, 15 and 18 stars. The rank steps are Rookie, Challenger (6), Ace (12) and Legend (18). These first-pass targets need human balance testing. The Passport only unlocks artwork and never changes XP, badges or shards.
+
+Stars are calculated from saved results each time you visit. The hub keeps the cover choice in `emerald-passport-cover-v1` and uses a one-time comparison in tab storage for the return recap. A confirmed arcade reset clears the cover and linked records. Key Rush retains its independent save, so its stars can still appear. If storage is blocked, you can play and export a card, but temporary scores may stay on the game page.
+
 ## Challenge spotlight
 
 - [Key Rush](shard-rush.html?mode=keys) gives you 30 seconds to catch 12 keys. Score 16 to open the vault or 24 for a perfect run. Your best stays on this device. See [Shard Rush](SHARD_RUSH.md).
-- [Rift Run](emerald-galactic-heroes.html?mode=rift) sends you through 12 laser gates in 45 seconds. Hit their gold centers for wingmen. Your best lasts until you leave or reload the page. See [Galactic Heroes](GALACTIC_HEROES.md).
+- [Rift Run](emerald-galactic-heroes.html?mode=rift) sends you through 12 laser gates in 45 seconds. Hit their gold centers for wingmen. Rift Run and Rift Expert each keep a local best. See [Galactic Heroes](GALACTIC_HEROES.md).
 - [Daily Vault](shard-rush.html?mode=daily) lets you race your best run on today's course. See [Daily Vault](DAILY_VAULT.md).
 
 Key Rush and Rift Run keep their scores separate from existing modes and award no shared rewards. Their difficulty still needs human playtesting. See the [artwork prompts](assets/emerald-arcade/spotlight.json).

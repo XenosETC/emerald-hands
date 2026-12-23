@@ -8,6 +8,10 @@
     SETTINGS_KEY,
     "emerald-arcade-pets-v1",
     "emerald-challenges-v1",
+    "emerald-rift-v1",
+    "emerald-pets-echo-v1",
+    "pepe-temple-relay-v1",
+    "emerald-passport-cover-v1",
     "emerald-hands-v1",
     "emerald-hands-v1-previous",
     "etc-rocket-simulator-v1",
@@ -913,7 +917,7 @@
         </div>
         ${isSatoshiPage ? '<p>Satoshi System has a separate save. Use Reset Simulation on its game page to clear only this simulation.</p>' : ""}
         <div class="arcade-runtime-confirm" hidden>
-          <p>This clears the shared arcade profile, pets, and upgrades for games tied to this reset. Games with separate saves keep their own progress. This cannot be undone.</p>
+          <p>This clears the shared arcade profile, pets, linked challenge records and upgrades for games tied to this reset. Games with separate saves keep their own progress. This cannot be undone.</p>
           <div><button type="button" data-arcade-setting="cancel-reset">Keep my data</button><button type="button" class="arcade-runtime-reset" data-arcade-setting="confirm-reset">Clear arcade data</button></div>
         </div>
       </article>

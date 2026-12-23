@@ -36,6 +36,11 @@ test.describe('Relic Rumble tournament touch',()=>{
       await page.locator('#launchButton').click();
       const pad=page.locator('#rumbleTouchControls');await expect(pad).toBeVisible();
       expect((await page.locator('.rumble-hud').boundingBox()).height).toBeLessThan(100);
+      if (size.width===320) {
+        await page.addStyleTag({content:'#matchScore {font-family:Verdana,sans-serif!important}'});
+        expect((await page.locator('.rumble-hud').boundingBox()).height).toBeLessThan(100);
+        expect(await page.locator('#matchScore').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+      }
       const right=pad.getByRole('button',{name:'Move right'}),punch=pad.getByRole('button',{name:'Punch',exact:true}),charge=pad.getByRole('button',{name:/Charge/});
       for(const button of [right,punch,charge]) {
         const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);

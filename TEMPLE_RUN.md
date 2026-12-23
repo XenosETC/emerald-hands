@@ -1,5 +1,13 @@
 # Pepe Temple Run finishing work — October 15, 2026
 
+## Jade Relay
+
+[Start Jade Relay](pepe-temple-run/index.html?challenge=relay) to collect 12 seals in three increasingly fast legs. Follow the lane prompt and jump, slide or turn when the cue turns gold. Each missed action costs one seal and ends your streak. Keep running to the final arch, then review all three legs and retry. The side controls and left or right swipes take corners during their turn window.
+
+Only a finish updates `pepe-temple-relay-v1`. A blocked write keeps a temporary best for the visit. The [Passport](index.html#passport) tracks the best seal count independently of classic distance. Switch to **Classic run** to resume ordinary runs.
+
+## Original finishing pass
+
 Status: finishing in progress, game 15 in the oldest-to-newest queue. The first fourteen games have local finishing candidates. This pass preserves the deterministic three-lane runner, original record key, run-only jade/shards, collision timing, corners and realm transition rules.
 
 ## Record protection

@@ -7,8 +7,8 @@
     <title>Emerald Galactic Heroes</title>
     <link rel="preload" href="assets/emerald-galactic-heroes/space-background.png" as="image">
     <link rel="preload" href="assets/emerald-galactic-heroes/sprite-sheet.png" as="image">
-    <link rel="stylesheet" href="emerald-galactic-heroes.css?v=rift-run-1">
-    <link rel="stylesheet" href="game-polish.css?v=1">
+    <link rel="stylesheet" href="emerald-galactic-heroes.css?v=rift-expert-1">
+    <link rel="stylesheet" href="game-polish.css?v=1-passport">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
   <body data-no-arcade-pet="true" class="arcade-game" data-game="galaxy">
@@ -84,9 +84,14 @@
                 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 9h6v14H1M31 9h-6v14h6M16 9l5 7-5 7-5-7zM16 1v4m0 22v4"/></svg>
                 <span>Rift Run<small>45 seconds</small></span>
               </button>
+              <button type="button" id="expertMode" aria-pressed="false">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 10h6M25 10h6M13 10h6M8 3h4M10 1v4M22 1l3 3-3 3-3-3Z M16 30V21L10 15V10 M16 21L22 15V10"/></svg>
+                <span>Rift Expert<small>Split gates</small></span>
+              </button>
             </div>
             <h2 id="overlayTitle">Defend the Emerald Sector</h2>
             <p id="overlayText">Move with mouse, touch, arrow keys, or WASD. Auto-fire upgrades from Mk I-IV as score and waves climb. Purple shots break charge; empty charge breaks a shield cell.</p>
+            <div id="riftReview" hidden></div>
             <button id="overlayStartButton" class="galaxy-play-button" type="button">Launch Hero</button>
             <p class="flight-start-hint" id="flightHint">Or focus the playfield and press Space</p>
             <div class="run-stats" id="runStats" hidden></div>
@@ -171,13 +176,14 @@
       <div><span class="game-guide__label">Survival shooter</span><p><strong>Protect the Emerald Sector.</strong> Dodge incoming fire while your weapons shoot automatically.</p></div>
       <div id="game-controls"><span class="game-guide__label">Controls</span><p>Drag to fly, or use <kbd>WASD</kbd> / arrow keys. On tall phones, slide along the steering strip below the field to fly left and right.</p></div>
       <div><span class="game-guide__label">Read the battlefield</span><p>Shield pickups restore protection. Collect wingmen for temporary backup. The flight manual identifies each pickup.</p></div>
-      <div><span class="game-guide__label">Rift Run</span><p>Survive 45 seconds of enemy fire and 12 laser gates. Get the ship’s center through a gap for 1,000 points. Hit the gold diamond for 2,000 instead and three seconds of wingmen. Missing a gate always costs one shield cell. The same route returns on every retry. Only completed trials count toward your best until you leave the page. No arcade rewards.</p></div>
+      <div><span class="game-guide__label">Rift Run</span><p>Survive 45 seconds of enemy fire and 12 laser gates. Get the ship’s center through a gap for 1,000 points. Hit the gold diamond for 2,000 instead and three seconds of wingmen. A miss always costs one shield cell. Both trials keep separate local bests for full finishes only. No arcade rewards.</p></div>
+      <div><span class="game-guide__label">Rift Expert</span><p>Choose at every split. The wide blue plus restores one lost cell, up to three, and earns 500 points. The narrow gap earns 1,000. Hit its gold center for wingmen and 2,000 points plus 500 for each previous consecutive gold, up to 4,000 per gate. Any other crossing breaks the chain.</p></div>
     </footer>
 
     <script src="canvas-game-screen.js?v=1"></script>
-    <script src="arcade.js?v=sanctuary-1"></script>
+    <script src="arcade.js?v=passport-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
-    <script src="emerald-galactic-heroes.js?v=rift-run-1"></script>
-    <script src="arcade-library.js?v=library-4"></script><script src="arcade-visit.js?v=library-4"></script>
+    <script src="emerald-galactic-heroes.js?v=rift-expert-1"></script>
+  <script src="arcade-library.js?v=passport-1"></script><script src="arcade-visit.js?v=passport-1"></script>
 </body>
 </html>

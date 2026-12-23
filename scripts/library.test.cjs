@@ -7,6 +7,47 @@ const lib = require('../arcade-library.js');
 const root = path.resolve(__dirname, '..');
 const challenges = require('../arcade-challenges.js');
 
+test('Passport grades finished runs, including zero, without writing profile or derived stars', () => {
+  const data = new Map([['emerald-arcade-v1','untouched']]);
+  const localStorage = {getItem:key=>data.get(key) ?? null, setItem:(key,value)=>data.set(key,value)};
+  const api = challenges({localStorage});
+  let keys = null;
+  const book = require('../arcade-passport.js')({ArcadeLibrary:lib, ArcadeChallenges:api,
+    ArcadePet:{pets:[{id:'pepe'}]}, ShardRushKeys:{best:()=>keys,unlock:16,maximum:24}});
+  const read = () => book.snapshot(localStorage);
+  const set = (key,value) => data.set(book.keys[key],JSON.stringify(value));
+  const rift = (cleared,maxCleared) => set('rift',{expert:{score:450,cleared,perfect:0,maxCleared}});
+  assert.equal(read().total,0);
+  assert.deepEqual(read().entries.map(x=>x.href), [
+    'pepecoin-run.html?challenge=sprint','pepe-temple-run/index.html?challenge=relay','etc-pets.html?challenge=echo',
+    'shard-rush.html?mode=keys','emerald-galactic-heroes.html?mode=expert','pepe-tower-defense.html?challenge=gauntlet'
+  ]);
+  data.set(book.keys.cover,'crown');
+  set('echo',{best:25,pet:'missing'});
+  set('relay',{best:13});
+  for (const high of [undefined, 13, 3, '12']) {
+    rift(8,high);
+    assert.equal(read().total,0);
+  }
+  for (const [grade,sprint,relay,echo,rush] of [[1,0,0,0,0],[2,10,8,15,16],[3,15,12,25,24]]) {
+    api.recordSprint(sprint);
+    if (grade === 1) api.recordTrial('courtyard',20,1);
+    else api.recordGauntlet('courtyard',grade === 2 ? 1 : 0);
+    keys = rush;
+    set('echo',{best:echo,pet:'pepe'});
+    set('relay',{best:relay});
+    rift(0,relay);
+    const previous = new Map(data);
+    const result = read();
+    assert.deepEqual(result.entries.map(e=>e.stars),Array(6).fill(grade));
+    assert.equal(result.total,grade*6);
+    assert.equal(result.cover.id,grade === 3 ? 'crown' : 'storm');
+    assert.deepEqual(data,previous);
+  }
+  assert.equal(read().rank,'Legend');
+  assert.equal(data.get('emerald-arcade-v1'),'untouched');
+});
+
 test('sprint replays stay paired to the best, with malformed or obsolete paths safely ignored', () => {
   let raw;
   const api = challenges({localStorage:{getItem:() => raw, setItem:(key,value) => { raw=value; }}});
@@ -85,7 +126,7 @@ test('corrupt and blocked challenge storage keeps only validated records and rec
 });
 
 test('library restores only the correct challenge on each cabinet', () => {
-  for (const [id,mode] of [['pepeRun','sprint'],['towerDefense','gauntlet']]) {
+  for (const [id,mode] of [['pepeRun','sprint'],['towerDefense','gauntlet'],['pets','echo'],['templeRun','relay']]) {
     const item = lib.visit(null,id,10,mode).recent[0];
     assert.equal(lib.destination(item),lib.byId(id).path+'?challenge='+mode);
     for (const other of ['daily','keys','rift',mode==='gauntlet'?'sprint':'gauntlet',mode+'&amp;skip=1']) {
@@ -101,7 +142,8 @@ test('every released game has one catalog entry, local page, and visit hook', ()
   for (const game of lib.games) {
     assert.ok(hub.includes(`href="${game.path}"`), game.id);
     const html = fs.readFileSync(path.join(root, game.path), 'utf8');
-    const version = ['rush', 'galaxy'].includes(game.id) ? 'library-4' : 'library-2';
+    const version = ['templeRun', 'galaxy', 'pets'].includes(game.id) ? 'passport-1'
+      : game.id === 'rush' ? 'library-4' : 'library-2';
     assert.ok(html.includes('arcade-library.js?v=' + version), game.id);
     assert.ok(html.includes('arcade-visit.js?v=' + version), game.id);
   }

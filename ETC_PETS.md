@@ -1,5 +1,11 @@
 # ETC Pets local finishing candidate — October 12, 2026
 
+## Echo Grove
+
+[Open Echo Grove](etc-pets.html?challenge=echo) with your selected companion. Repeat the lit pads by tapping or pressing 1–4. The five patterns grow from three notes to seven. Each correct position earns one point. You can slow the cues or replay a pattern before the first guess, and take as long as you like to answer. Pause during playback to restart the cues or pause during entry to keep your guesses.
+
+A full game saves up to 25 points and the companion ID in `emerald-pets-echo-v1` for the [Passport](index.html#passport). A blocked write keeps a temporary best for the visit. The activity leaves pet stats, supplies, assists and shared rewards unchanged.
+
 ## Confirmed inventory overwrite
 
 The shared companion kept a cached pet save and wrote that whole object during roaming every 5.2 seconds. An older arcade tab could overwrite newer purchases, training, food and joy from another tab. Selecting a pet from stale cached state had the same risk. The old controller reproduces the regression: three remaining sticks and improved stats are replaced with the old one-stick/default-stats snapshot.

@@ -20,7 +20,8 @@
   const defaultNotice = notice.textContent;
   const grid = document.querySelector(".game-grid");
   const viewButtons = [...document.querySelectorAll("[data-view]")];
-  const modeNames = { daily: "Daily Vault", keys: "Key Rush", rift: "Rift Run", gauntlet: "Boss Gauntlet", sprint: "Secret Sprint" };
+  const modeNames = { daily: "Daily Vault", keys: "Key Rush", rift: "Rift Run", gauntlet: "Boss Gauntlet",
+    sprint: "Secret Sprint", expert:"Rift Expert", echo:"Echo Grove", relay:"Jade Relay" };
   let view = "grid";
   const clearFilters = document.createElement("button");
   clearFilters.type = "button";
@@ -239,8 +240,19 @@
       return { label: "Key Rush", summary: best === null ? "12 keys · 30 seconds" : `Best ${best}/${keys.maximum}`,
         goal: best === keys.maximum ? "Perfect catch!" : best >= keys.unlock ? "Vault opened. Can you center every catch?" : `Score ${keys.unlock} to open the vault.`, action: "Play Key Rush" };
     }
-    if (item.mode === "rift") return { label: "Rift Run", summary: "12 gates · 45 seconds",
-      goal: "Aim for gold centers to earn wingmen.", action: "Play Rift Run" };
+    if (item.mode === "rift" || item.mode === "expert") {
+      const expert = item.mode === "expert";
+      const best = window.ArcadePassport.rift(storage, expert ? "expert" : "classic");
+      const label = modeNames[item.mode];
+      return { label, summary:best ? "Best " + best.score.toLocaleString() + " pts" : "12 gates · 45 seconds",
+        goal:expert ? "Choose between repair and scoring lanes." : "Aim for gold centers to earn wingmen.", action:"Play " + label };
+    }
+    if (item.mode === "relay" || item.mode === "echo") {
+      const entry = window.ArcadePassport.snapshot(storage).entries.find(e => e.mode === item.mode);
+      return {label:entry.name, summary:entry.stars ? "Best " + entry.record : entry.goal,
+        goal:entry.stars ? entry.goal : item.mode === "relay" ? "Collect 12 seals." : "Match your pet’s pattern.",
+        action:"Play " + entry.name};
+    }
     if (item.id !== "rush" || item.mode !== "daily") {
       return progress[item.id] || { label: "Recently opened", summary: game.controls, goal: "Return to this game from your collection.", action: "Open game" };
     }
@@ -308,7 +320,7 @@
       state = readLibrary();
       render();
     }
-    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key || event.key === "shard-rush-keys-v1" || event.key === window.ArcadeChallenges?.key) render();
+    else if (Object.values(window.ArcadeProgress?.keys || {}).includes(event.key) || event.key === window.ShardRushChallenges?.key || Object.values(window.ArcadePassport.keys).includes(event.key)) render();
   });
   window.addEventListener("arcade:progress-ready", render);
   window.addEventListener("focus", render);

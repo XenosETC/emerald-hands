@@ -13,7 +13,8 @@ permissions:
 jobs:
   arcade:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Allow the full browser suite to finish and report failures on slower runners.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:

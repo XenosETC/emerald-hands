@@ -799,4 +799,5 @@ body.canvas-screen[data-game="rumble"] .fighter-energy { display:block; grid-col
 body.canvas-screen[data-game="rumble"] .round-panel :is(span,strong) { font-size:.65rem; line-height:1.25; letter-spacing:0; }
 body.canvas-screen[data-game="rumble"] .round-panel #stateLabel { display:none; }
 body.canvas-screen[data-game="rumble"] .round-panel #timerLabel { font-size:1rem; color:#fff1bf; }
+body.canvas-screen[data-game="rumble"] .round-panel #matchScore { font-size:.62rem; line-height:1.2; letter-spacing:0; white-space:nowrap; }
 .rumble-touch-controls button.is-ready { border-color:#e6c677; background:linear-gradient(#876128,#3d2d16); color:#fff0c3; }
