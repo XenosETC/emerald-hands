@@ -138,26 +138,12 @@
     }
   }
 
-  // Use a tiny line-art crest for game sprites and multi-megabyte animation
-  // sheets. Only the original standalone medallions are used as images here.
-  const crests = {
-    "chart-surfer": "M3 17l7-7 4 4 7-9m-6 0h6v6M3 21h18",
-    "space-unchained": "M12 2l10 18-10-4-10 4L12 2Zm0 15v5M8 18l-1 3m9-3 1 3",
-    "vault-defender": "M4 3h4v4h2V3h4v4h2V3h4v7l-3 3 2 8H5l2-8-3-3Zm3 10h10m-5 3v5",
-    "pepe-warlord": "M15 12l6-6V3h-3L6 15m3 0L3 21m1-8 7 7M9 12 3 6V3h3l6 6m0 6 3-3 3 3m-3 0 6 6m-8-1 7-7",
-    "vault-champion": "M6 3h12v6a6 6 0 0 1-12 0Zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10",
-    "rage-bait-survivor": "M2 19 9 5l4 8 3-5 6 11ZM6 11l3 1 2-2M15 4h4m-2-2v4",
-    "emerald-singularity": "M12 2 5 12l7 10 7-10Zm-7 10 7 3 7-3M12 2v13M2 9v6m20-6v6",
-    "origin-voyager": "M8 15q-1-7 6-13 4 7 1 14Zm0-6-5 4-1 5 6-3m8-5 4 6-1 5-4-5m-5 2-2 3m5-2v3",
-    "aura-farmer": "M12 19Q3 23 5 16Q12 4 19 16Q21 23 12 19ZM4 8v2m5-6v3m6-3v3m5 1v2",
-    "bamboo-disciple": "M9 21 13 3m-5 12 6 1M9 8l6 1M11 14q2-6 10-6-1 7-10 6Zm0-3Q3 11 3 4q7 1 8 7Z",
-  };
 
   function medal(badge) {
     const art = document.createElement("span");
     art.className = "badge-medal";
     art.setAttribute("aria-hidden", "true");
-    const crest = crests[badge.slug];
+    const crest = badge.crest;
     if (crest) {
       art.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linejoin="round" stroke-linecap="round"><path d="${crest}"/></svg>`;

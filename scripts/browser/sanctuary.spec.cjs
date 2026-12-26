@@ -217,6 +217,73 @@ test("the complete owned roster fits and can be selected from the sanctuary", as
   await expect(croakhound).toHaveAttribute("aria-pressed", "true");
 });
 
+test("habitat changes keep furnished scenes and fully styled residents visible and selectable", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/etc-pets.html");
+  for (const [width,height] of [[320,568], [390,844], [568,320], [844,390], [1152,780]]) {
+    await page.setViewportSize({width,height});
+    for (const count of [1,5,11]) {
+      const arrangements = new Set();
+      for (const habitat of ["bamboo","moonlit","sunset"]) {
+        const report = await page.evaluate(async ({habitat,count}) => {
+          const pets = ArcadePet.load();
+          pets.unlocked = ArcadePet.pets.slice(0,count).map(pet => pet.id);
+          for (const id of pets.unlocked) pets.stats[id].strengthXp = 90;
+          const decorations = ArcadePet.decorations.map(item => item.id);
+          pets.sanctuary = {habitat,ownedHabitats:["bamboo","moonlit","sunset"],decorations,ownedDecorations:decorations};
+          localStorage.setItem("emerald-arcade-pets-v1",JSON.stringify(pets));
+          localStorage.setItem("emerald-seasons-v1",JSON.stringify({id:ArcadeSeasons.snapshot().id,unlocked:{bloom:6,forge:6,aurora:6}}));
+          const styles = ["bloom","forge","aurora","emerald"];
+          localStorage.setItem("emerald-pet-styles-v1",JSON.stringify(Object.fromEntries(pets.unlocked.map((id,i) => [id,styles[i%styles.length]]))));
+          dispatchEvent(new CustomEvent("arcadepet:change"));
+          // The inline menu can wrap on rotation. Wait for final scene geometry,
+          // including the layout callback triggered by the toolbar change.
+          await new Promise(resolve => {
+            const watcher = new ResizeObserver(() => {
+              watcher.disconnect();
+              requestAnimationFrame(resolve);
+            });
+            watcher.observe(document.querySelector("#sanctuaryResidents"));
+          });
+          const room = document.querySelector(".sanctuary").getBoundingClientRect();
+          const actors = [...document.querySelectorAll(".sanctuary-resident,[data-placed-decoration]")];
+          const errors = [], boxes = [], props = [];
+          for (const actor of actors) {
+            const id = actor.dataset.resident || actor.dataset.placedDecoration;
+            const targetBox = actor.getBoundingClientRect();
+            const box = targetBox.toJSON();
+            const crown = actor.querySelector('.pet-regalia[data-stage="3"]');
+            if (crown) {
+              const art = crown.getBoundingClientRect();
+              // Include the visible halo and wing edges, excluding transparent
+              // padding at the top and bottom of the cosmetic canvas.
+              box.left = Math.min(box.left,art.left + art.width*.01);
+              box.right = Math.max(box.right,art.right - art.width*.01);
+              box.top = Math.min(box.top,art.top + art.height*.06);
+              box.bottom = Math.max(box.bottom,art.bottom - art.height*.08);
+            }
+            if (box.left < room.left || box.right > room.right || box.top < room.top || box.bottom > room.bottom) errors.push(id+" clipped");
+            for (const other of boxes) {
+              if (box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top) errors.push(id+" overlaps "+other.id);
+            }
+            boxes.push({...box,id});
+            if (actor.dataset.resident) {
+              const target = document.elementFromPoint(targetBox.left+targetBox.width/2,targetBox.top+targetBox.height/2);
+              if (!actor.contains(target)) errors.push(id+" cannot be selected");
+              if (!crown) errors.push(id+" missing style");
+            } else props.push([id,box.left,box.top]);
+          }
+          return {errors,props,total:actors.length};
+        },{habitat,count});
+        expect(report.errors,habitat+" at "+width+"px with "+count+" pets").toEqual([]);
+        expect(report.total).toBe(count+3);
+        arrangements.add(JSON.stringify(report.props));
+      }
+      expect(arrangements.size).toBe(3);
+    }
+  }
+});
+
 for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test(`crowded sanctuary keeps moving pets clear of residents and furnishings at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);

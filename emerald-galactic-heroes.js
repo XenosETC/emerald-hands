@@ -706,6 +706,9 @@ function updatePopups(delta) {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawCover(background, 0, 0, canvas.width, canvas.height);
+  // Shade the nebula behind the ship without dimming shots, gates or pickups.
+  ctx.fillStyle = "rgba(0, 5, 18, .32)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawStars();
   for (const enemy of enemies) drawShotWarning(enemy);
 
@@ -719,6 +722,8 @@ function draw() {
 
   ctx.save();
   if (state.hero.invuln > 0) ctx.globalAlpha = 0.58 + Math.sin(performance.now() * 0.02) * 0.25;
+  ctx.shadowColor = "#76ecff";
+  ctx.shadowBlur = 12;
   drawSprite("hero", state.hero.x, state.hero.y, 112, 0);
   ctx.restore();
 

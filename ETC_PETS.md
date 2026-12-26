@@ -1,5 +1,11 @@
 # ETC Pets local finishing candidate — October 12, 2026
 
+## Sanctuary placement
+
+Each habitat uses its own floor boundaries and furniture positions. The renderer projects those points from the original painting through the same crop as the background. The den zooms in for larger groups to keep the open floor usable. The sprite's visible feet determine ground contact, and movement reserves space for the body and equipped cosmetics. Rotating the screen or changing the habitat recomputes the layout without writing coordinates to the pet save.
+
+When changing the art, check the floor segments, furniture and foot padding in `etc-pets-sanctuary.js`. Run `npm run test:browser -- scripts/browser/sanctuary` to check each decorated room with one, five and eleven residents.
+
 ## Evolving styles
 
 Open the [pet wardrobe](etc-pets.html#wardrobe) with your selected companion. Preview any style at any stage. **Equip** always uses that pet's actual training level. Emerald Crest is free. Moonlit Bloom, Sunforge and Aurora Drift each unlock after two [seasonal goals](index.html#passport) in one month of the matching theme.

@@ -17,9 +17,8 @@
     let frame;
     let lastTime;
     let destroyed = false;
-    let packingPopulation = null;
-    let fittedSize = Infinity;
-    let layoutKey;
+    const scene = stage.closest(".sanctuary");
+    let room, residentSize, layoutKey;
     let seed = 1907;
     const random = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -43,116 +42,177 @@
       resident.button.style.setProperty("--resident-facing", resident.facing);
     }
 
-    function obstacles() {
-      const bounds = stage.getBoundingClientRect();
-      const props = [...stage.querySelectorAll("[data-placed-decoration]")].map(node => {
-        const rect = node.getBoundingClientRect();
-        const groundFraction = node.dataset.placedDecoration === "pond" ? .4 : .72;
-        return { left: rect.left - bounds.left + rect.width * .1 - 8,
-          right: rect.right - bounds.left - rect.width * .1 + 8,
-          top: rect.top - bounds.top + rect.height * groundFraction - 8,
-          bottom: rect.bottom - bounds.top + 8 };
-      });
-      const scene = stage.closest(".sanctuary");
-      if (scene?.dataset.habitat === "bamboo") {
-        // Furniture painted into the original Den also occupies floor space.
-        // Map source-image footprints through the same cover crop as the CSS background.
-        const room = scene.getBoundingClientRect();
-        const scale = Math.max(room.width / 1672, room.height / 941);
-        const offsetX = room.left - bounds.left + (room.width - 1672 * scale) * .5;
-        const offsetY = room.top - bounds.top + (room.height - 941 * scale) * .58;
-        for (const [left, top, right, bottom] of [
-          [0, 0, 1672, 580], // Back wall, above the floor.
-          [0, 560, 415, 730], // Pet bed.
-          [430, 550, 605, 640], // Feeding station.
-          [930, 550, 1200, 640], // Training platform.
-          [1250, 610, 1672, 820], // Toy chest.
-        ]) props.push({ left: offsetX + left * scale, right: offsetX + right * scale,
-          top: offsetY + top * scale, bottom: offsetY + bottom * scale });
+    // Map the original illustration's floor into the viewport. The den has painted
+    // furniture, the marsh has a curved shoreline and the garden a low railing.
+    // Drive both the CSS camera and navigation from the same projection.
+    function compose(habitat, count) {
+      const width = stage.clientWidth, height = stage.clientHeight;
+      const den = habitat === "bamboo";
+      const aspect = den ? 1672 / 941 : 1.5;
+      const zoom = den && count > 4 ? 1.56 : 1;
+      const imageH = Math.max(height * zoom, width / aspect);
+      const imageW = imageH * aspect;
+      const horizon = den ? (count > 4 ? .47 : .54) : .55;
+      const top = Math.max(height - imageH, Math.min(0, height * horizon - imageH * (den ? .67 : .35)));
+      const left = (width - imageW) / 2;
+      scene.style.backgroundSize = imageW + "px " + imageH + "px";
+      scene.style.backgroundPosition = left + "px " + top + "px";
+      // Each segment is [left, right, ground contact] in original artwork fractions.
+      const edges = den ? [[0, .25, .785], [.25, .36, .681], [.36, .55, .626],
+        [.55, .75, .683], [.75, 1, .875]] :
+        habitat === "moonlit" ? [[0, .18, .455], [.18, .82, .415], [.82, 1, .455]] :
+        [[0, .14, .418], [.14, .86, .392], [.86, 1, .418]];
+      const floor = edges.map(([a,b,y]) => [left + imageW * a, left + imageW * b, top + imageH * y]);
+      function floorAt(x, radius) {
+        let limit = 0;
+        for (const [start, end, y] of floor) {
+          if (x + radius > start && x - radius < end) limit = Math.max(limit, y);
+        }
+        return limit;
       }
-      return props;
+
+      // Keep the centre open for care. Nest furnishings into different corners
+      // in each room, moving the den pond away from the toy chest on wide views.
+      const denWide = den && width > height * .78;
+      const panoramic = width > height * 2.12;
+      const unit = Math.min(width * (denWide ? .116 : count > 6 ? .122 : .165), height * .21, 138);
+      const anchors = denWide ? {lantern:[.069,.91], pond:[.236,.953], crystals:[.929,.951]} :
+        den ? {lantern:[.093,.78], pond:[.85,.95], crystals:[.896,.564]} :
+        habitat === "moonlit" ? {lantern:[panoramic ? .77 : .884,.55], pond:[.146,.866], crystals:[.893,.928]} :
+        {lantern:[.092,.89], pond:[.856,.897], crystals:[panoramic ? .23 : .13,.525]};
+      const obstacles = [];
+      for (const node of stage.querySelectorAll("[data-placed-decoration]")) {
+        const id = node.dataset.placedDecoration;
+        const [u,v] = anchors[id];
+        const pond = id === "pond";
+        const w = unit * (pond ? 1.62 : id === "crystals" ? 1.03 : .91);
+        const h = w * (pond ? 341 : 468) / 512;
+        const x = width * u;
+        const y = Math.min(height - 6, Math.max(height * v, floorAt(x,w * .33) + h * (pond ? .26 : .12)));
+        // Keep props anchored while the toolbar wraps and before the next resize
+        // callback. Reserve the painted bounds even while artwork is decoding.
+        Object.assign(node.style,{
+          left:100*u + "%",top:100*y/height + "%",width:100*w/width + "%",height:100*h/height + "%",
+          zIndex:String(Math.round(100*y/height)),
+        });
+        obstacles.push({left:x - .46*w - 6, right:x + .46*w + 6, top:y - h - 3, bottom:y + 8});
+      }
+      const label = scene.querySelector(".habitat-label").getBoundingClientRect();
+      const bounds = stage.getBoundingClientRect();
+      obstacles.push({left:0,right:label.right - bounds.left,top:0,bottom:label.bottom - bounds.top + 5});
+      return {width,height,floorAt,obstacles};
     }
 
-    function footprint(resident, point = resident) {
-      const broad = resident.button.dataset.resident === "rumble-croakhound" ? .3 : .2;
-      return parseFloat(stage.style.getPropertyValue("--resident-size")) * (.48 + point.y * .62) * broad;
+    const overlaps = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    function silhouette(point, size) {
+      const x = point.x * room.width, y = point.y * room.height;
+      const scale = size * (.48 + point.y * .62);
+      // Include the full wingspan, headpiece and the glow below a raised paw.
+      return {left:x - scale * .635, right:x + scale * .635, top:y - scale * 1.04, bottom:y + scale * .115};
+    }
+    function free(point, box, size) {
+      if (box.left < 4 || box.right > room.width - 4 || box.top < 6 || box.bottom > room.height - 5) return false;
+      if (point.y * room.height < room.floorAt(point.x * room.width, size * .26) + size * .08) return false;
+      return !room.obstacles.some(rect => overlaps(box,rect));
+    }
+    function clearGround(point, resident) {
+      const box = silhouette(point, residentSize);
+      if (!free(point,box,residentSize)) return false;
+      for (const other of residents.values()) {
+        if (other !== resident && overlaps(box,silhouette(other,residentSize))) return false;
+      }
+      return true;
     }
 
-    function clearGround(point, props, resident) {
-      const x = point.x * stage.clientWidth, y = point.y * stage.clientHeight;
-      const radius = footprint(resident, point) + 3;
-      if (props.some(rect => {
-        const dx = Math.max(rect.left - x, 0, x - rect.right);
-        const dy = Math.max(rect.top - y, 0, y - rect.bottom) * 1.45;
-        return Math.hypot(dx, dy) < radius;
-      })) return false;
-      return !(packingPopulation || [...residents.values()]).some(other => other !== resident &&
-        Math.hypot((other.x - point.x) * stage.clientWidth, (other.y - point.y) * stage.clientHeight * 1.45)
-          < radius + footprint(other) + 3);
-    }
-
-    function findSpace(preferred, resident, props) {
-      if (clearGround(preferred, props, resident)) return preferred;
-      let best = null, bestDistance = Infinity;
-      // A deterministic grid guarantees a useful fallback in a crowded phone habitat.
-      for (let row = 0; row < 12; row++) {
-        for (let column = 0; column < 25; column++) {
-          const candidate = { x: .09 + column * .82 / 24, y: .46 + row * .52 / 11 };
-          if (!clearGround(candidate, props, resident)) continue;
-          const distance = Math.hypot((candidate.x - preferred.x) * stage.clientWidth,
-            (candidate.y - preferred.y) * stage.clientHeight);
-          if (distance < bestDistance) { best = candidate; bestDistance = distance; }
+    // Place the first companion near the centre of the floor. Distribute the
+    // rest into open pockets, favouring space between neighbours over a grid.
+    function pack(size, preserve, sweep = false) {
+      const candidates = [];
+      const places = new Map();
+      for (let row = 0; row <= 28; row++) {
+        for (let col = 0; col <= 36; col++) {
+          const point = {x:.02 + col * .96 / 36, y:.944 - row * .019};
+          const box = silhouette(point,size);
+          if (free(point,box,size)) candidates.push({point,box});
         }
       }
-      return best;
+      // If the open arrangement won't fit a crowded room, try filling from
+      // the back wall forward before decreasing the character scale.
+      if (sweep) candidates.reverse();
+      const chosen = [];
+      for (const resident of residents.values()) {
+        let best, score = -Infinity;
+        if (preserve && resident.placed) {
+          const box = silhouette(resident,size);
+          if (!free(resident,box,size) || chosen.some(other => overlaps(other.box,box))) return;
+          best = {point:resident,box};
+        } else {
+          for (const candidate of candidates) {
+            const {point,box} = candidate;
+            if (chosen.some(other => overlaps(other.box,box))) continue;
+            if (sweep) { best = candidate; break; }
+            const dx = (point.x - .5) * room.width, dy = (point.y - .822) * room.height;
+            const distance = dx*dx + dy*dy;
+            let closest = Infinity;
+            for (const {point:other} of chosen) {
+              const x = (point.x - other.x) * room.width, y = (point.y - other.y) * room.height;
+              closest = Math.min(closest,x*x + y*y);
+            }
+            const quality = chosen.length ? Math.min(closest, (size * 1.95)**2) - distance * .22 : -distance;
+            if (quality > score) { score = quality; best = candidate; }
+          }
+        }
+        if (!best) return;
+        places.set(resident,best.point);
+        chosen.push(best);
+      }
+      if (sweep) {
+        const centre = point => Math.hypot(point.x - .50, point.y - .78);
+        const byDistance = [...places.values()].sort((a,b) => centre(a) - centre(b));
+        for (const resident of places.keys()) places.set(resident,byDistance.shift());
+      }
+      return places;
     }
 
-    function repairPopulation() {
-      const props = obstacles();
-      for (const resident of residents.values()) {
-        const spot = findSpace(resident, resident, props);
-        if (!spot || spot === resident) continue;
-        resident.x = spot.x; resident.y = spot.y; resident.walk = null;
+    function layout(preserve = false) {
+      const count = residents.size;
+      if (!count || !stage.clientHeight || !stage.clientWidth) return;
+      room = compose(scene.dataset.habitat,count);
+      let size = Math.min(count === 1 ? 195 : 158, room.height * .43,
+        room.width / Math.max(2.7, Math.sqrt(count) * 1.29));
+      // Try a fresh arrangement before shrinking further. The extra margin
+      // keeps a little room to walk even with all eleven companions present.
+      let places;
+      while (size >= 10) {
+        places = (preserve && pack(size,true)) || pack(size,false) || (count > 4 && pack(size,false,true));
+        if (places) break;
+        size *= .935;
+      }
+      if (!places) return;
+      residentSize = size * .94;
+      stage.style.setProperty("--resident-size",residentSize + "px");
+      for (const [resident, point] of places) {
+        resident.x = point.x; resident.y = point.y; resident.placed = true;
+        resident.walk = null;
         resident.button.classList.remove("is-walking");
         draw(resident);
       }
-      if ([...residents.values()].every(resident => clearGround(resident, props, resident))) return;
-      // A fully furnished small room can need a fresh packing, rather than moving
-      // one blocked pet into a gap that does not exist. Compact only as needed.
-      const population = [...residents.values()].sort((a, b) => footprint(b) - footprint(a));
-      const startingSize = parseFloat(stage.style.getPropertyValue("--resident-size"));
-      for (let trialSize = startingSize; trialSize >= 44; trialSize = Math.max(44, trialSize - 4)) {
-        stage.style.setProperty("--resident-size", `${trialSize}px`);
-        packingPopulation = [];
-        let fits = true;
-        for (const resident of population) {
-          const spot = findSpace({ x: .12, y: .98 }, resident, props);
-          if (!spot) { fits = false; break; }
-          resident.x = spot.x; resident.y = spot.y; resident.walk = null;
-          resident.button.classList.remove("is-walking");
-          packingPopulation.push(resident);
-        }
-        packingPopulation = null;
-        if (fits) { fittedSize = trialSize; break; }
-        if (trialSize === 44) break;
-      }
-      for (const resident of population) draw(resident);
     }
 
     function chooseWalk(resident) {
-      const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
-      const margin = Math.min(.24, Math.max(.09, 42 / width));
-      const props = obstacles();
+      const {width,height} = room;
+      const margin = Math.max(.05, residentSize * .52 / width);
+
       let target;
       for (let attempt = 0; attempt < 24; attempt++) {
         target = attempt < 12 ? {
           x: Math.max(margin, Math.min(1 - margin, resident.x + (random() - .5) * .4)),
-          y: Math.max(.55, Math.min(.98, resident.y + (random() - .5) * .24)),
-        } : { x: margin + random() * (1 - 2 * margin), y: .55 + random() * .43 };
+          y: Math.max(.425, Math.min(.95, resident.y + (random() - .5) * .24)),
+        } : { x: margin + random() * (1 - 2 * margin), y: .425 + random() * .52 };
         const samples = Math.max(2, Math.ceil(Math.hypot((target.x - resident.x) * width, (target.y - resident.y) * height) / 20));
         const clearPath = Array.from({ length: samples }, (_, index) => {
           const fraction = (index + 1) / samples;
-          return clearGround({ x: resident.x + (target.x - resident.x) * fraction, y: resident.y + (target.y - resident.y) * fraction }, props, resident);
+          return clearGround({ x: resident.x + (target.x - resident.x) * fraction, y: resident.y + (target.y - resident.y) * fraction }, resident);
         }).every(Boolean);
         if (clearPath) break;
         target = null;
@@ -173,8 +233,8 @@
       lastTime = time;
       const paused = document.hidden || preference.matches || Boolean(window.EmeraldArcade?.isPaused?.());
       stage.classList.toggle("residents-paused", paused);
-      if (!paused) {
-        const props = obstacles();
+      if (!paused && room) {
+
         for (const resident of residents.values()) {
           if (resident.button === document.activeElement || resident.button.matches(":hover")) continue;
           if (resident.walk) {
@@ -184,7 +244,7 @@
             const ease = progress * progress * (3 - 2 * progress);
             const next = { x: walk.fromX + (walk.x - walk.fromX) * ease,
               y: walk.fromY + (walk.y - walk.fromY) * ease };
-            if (!clearGround(next, props, resident)) {
+            if (!clearGround(next, resident)) {
               walk.blocked += dt;
               if (walk.blocked > .35) {
                 resident.walk = null; resident.idle = .3 + random() * .7;
@@ -213,17 +273,15 @@
       if (destroyed) return;
       selected = data.selected;
       const owned = window.ArcadePet.pets.filter(pet => data.unlocked.includes(pet.id));
-      const nextLayoutKey = `${stage.closest(".sanctuary")?.dataset.habitat}|${data.sanctuary?.decorations.join(",")}|${owned.length}`;
-      if (layoutKey !== nextLayoutKey) { layoutKey = nextLayoutKey; fittedSize = Infinity; }
-      stage.style.setProperty("--resident-size", `${Math.min(fittedSize, Math.max(54, Math.min(122, stage.clientWidth / Math.max(3.6, Math.sqrt(owned.length) * 1.45))))}px`);
+      const nextLayoutKey = [scene.dataset.habitat, data.sanctuary?.decorations, owned.map(pet => pet.id)].join("|");
+      const added = owned.length > residents.size && residents.size > 0;
       for (const [id, resident] of residents) {
         if (!owned.some(pet => pet.id === id)) {
           resident.button.remove();
           residents.delete(id);
         }
       }
-      const initialPopulation = residents.size === 0;
-      const props = obstacles();
+
       owned.forEach((pet, index) => {
         let resident = residents.get(pet.id);
         if (!resident) {
@@ -240,19 +298,8 @@
           button.append(shadow, sprite);
           button.addEventListener("click", () => onSelect(pet.id));
           stage.append(button);
-          const columns = Math.min(4, owned.length);
-          const rows = Math.ceil(owned.length / columns);
-          let spawn = { x: (index % columns + 1) / (columns + 1),
-            y: .6 + Math.floor(index / columns) * (.34 / Math.max(1, rows - 1)) };
-          resident = { button, sprite, ...spawn,
-            facing: index % 2 ? -1 : 1, idle: .5 + random() * 4, walk: null };
-          if (!initialPopulation) {
-            // New residents occupy a free space without shifting the existing population.
-            const spot = findSpace(spawn, resident, props);
-            if (spot) { resident.x = spot.x; resident.y = spot.y; }
-          }
+          resident = { button, sprite, facing: index % 2 ? -1 : 1, idle: .5 + random() * 4, walk: null };
           residents.set(pet.id, resident);
-          draw(resident);
         }
         resident.button.setAttribute("aria-pressed", String(pet.id === selected));
         resident.button.classList.toggle("is-selected", pet.id === selected);
@@ -260,15 +307,13 @@
         resident.sprite.style.setProperty("--foot-pad", `${footPadding[pet.id]?.[excited && pet.id === selected ? 1 : 0] || 0}%`);
         resident.sprite.style.backgroundPosition = window.ArcadePet.spritePosition(pet.id, excited && pet.id === selected);
       });
-      // Prop placement and viewport changes must also respect stationary pets.
-      repairPopulation();
+      if (layoutKey !== nextLayoutKey) {
+        layoutKey = nextLayoutKey;
+        layout(added);
+      }
     }
 
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
-      fittedSize = Infinity;
-      stage.style.setProperty("--resident-size", `${Math.max(54, Math.min(122, stage.clientWidth / Math.max(3.6, Math.sqrt(residents.size) * 1.45)))}px`);
-      repairPopulation();
-    }) : null;
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => layout()) : null;
     observer?.observe(stage);
     frame = window.requestAnimationFrame(tick);
     return {

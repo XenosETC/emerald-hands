@@ -5,6 +5,22 @@ const profile = page => page.evaluate(() => localStorage.getItem('emerald-arcade
 const badge = (page, slug) => page.locator(`[data-badge="${slug}"]`);
 const feature = page => page.getByRole('region', { name: 'Featured badge' });
 
+test('reward notifications use a single gem and the same badge crest as the cabinet', async ({ page }) => {
+  await page.goto('/#progress');
+  await page.evaluate(() => {
+    window.EmeraldArcade.recordAndNotify('unstableLaunch', { played: true, lockedPrice: 45000, peakPrice: 1500000 });
+  });
+  const gem = page.locator('.arcade-toast').filter({ hasText: 'Arcade Shards' }).locator('img');
+  await expect(gem).toHaveAttribute('src', 'assets/emerald-arcade/gem.svg');
+  await expect.poll(() => gem.evaluate(node => node.naturalWidth)).toBeGreaterThan(0);
+  const crest = page.locator('.arcade-toast').filter({ hasText: 'Emerald Singularity' }).locator('svg path');
+  const path = await crest.getAttribute('d');
+  expect(path).toBeTruthy();
+  await page.reload();
+  await page.locator('.badge-panel summary').click();
+  await expect(badge(page, 'emerald-singularity').locator('svg path')).toHaveAttribute('d', path);
+});
+
 test('badge hunt compares recorded runs, routes every badge and leaves the profile alone', async ({ page }) => {
   await page.goto('/#progress');
   await page.evaluate(() => {

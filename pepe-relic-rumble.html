@@ -17,7 +17,7 @@
     <link rel="preload" href="assets/pepe-relic-rumble/shard-shield-green.png" as="image">
     <link rel="preload" href="assets/pepe-relic-rumble/shard-shield-red.png" as="image">
     <link rel="preload" href="assets/pepe-relic-rumble/premium-aura-atlas-v2-alpha.png" as="image">
-    <link rel="stylesheet" href="pepe-relic-rumble.css?v=touch-1-compact">
+    <link rel="stylesheet" href="pepe-relic-rumble.css?v=fighter-grid-2">
     <link rel="stylesheet" href="game-polish.css?v=1">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
@@ -76,19 +76,18 @@
             <p class="eyebrow">Relic Rumble Fight Card</p>
             <h2 id="overlayTitle">Choose the next vault legend.</h2>
             <p id="overlayText">Choose a fight format, then draft your legend from the relic table.</p>
-            <p class="round-rules">Tournament supports touch or keyboard; local Versus uses two keyboard control sets. Versus: first to 3 round wins. Tournament: first to 2 in each bout. Equal-health timeouts and double knockouts are draws; neither player receives a win.</p>
             <div class="rumble-setup" id="rumbleSetup">
               <div class="setup-step mode-step" id="modeStep">
                 <div class="mode-picker" role="group" aria-label="Rumble mode">
                 <button class="mode-card" type="button" data-mode="pvp" aria-pressed="false">
                   <span class="mode-kicker">Versus</span>
                   <strong>1v1 Fight</strong>
-                  <span>Draft Player 1 and Player 2 from the tabletop roster.</span>
+                  <span>Two players on one keyboard. First to three wins.</span>
                 </button>
                 <button class="mode-card mode-card--tournament" type="button" data-mode="tournament" aria-pressed="false">
                   <span class="mode-kicker">Arcade Ladder</span>
                   <strong>Tournament</strong>
-                  <span>Choose one legend, survive the AI bracket, and challenge its champion.</span>
+                  <span>Take on the AI bracket solo. Touch or keyboard.</span>
                 </button>
                 </div>
                 <p class="unlock-callout"><strong>KEK Domain Final:</strong> survive the transformed championship realm to unlock Berserk Pepe and earn the Vault Champion badge.</p>
@@ -142,6 +141,7 @@
               </div>
             </div>
             <section class="tournament-board" id="tournamentBoard" aria-label="Tournament bracket" hidden></section>
+            <p class="round-rules">Win three rounds in Versus or two per tournament bout. Tied health at timeout and double knockouts count as draws.</p>
             <div class="control-grid" aria-label="Controls">
               <div>
                 <strong>Player 1</strong>
@@ -177,7 +177,7 @@
     </footer>
 
     <script src="canvas-game-screen.js?v=1"></script>
-    <script src="arcade.js?v=sanctuary-1-passport"></script>
+    <script src="arcade.js?v=badge-crests-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
     <script src="relic-rumble-touch.js?v=1"></script>
     <script src="pepe-relic-rumble.js?v=combat-clock-2"></script>

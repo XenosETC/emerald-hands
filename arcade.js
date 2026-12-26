@@ -183,48 +183,56 @@
     },
     {
       slug: "chart-surfer",
+      crest: "M3 17l7-7 4 4 7-9m-6 0h6v6M3 21h18",
       name: "Chart Surfer",
       description: "Score 4.5K+ in PepeCoin Emerald Run.",
       icon: "assets/pepecoin-run/pepecoin-classic.png",
     },
     {
       slug: "space-unchained",
+      crest: "M12 2l10 18-10-4-10 4L12 2Zm0 15v5M8 18l-1 3m9-3 1 3",
       name: "Space Unchained",
       description: "Reach Wave 3 in Pepe: Space Unchained.",
       icon: "assets/pepe-space-unchained/pepe-ship.png",
     },
     {
       slug: "vault-defender",
+      crest: "M4 3h4v4h2V3h4v4h2V3h4v7l-3 3 2 8H5l2-8-3-3Zm3 10h10m-5 3v5",
       name: "Vault Defender",
       description: "Survive Wave 5 in Pepe Tower Defense.",
       icon: "assets/pepecoin-run/pepecoin-classic.png",
     },
     {
       slug: "pepe-warlord",
+      crest: "M15 12l6-6V3h-3L6 15m3 0L3 21m1-8 7 7M9 12 3 6V3h3l6 6m0 6 3-3 3 3m-3 0 6 6m-8-1 7-7",
       name: "Pepe Warlord",
       description: "Win a Pepe Wars shard siege.",
       icon: "assets/pepe-wars/brawler-pepe.png",
     },
     {
       slug: "vault-champion",
+      crest: "M6 3h12v6a6 6 0 0 1-12 0Zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10",
       name: "Vault Champion",
       description: "Break the KEK Domain, win the Relic Rumble tournament, and unlock Berserk Pepe.",
       icon: "assets/pepe-relic-rumble/berserk-idle.png",
     },
     {
       slug: "rage-bait-survivor",
+      crest: "M2 19 9 5l4 8 3-5 6 11ZM6 11l3 1 2-2M15 4h4m-2-2v4",
       name: "Rage-Bait Survivor",
       description: "Clear Bamboo Mountains after Fallen Pepe's Pepina taunt.",
       icon: "assets/pepe-relic-rumble/fallen-idle.png",
     },
     {
       slug: "emerald-singularity",
+      crest: "M12 2 5 12l7 10 7-10Zm-7 10 7 3 7-3M12 2v13M2 9v6m20-6v6",
       name: "Emerald Singularity",
       description: "Lock a simulated $30K+ ETC lore price in Unstable Launch.",
       icon: "assets/etc-unstable-launch/etc-rocket-sheet.png",
     },
     {
       slug: "origin-voyager",
+      crest: "M8 15q-1-7 6-13 4 7 1 14Zm0-6-5 4-1 5 6-3m8-5 4 6-1 5-4-5m-5 2-2 3m5-2v3",
       name: "Origin Voyager",
       description: "Reach 100K km in ETC Rocket Simulator.",
       icon: "assets/etc-rocket-simulator/rocket-tiers.png",
@@ -237,12 +245,14 @@
     },
     {
       slug: "aura-farmer",
+      crest: "M12 19Q3 23 5 16Q12 4 19 16Q21 23 12 19ZM4 8v2m5-6v3m6-3v3m5 1v2",
       name: "Aura Farmer",
       description: "Raise an ETC pet to 200 aura.",
       icon: "assets/etc-pets/meme-pets.png",
     },
     {
       slug: "bamboo-disciple",
+      crest: "M9 21 13 3m-5 12 6 1M9 8l6 1M11 14q2-6 10-6-1 7-10 6Zm0-3Q3 11 3 4q7 1 8 7Z",
       name: "Bamboo Disciple",
       description: "Train an ETC pet to Strength Level 2.",
       icon: "assets/etc-pets/pepe-variants.png",
@@ -1176,7 +1186,7 @@
         animation: arcade-toast-in 360ms ease-out, arcade-toast-out 360ms ease-in 4.4s forwards;
       }
 
-      .arcade-toast img {
+      .arcade-toast :is(img,svg) {
         width: 58px;
         height: 58px;
         border: 1px solid rgba(216, 180, 95, 0.35);
@@ -1221,7 +1231,7 @@
     document.head.append(style);
   }
 
-  function toast(label, body, icon) {
+  function toast(label, body, icon, crest) {
     ensureToastStyles();
     let stack = document.querySelector(".arcade-toast-stack");
     if (!stack) {
@@ -1232,7 +1242,8 @@
     const node = document.createElement("article");
     node.className = "arcade-toast";
     node.innerHTML = `
-      ${icon ? `<img src="${icon}" alt="">` : ""}
+      ${crest ? `<svg aria-hidden="true" viewBox="-4 -4 32 32" fill="none" stroke="#87ffd0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${crest}"/></svg>` :
+        icon ? `<img src="${icon}" alt="">` : ""}
       <div>
         <span>${label}</span>
         <strong>${body}</strong>
@@ -1245,12 +1256,12 @@
   function recordAndNotify(game, payload) {
     const result = record(game, payload);
     if (result.arcadeShardReward) {
-      toast("Arcade Shards", `+${result.arcadeShardReward} banked`, "assets/etc-rocket-simulator/salvage.png");
+      toast("Arcade Shards", `+${result.arcadeShardReward} banked`, "assets/emerald-arcade/gem.svg");
       window.dispatchEvent(new CustomEvent("emeraldarcade:wallet", { detail: { ...result.wallet } }));
     }
     for (const slug of result.unlockedBadges) {
       const badge = badgeBySlug[slug];
-      if (badge) toast("Badge Unlocked", badge.name, badge.icon);
+      if (badge) toast("Badge Unlocked", badge.name, badge.icon, badge.crest);
     }
     if (result.rankChanged) {
       toast("Arcade Rank Up", rankForXp(result.xp), "assets/badges/emerald-ace.png");

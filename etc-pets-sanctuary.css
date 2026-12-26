@@ -1,8 +1,11 @@
 /* Transparent residents: movement lives inside the sanctuary's reserved scene. */
 #sanctuaryResidents { position:absolute; inset:0; overflow:hidden; isolation:isolate; }
+/* Position and scale update together on each frame. A delayed CSS transform
+   would leave an old hit area in the new slot during roster or room changes. */
+#sanctuaryResidents, #sanctuaryResidents * { transition-property:none; }
 [data-game="pets"] .sanctuary-resident {
   position:absolute; display:block; width:var(--resident-size,100px); height:var(--resident-size,100px);
-  min-width:44px; min-height:44px; margin:0; padding:0; border:0; border-radius:50%;
+  min-width:0; min-height:0; margin:0; padding:0; border:0; border-radius:50%;
   background:none; box-shadow:none; color:#fff5d8; cursor:pointer; touch-action:manipulation;
   transform:translate(-50%,-100%) scale(var(--resident-depth,1)); transform-origin:center bottom;
   -webkit-tap-highlight-color:transparent;
@@ -10,11 +13,15 @@
 [data-game="pets"] .sanctuary-resident:hover,
 [data-game="pets"] .sanctuary-resident.is-selected { background:none; box-shadow:none; }
 [data-game="pets"] .sanctuary-resident:focus-visible { outline:2px solid #edce8a; outline-offset:3px; }
+.sanctuary-resident::before {
+  content:""; position:absolute; left:50%; top:50%; width:100%; height:100%; min-width:38px; min-height:38px; transform:translate(-50%,-50%);
+}
 .resident-sprite { position:absolute; inset:var(--foot-pad,0%) 0 calc(-1 * var(--foot-pad,0%)); display:block; background-size:400% 200%; background-repeat:no-repeat;
   filter:var(--pet-environment-light,brightness(.98) saturate(.95)) drop-shadow(0 2px 1px #10201433); transform:scaleX(var(--resident-facing,1)); pointer-events:none; }
 .resident-shadow { position:absolute; left:28%; right:28%; bottom:-2%; height:6%; border-radius:50%; background:var(--contact-shadow,#25201670); filter:blur(1.5px); pointer-events:none; }
-/* A small selection point keeps the scene free of floating text. */
-.sanctuary-resident.is-selected::after { content:""; position:absolute; left:calc(50% - 2px); bottom:-7px; width:4px; height:4px; border-radius:50%; background:#e7c77f; pointer-events:none; }
+/* A luminous ground ring identifies the active pet without covering its face. */
+.sanctuary-resident.is-selected::after { content:""; position:absolute; left:13%; right:13%; bottom:-5%; height:14%; border-radius:50%; border:2px solid #fff0a4;
+  box-shadow:0 0 8px #ffd567cc,inset 0 0 8px #ffb247aa; pointer-events:none; z-index:-1; }
 .sanctuary-resident.is-walking .resident-sprite { animation:resident-step .42s ease-in-out infinite; }
 .sanctuary-resident.is-celebrating .resident-sprite { animation:resident-delight .6s ease-in-out infinite; }
 .residents-paused .sanctuary-resident .resident-sprite { animation-play-state:paused; }

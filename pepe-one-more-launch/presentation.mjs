@@ -7,12 +7,16 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 // This is a presentation coordinate, never authoritative altitude or a reward input.
 export function climbPosition(altitude) { return realmTrack(altitude).position; }
 
-export function rigPose({width, height, drift = 0, steer = 0, boost = 0, time = 0, altitude = 0, phase = 'pad', age = 0}) {
+export function rigPose({width, height, deckTop = height, drift = 0, steer = 0, boost = 0, time = 0, altitude = 0, phase = 'pad', age = 0}) {
   const flying = phase === 'flight';
   const lift = smooth(altitude / 350);
-  const scale = Math.min(1.12, Math.max(.68, height / 770), width / 420);
+  // The instrument row shares the bottom edge of the launch lane on portrait phones.
+  const floor = deckTop - (width <= 600 && height >= width ? 49 : 0);
+  const scale = Math.min(1.12, Math.max(.5, height / 770), width / 420);
+  const padY = Math.min(height*.69, floor - 70*scale - 6);
+  const flightY = Math.min(height*.53, padY - 16*scale);
   const x = width * .5 + drift;
-  const y = height * lerp(.69, .53, lift) + (flying ? Math.sin(time * 3.5) * 3 : Math.sin(time * 2) * 1.2);
+  const y = lerp(padY,flightY,lift) + (flying ? Math.sin(time * 3.5) * 3 : Math.sin(time * 2) * 1.2);
   const tilt = flying ? steer * .14 + Math.sin(time * 14) * .008 * (1 + boost) : Math.sin(time * 2) * .008;
   const squash = phase === 'countdown' ? Math.sin(age * 22) * .016 * smooth(age / 2) : boost * Math.sin(time * 34) * .012;
   return {x, y, scale, tilt, squash};

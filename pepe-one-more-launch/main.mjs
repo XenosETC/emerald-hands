@@ -1,7 +1,7 @@
 import {realmTrack} from './realms.mjs';
 import {parts,fresh,sanitize,cost,buy,createFlight,step,settle,MAX_UPGRADE_LEVEL} from './sim.mjs';
 import {worldAt,worlds,createWorldRenderer} from './worlds.mjs';
-import {Director,clamp,smooth,lerp,rigPose} from './presentation.mjs';
+import {Director,clamp,smooth,lerp,rigPose} from './presentation.mjs?v=launch-lane-1';
 import {Effects} from './effects.mjs';
 import {createActor} from './actor.mjs';
 import {Soundscape} from './audio.mjs';
@@ -9,6 +9,7 @@ import {FlightInput} from './input.mjs';
 
 const $=id=>document.getElementById(id);
 const canvas=$('flight'),ctx=canvas.getContext('2d'),stage=$('stage');
+const deck=document.querySelector('.flight-deck');
 const renderer=createWorldRenderer(),actor=createActor(),fx=new Effects(),director=new Director(),audio=new Soundscape();
 const KEY='pepe-one-more-launch-v1';
 document.querySelector('.world-route').innerHTML=[...worlds].reverse().map(w=>`<span data-world="${w.id}" title="${w.name} · ${w.at.toLocaleString()} m"><i></i><b>${w.id==='beyond'?'THE BEYOND':w.name.replace(/^THE /,'')}</b><small>${w.end===Infinity?'ENDLESS':w.at===0?'HOME':w.at.toLocaleString()+' m'}</small></span>`).join('');
@@ -193,7 +194,7 @@ function frame(ms){
     drift=clamp(drift+steer*dt*125,-W*.24,W*.24);
     viewAlt=lerp(viewAlt,flight.alt,1-Math.exp(-dt*5));
   }else if(director.phase==='return')viewAlt=lerp(returnAlt,0,smooth(director.age/3.2));
-  const pose=rigPose({width:W,height:H,drift,time,steer,boost,altitude:viewAlt,phase:director.phase,age:director.age});
+  const pose=rigPose({width:W,height:H,deckTop:deck.offsetTop,drift,time,steer,boost,altitude:viewAlt,phase:director.phase,age:director.age});
   if(director.phase==='flight'&&flight.dead)explode(pose);
   const powered=director.phase==='flight'&&flight.fuel>0;
   const charge=director.phase==='countdown'?smooth((director.age-1.3)/1.1):0;

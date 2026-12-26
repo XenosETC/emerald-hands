@@ -27,3 +27,12 @@ test('rig remains in the flight lane on narrow and wide screens',()=>{
     assert.ok(p.x>0&&p.x<width);assert.ok(p.y>height*.3&&p.y<height*.75);assert.ok(p.scale>0&&p.scale<=1.12);
   }
 });
+test('pad and countdown keep the engine above the deck and the portrait instruments',()=>{
+  for(const [width,height,deckTop] of [[320,568,458],[390,844,724],[568,320,229],[844,390,287]]) {
+    for(const phase of ['pad','countdown','flight']) {
+      const pose=rigPose({width,height,deckTop,phase,time:1,age:1});
+      const nozzle=localToScreen(pose,0,63);
+      assert.ok(nozzle.y<deckTop-(height>width?49:0));
+    }
+  }
+});

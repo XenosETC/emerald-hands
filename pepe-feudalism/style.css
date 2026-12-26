@@ -35,3 +35,34 @@
 .gear-comparison small{margin:0;font-size:11px}.gear-comparison .gear-gain{color:#315923;font-weight:bold}.gear-comparison .gear-loss{color:#8b3527;font-weight:bold}
 .gear-trait{font-size:12px;line-height:1.6;margin:8px 0 12px}.gear-find{font-size:11px;padding:6px 8px;box-shadow:none}
 @media(max-width:700px){#scroll-panel.equipment-scroll{width:auto}.equipment-summary{grid-template-columns:1fr}.equipment-summary .crown-profile{align-items:center}.equipment-summary .crown-profile canvas{width:160px}.equipment-summary .loadout-card{margin-top:0}.equipment-summary .gear-slot canvas{height:72px}.gear-tabs{margin-top:12px}.gear-tabs button{font-size:11px}.gear-item{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:10px}.gear-item>canvas{width:64px;height:108px}.gear-item strong{font-size:15px}.gear-comparison{gap:4px}.gear-comparison b{font-size:17px}.gear-item button{max-width:100%;font-size:12px;padding:9px}}
+
+/* Battle commands stay outside the painted field and the reserve counters.
+   Pointer hit testing already follows the canvas bounding rectangle. */
+@media (orientation:landscape) {
+  #stage:has(#pause-battle) {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    background:linear-gradient(#0a1914,#1a3022);
+  }
+  #stage:has(#pause-battle) .hud { position:static; grid-area:1/1/2/-1; }
+  #stage:has(#pause-battle) #game { grid-area:2/2; min-height:0; min-width:0; }
+  #stage:has(#pause-battle) :is(.left-tools,.right-tools) {
+    position:static; align-self:center; margin:8px; text-align:center;
+  }
+  #stage:has(#pause-battle) .left-tools { grid-area:2/1; }
+  #stage:has(#pause-battle) .right-tools { grid-area:2/3; }
+  #controls:has(#pause-battle) {
+    position:static; grid-area:3/1/4/-1; width:100%; max-width:none;
+    transform:none; border-radius:0; align-items:center;
+  }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #stage:has(#pause-battle) .hud { padding:4px 12px; min-height:38px; }
+  #stage:has(#pause-battle) .hud small, #stage:has(#pause-battle) kbd { display:none; }
+  #stage:has(#pause-battle) .hud strong { font-size:16px; }
+  #stage:has(#pause-battle) :is(.left-tools,.right-tools) { gap:4px; margin:4px; }
+  #stage:has(#pause-battle) nav button { padding:7px 5px; font-size:11px; }
+  #controls:has(#pause-battle) { padding:4px; gap:4px; }
+  #controls:has(#pause-battle) button { font-size:11px; padding:8px 5px; }
+}

@@ -266,4 +266,95 @@ body[data-regime] .arcade-runtime-dock button { border-color: #71533a; backgroun
 
 #retryArcadeRecord{min-height:44px;margin-top:8px;padding:10px 14px;border:1px solid #d2a66c;border-radius:8px;background:#2b2116;color:#f0d3aa;cursor:pointer}#retryArcadeRecord[hidden]{display:none}
 
+/* The panel's height changes with the network message, even on a fixed viewport.
+   Position each world by its centre and fit the orbit to the space it has. */
+body[data-strategy-screen="satoshi"] .hero-grid .cosmos-card {
+  grid-template-columns:minmax(0,1fr);
+  justify-items:stretch;
+}
+.hero-grid .monetary-system { container:orbit / size; }
+.hero-grid :is(.system-core,.orbit,.supply-halo,.allocation-ring) { top:50%; }
+.hero-grid :is(.supply-halo,.orbit) { max-height:92%; }
+.hero-grid :is(.world-node,.gate-node) {
+  transition-property:transform, filter, box-shadow, color, border-color;
+  width:clamp(58px,14cqw,84px);
+  translate:-50% -50%;
+  right:auto;
+  align-content:center;
+  gap:3px;
+}
+.hero-grid :is(.world-node,.gate-node) small { margin:0; }
+.hero-grid :is(.world-node,.gate-node) span { font-size:clamp(.5rem,1.5cqw,.65rem); }
+.hero-grid .world-node--relay { left:18%; top:30%; }
+.hero-grid .world-node--merchant { left:82%; top:30%; }
+.hero-grid .world-node--forge { left:23%; top:72%; }
+.hero-grid .gate-node { left:77%; top:72%; }
+.hero-grid .commerce-route { left:19%; width:33%; top:40%; transform:rotate(20deg); }
+.hero-grid .commerce-route--two { left:49%; transform:rotate(-20deg); }
+.hero-grid .commerce-route--three { left:22%; top:61%; width:28%; transform:rotate(-22deg); }
+@container orbit (min-height:241px) {
+  .hero-grid :is(.system-core,.orbit,.supply-halo,.allocation-ring) { top:42%; }
+}
+@container orbit (max-height:240px) {
+  .hero-grid :is(.world-node,.gate-node) { width:56px; }
+  .hero-grid :is(.world-node--relay,.world-node--merchant) { top:26%; }
+  .hero-grid :is(.world-node--forge,.gate-node) { top:74%; }
+}
+@container orbit (max-height:150px) {
+  .hero-grid :is(.world-node,.gate-node) { width:min(17cqw,56px); top:50%; }
+  .hero-grid :is(.world-node,.gate-node) span { font-size:min(2.55cqw,.52rem); }
+  .hero-grid .world-node--relay { left:10%; }
+  .hero-grid .world-node--merchant { left:70%; }
+  .hero-grid .world-node--forge { left:30%; }
+  .hero-grid .gate-node { left:90%; }
+  .hero-grid .system-core { width:min(16cqw,60px); }
+  .hero-grid .system-core span { font-size:1.3rem; }
+  .hero-grid .system-core small { display:none; }
+  .hero-grid .allocation-ring { width:min(21cqw,76px); height:min(21cqw,76px); }
+  .hero-grid .commerce-route { top:50%; transform:none; }
+}
+body[data-strategy-screen="satoshi"] .hero-grid .click-stage {
+  container:router / size;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+body[data-strategy-screen="satoshi"] #genesisStar {
+  width:min(180px,94cqmin) !important;
+  padding:min(15px,7cqmin);
+  min-height:0;
+}
+.click-stage .star-corona, .click-stage::before, .click-stage::after { max-height:98%; }
+@container router (max-height:130px) {
+  #genesisStar small { display:none; }
+  #genesisStar .bitcoin-mark { font-size:min(2.1rem,38cqh); }
+  #genesisStar strong { font-size:.55rem; }
+}
+@media (max-height:540px) and (min-width:500px) {
+  body[data-strategy-screen="satoshi"] .system-shell .hero-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:minmax(0,1fr);
+  }
+  body[data-strategy-screen="satoshi"] .hero-grid .click-card {
+    grid-template-columns:minmax(0,42fr) minmax(0,58fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    gap:4px;
+    padding:6px;
+  }
+  .hero-grid .rank-strip { grid-column:1/-1; padding-bottom:4px; }
+  .hero-grid .click-stage { grid-area:2/1/4/2; }
+  .hero-grid .primary-balance { grid-area:2/2; align-self:center; }
+  .hero-grid .primary-balance>span { font-size:1.35rem!important; }
+  .hero-grid .primary-balance small { font-size:.58rem; }
+  .hero-grid .quick-stats { grid-area:3/2; }
+  .hero-grid .quick-stats strong { font-size:.72rem!important; }
+  .hero-grid .quick-stats small { font-size:.51rem!important; }
+  .hero-grid .quick-stats>div { padding:3px!important; }
+  .system-shell .hero-grid .cosmos-copy { display:none; }
+  body[data-strategy-screen="satoshi"] .hero-grid .cosmos-card { grid-template-rows:0 minmax(0,1fr) auto; }
+  .hero-grid .event-card span { display:none; }
+  body[data-strategy-screen="satoshi"] .system-shell .system-header { gap:4px; align-items:center; padding:0; }
+  body[data-strategy-screen="satoshi"] .system-header .system-nav { margin:0; }
+  body[data-strategy-screen="satoshi"] .system-shell .strategy-screen-tools { flex-wrap:nowrap; }
+  body[data-strategy-screen="satoshi"] .system-shell .strategy-next-step { flex:1; }
+}
+
 .save-recovery{padding:0 18px;background:#17140e;color:#d3bfa3;border-bottom:1px solid #b88a4933;font-size:.78rem}.save-recovery summary{min-height:44px;padding:12px 0;cursor:pointer}.save-recovery p{line-height:1.5}.save-recovery button{min-height:44px;padding:10px 14px;margin-bottom:12px;border:1px solid #d2a66c;border-radius:8px;background:#2b2116;color:#f0d3aa;cursor:pointer}.save-recovery button:disabled{opacity:.4;cursor:not-allowed}

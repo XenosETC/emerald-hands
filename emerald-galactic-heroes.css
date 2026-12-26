@@ -507,3 +507,16 @@ canvas {
   }
   .canvas-screen .galaxy-stage .galaxy-hud small { font-size:clamp(.51rem,1.4vw,.65rem); }
 }
+
+/* Keep incoming ships clear of the live score and shield indicators. */
+.canvas-screen .galaxy-stage { container:battle / size; }
+@container battle (min-width:500px) and (min-aspect-ratio:7/5) {
+  .canvas-screen .galaxy-stage #galaxyCanvas {
+    max-width:calc(100cqw - 208px);
+    max-height:calc((100cqw - 208px)*9/16);
+  }
+  .canvas-screen .galaxy-stage .galaxy-hud {
+    display:grid; justify-content:space-between;
+    grid-template-columns:repeat(2,clamp(92px,calc(50cqw - 89cqh - 12px),150px));
+  }
+}

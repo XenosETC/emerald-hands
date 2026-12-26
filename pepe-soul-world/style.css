@@ -50,6 +50,49 @@ body:not(:has(.studio)){height:100dvh;min-height:0}.stage-shell>.controls,.stage
 
 .stage-top{height:44px}.stage-top #pause,.masthead #sound{min-height:44px}.veil button{min-height:44px}.journal-launch button{min-width:44px;min-height:44px}
 
+/* Keep the oath, actions and talk prompt on separate rows on narrow screens. */
+.viewport:has(.veil:not([hidden])) :is(.hud,.quest-strip,.interaction,.journal-launch,.domain-action,.guard-action,.warp-status,.combat-readout,#toast) {
+  visibility:hidden;
+}
+@media (max-width:650px), (pointer:coarse) {
+  .stage-shell>.touch { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:5px; gap:4px; }
+  .stage-shell>.touch button { padding:3px 1px; min-width:0; min-height:44px; font-size:10px; }
+  /* The touch deck already contains an equivalent Domain key. */
+  .domain-action { display:none; }
+}
+@media (pointer:coarse) and (min-width:564px), (min-width:564px) and (max-width:650px) {
+  .stage-shell>.touch { grid-template-columns:repeat(12,minmax(0,1fr)); gap:2px; }
+}
+@media (max-width:650px) {
+  .hud { top:10px; left:8px; }
+  #toast { top:8px; right:8px; max-width:calc(100% - 192px); line-height:1.35; font-size:9px; }
+  .quest-strip { left:8px; top:76px; width:min(230px,100% - 16px); padding:6px 8px; }
+  .interaction,.warp-status { left:8px; transform:none; bottom:56px; }
+  .viewport:has(.interaction:not(:empty)) .warp-status { display:none; }
+  .journal-launch { bottom:6px; }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .stage-top { position:absolute; top:2px; right:90px; z-index:1; padding:0; }
+  .stage-top :is(#rank,#world-label),.masthead .edition { display:none; }
+  .viewport .hud { left:8px; top:6px; transform:scale(.65); }
+  .viewport #toast { top:6px; right:8px; font-size:9px; max-width:29%; padding:6px; }
+  .viewport .quest-strip { top:55px; left:8px; padding:4px 6px; width:160px; }
+  .quest-strip :is(#xp-label,#xp) { display:none; }
+  .quest-strip p { margin:0; line-height:1.35; }
+  .academy-trail { margin-top:4px; }
+  .interaction,.warp-status { bottom:10px; left:8px; transform:none; }
+  .viewport:has(.interaction:not(:empty)) .warp-status { display:none; }
+  .viewport:has(#combat-readout:not([hidden])) .quest-strip { display:none; }
+  .combat-readout { top:6px; bottom:auto; width:min(36%,230px); font-size:9px; padding:4px; }
+  .viewport .domain-cast { top:65px; left:8px; width:152px; }
+  .viewport .journal-launch { right:6px; bottom:6px; }
+}
+@media (orientation:landscape) and (max-height:480px) and (max-width:750px) {
+  .viewport:has(#combat-readout:not([hidden])) #toast { max-width:26%; }
+  .viewport .quest-strip:has(.academy-trail:not([hidden])) p { display:none; }
+  .academy-trail { margin:0; }
+}
+
 /* On narrow portrait screens, prioritize the active fight over static quest copy. */
 @media(max-width:650px) and (orientation:portrait){
  .viewport:has(#combat-readout:not([hidden])) .quest-strip{display:none}

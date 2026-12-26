@@ -94,29 +94,30 @@
     ctx.restore();
   }
 
-  function draw(ctx, round, tick, x) {
+  function draw(ctx, round, tick, x, height = 720) {
     if (!round) return;
     const value = points(round, x);
-    const y = -55 + (rail + 55) * (tick - round.start) / (round.end - round.start);
+    const line = rail * height / 720;
+    const y = -55 + (line + 55) * (tick - round.start) / (round.end - round.start);
     ctx.save();
     ctx.fillStyle = "#020b0e80";
-    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillRect(0, 0, 1280, height);
     ctx.fillStyle = "#ffdb7017";
-    ctx.fillRect(round.x - 78, 0, 156, rail);
+    ctx.fillRect(round.x - 78, 0, 156, line);
     ctx.fillStyle = "#ffdb7033";
-    ctx.fillRect(round.x - round.center, 0, round.center * 2, rail);
+    ctx.fillRect(round.x - round.center, 0, round.center * 2, line);
     ctx.fillStyle = "#e4fff860";
-    ctx.fillRect(0, rail, 1280, 3);
+    ctx.fillRect(0, line, 1280, 3);
     for (const trap of round.traps) drawToken(ctx, trap, y, true);
     drawToken(ctx, round.x, y, false);
     // The moving bar shows the full catch zone. Its light center contracts
     // with the perfect window each wave.
     ctx.fillStyle = "#03110d";
-    ctx.fillRect(x - 82, rail - 10, 164, 20);
+    ctx.fillRect(x - 82, line - 10, 164, 20);
     ctx.fillStyle = value < 0 ? "#ff766e" : "#83f4ce";
-    ctx.fillRect(x - 78, rail - 6, 156, 12);
+    ctx.fillRect(x - 78, line - 6, 156, 12);
     ctx.fillStyle = value === 2 ? "#ffe483" : "#fff";
-    ctx.fillRect(x - round.center, rail - 10, round.center * 2, 20);
+    ctx.fillRect(x - round.center, line - 10, round.center * 2, 20);
     ctx.restore();
   }
 

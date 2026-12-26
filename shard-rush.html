@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Shard Rush: a fictional ETC-inspired arcade mini game.">
     <title>Shard Rush</title>
-    <link rel="preload" href="assets/shard-rush/arena-background.png" as="image">
-    <link rel="preload" href="assets/shard-rush/sprite-sheet.png" as="image">
-    <link rel="stylesheet" href="shard-rush.css?v=keys-1">
+    <link id="rushArena" rel="preload" href="assets/shard-rush/arena-background.png?v=3de504ff" as="image">
+    <link id="rushSheet" rel="preload" href="assets/shard-rush/sprite-sheet.png?v=59b597f3" as="image">
+    <link rel="stylesheet" href="shard-rush.css?v=vault-2">
     <link rel="stylesheet" href="game-polish.css?v=1-passport">
     <link rel="stylesheet" href="canvas-game-screen.css?v=1">
   </head>
@@ -41,7 +41,9 @@
         <div class="rush-target"><span id="rankTarget">3,000 to Retail Sprinter</span><progress id="rankProgress" value="0" max="3000" aria-label="Score toward Retail Sprinter"></progress></div>
         <p class="rush-combo-target" id="comboTarget">Six clean catches raise your combo. Candle and combo drops boost it immediately.</p>
         <div class="rush-stage">
-          <canvas id="rushCanvas" width="1280" height="720" aria-label="Shard Rush playfield" tabindex="0" aria-describedby="game-controls"></canvas>
+          <div class="rush-camera" data-adaptive-camera>
+            <canvas id="rushCanvas" width="1280" height="720" aria-label="Shard Rush playfield" tabindex="0" aria-describedby="game-controls"></canvas>
+          </div>
           <div id="keyPad" aria-hidden="true">
             <span>Drag here to aim</span>
             <i></i><i></i><i></i><i></i><i></i>
@@ -76,6 +78,10 @@
             </svg>
             <p class="eyebrow" id="modeLabel">Market Sprint</p>
             <h2 id="overlayTitle">Catch the green. Dodge the red.</h2>
+            <div class="rush-samples" aria-hidden="true">
+              <div><strong>Catch</strong><i data-drop="shard"></i><i data-drop="liquidity"></i><i data-drop="candle"></i><i data-drop="deadlp"></i><i data-drop="combo"></i></div>
+              <div><strong>Avoid</strong><i data-drop="fud"></i><i data-drop="bot"></i></div>
+            </div>
             <p id="overlayText">Drag the vault or use arrow keys / A and D. Chain six catches to raise your combo. Candle and combo drops give an instant boost; missed catches and red hazards reset your streak.</p>
             <button id="overlayStartButton" class="rush-play-button" type="button">Start 60s Sprint</button>
             <p class="rush-start-hint">Or press Space to start</p>
@@ -91,13 +97,13 @@
         <details class="rush-field-guide">
           <summary>Know your drops · rewards and hazards</summary>
           <div class="rush-drop-guide">
-            <div><i class="drop-icon" style="--col:1;--row:0" aria-hidden="true"></i><strong>Emerald shard</strong><span>120 × combo</span></div>
-            <div><i class="drop-icon" style="--col:2;--row:0" aria-hidden="true"></i><strong>Liquidity</strong><span>360 × combo</span></div>
-            <div><i class="drop-icon" style="--col:3;--row:0" aria-hidden="true"></i><strong>Green candle</strong><span>520 × combo · +1 combo</span></div>
-            <div><i class="drop-icon" style="--col:0;--row:1" aria-hidden="true"></i><strong>Dead LP revival</strong><span>440 × combo · catch it</span></div>
-            <div><i class="drop-icon" style="--col:3;--row:1" aria-hidden="true"></i><strong>Combo boost</strong><span>250 × combo · +1 combo</span></div>
-            <div class="drop-danger"><i class="drop-icon" style="--col:1;--row:1" aria-hidden="true"></i><strong>FUD</strong><span>−650 · resets combo</span></div>
-            <div class="drop-danger"><i class="drop-icon" style="--col:2;--row:1" aria-hidden="true"></i><strong>Bot</strong><span>−900 · resets combo</span></div>
+            <div><i class="drop-icon" data-drop="shard" aria-hidden="true"></i><strong>Emerald shard</strong><span>120 × combo</span></div>
+            <div><i class="drop-icon" data-drop="liquidity" aria-hidden="true"></i><strong>Liquidity</strong><span>360 × combo</span></div>
+            <div><i class="drop-icon" data-drop="candle" aria-hidden="true"></i><strong>Green candle</strong><span>520 × combo · +1 combo</span></div>
+            <div><i class="drop-icon" data-drop="deadlp" aria-hidden="true"></i><strong>Dead LP revival</strong><span>440 × combo · catch it</span></div>
+            <div><i class="drop-icon" data-drop="combo" aria-hidden="true"></i><strong>Combo boost</strong><span>250 × combo · +1 combo</span></div>
+            <div class="drop-danger"><i class="drop-icon" data-drop="fud" aria-hidden="true"></i><strong>FUD</strong><span>−650 · resets combo</span></div>
+            <div class="drop-danger"><i class="drop-icon" data-drop="bot" aria-hidden="true"></i><strong>Bot</strong><span>−900 · resets combo</span></div>
           </div>
           <p>Points use your combo before the catch. Combo caps at x8. Missing any reward resets the streak; letting a hazard pass is safe. Scores never fall below zero.</p>
         </details>
@@ -111,14 +117,14 @@
       <div><span class="game-guide__label">Key Rush · 30 seconds</span><p>Line up your vault when each gold key reaches the bar. A centered catch earns 2 points, an edge earns 1 and a red trap costs 1. Misses score zero. Every four keys the drops speed up and the center narrows. Finish with 16 points to open the vault or 24 for a perfect run. This fixed course keeps its own local best, with no pet bonus, XP or currency.</p></div>
     </footer>
 
-    <script src="canvas-game-screen.js?v=1"></script>
+    <script src="canvas-game-screen.js?v=vault-2"></script>
     <script src="arcade-seasons.js?v=1"></script>
-    <script src="arcade.js?v=sanctuary-1-passport-seasons"></script>
+    <script src="arcade.js?v=badge-crests-1"></script>
     <script src="arcade-pet.js?v=sanctuary-1"></script>
     <script src="shard-rush-challenges.js?v=1"></script>
     <script src="shard-rush-ghost.js?v=1"></script>
-    <script src="shard-rush-keys.js?v=1"></script>
-    <script src="shard-rush.js?v=keys-1-seasons"></script>
+    <script src="shard-rush-keys.js?v=vault-2"></script>
+    <script src="shard-rush.js?v=vault-2"></script>
     <script src="arcade-library.js?v=library-4-passport"></script>
     <script src="arcade-visit.js?v=library-4-passport"></script>
 </body>

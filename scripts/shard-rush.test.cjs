@@ -286,11 +286,25 @@ test('missed catches reset combo with one bounded notice; missed hazards do not'
 
 test('reduced motion keeps feedback stationary and omits impact rings', () => {
   const g = game({ reducedMotion: true });
-  g.run('startGame(); collect({ type: "shard", x: 640 }); drawFeedback(); updateFeedback(0.2); drawFeedback()');
+  g.run('startGame()');
+  // Only inspect catch feedback. The static vault dial also draws circles at startup.
+  g.rendered.length = 0;
+  g.run('collect({ type: "shard", x: 640 }); drawFeedback(); updateFeedback(0.2); drawFeedback()');
   const labels = g.rendered.filter(call => call.method === 'fillText' && call.args[0] === '+120');
   assert.equal(labels.length, 2);
   assert.equal(labels[0].args[2], labels[1].args[2]);
   assert.equal(g.rendered.some(call => call.method === 'arc'), false);
+});
+
+test('standard motion expands the impact ring at the catch location', () => {
+  const g = game();
+  g.run('startGame()');
+  g.rendered.length = 0;
+  g.run('collect({ type: "shard", x: 420 }); drawFeedback(); updateFeedback(0.2); drawFeedback()');
+  const rings = g.rendered.filter(call => call.method === 'arc').map(call => call.args);
+  assert.equal(rings.length, 2);
+  assert.deepEqual(rings.map(([x, y]) => [x, y]), [[420, 632], [420, 632]]);
+  assert.ok(rings[1][2] > rings[0][2]);
 });
 
 test('rank target follows catches, hazards and top-rank thresholds without changing rewards', () => {

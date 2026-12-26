@@ -8,6 +8,10 @@ for(const size of [{width:320,height:568},{width:844,height:390},{width:1440,hei
     await page.goto('/pepe-space-unchained.html');await page.locator('#startButton').click();
     const canvas=page.locator('#gameCanvas');
     const box=await canvas.boundingBox();
+    for(const panel of ['.hud','#missionPill']){
+      const r=await page.locator(panel).boundingBox();
+      expect(r.x+r.width<=box.x || r.x>=box.x+box.width || r.y+r.height<=box.y || r.y>=box.y+box.height,panel+' covers flight lane').toBe(true);
+    }
     expect(box.width).toBeGreaterThanOrEqual(size.width===320?280:350);
     expect(box.height).toBeGreaterThanOrEqual(150);
     if(size.width===320){

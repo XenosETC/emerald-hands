@@ -1,5 +1,13 @@
 # Shard Rush live guidance
 
+## Vault artwork and phone controls
+
+The collector and seven drops share an unevenly spaced sheet. `spriteMap` in `shard-rush.js` defines the source rectangles for gameplay, the start screen and Game info. If the sheet changes, run `npm run test:browser -- scripts/browser/rush-art-fallback scripts/browser/rush-gameplay`. The art tests check for cropped edges, unassigned pixels, overlapping crops and invisible objects when the images fail to load.
+
+The static host caches assets for a year. When replacing either PNG, update its preload version in `shard-rush.html` to the first eight characters of the new Git blob ID. The canvas and guide reuse those URLs. To check recovery, block both images and reload. The vault dial, drop labels and scoring should still work.
+
+The simulation still uses a 1280×720 course. Portrait mode projects vertical positions into a taller canvas and reserves a drag strip below it so a finger can steer without covering the collector. Rotation changes the projection while the current run and ghost keep their course coordinates.
+
 ## Reproduced issue
 
 The bounded game-screen adapter moves the detailed combo target and daily ghost pace into Game info. During a running sprint, those existing elements are inside a closed dialog: a player has to pause to read how many catches remain before the next combo or how their score compares with the ghost. The new browser regression failed against the original layout (`#comboTarget` was hidden). Evidence: `test-results/rush-gameplay-before.log`.

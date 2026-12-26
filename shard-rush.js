@@ -50,21 +50,39 @@ let memoryGhost = null;
 let keyBest = keyRush.best(challengeStorage);
 
 const background = new Image();
-background.src = "assets/shard-rush/arena-background.png";
+background.src = document.querySelector("#rushArena").href;
 
 const sprites = new Image();
-sprites.src = "assets/shard-rush/sprite-sheet.png";
+sprites.src = document.querySelector("#rushSheet").href;
+const fallbackLabels = { collector: "VAULT", shard: "+120", liquidity: "+360", candle: "+520", deadlp: "+440", combo: "+250", fud: "FUD", bot: "BOT" };
 
+// Alpha bounds on the original 1254px sheet. Its drawings are not a grid.
+// The guide and the moving objects must use the exact same silhouettes.
 const spriteMap = {
-  collector: { col: 0, row: 0 },
-  shard: { col: 1, row: 0 },
-  liquidity: { col: 2, row: 0 },
-  candle: { col: 3, row: 0 },
-  deadlp: { col: 0, row: 1 },
-  fud: { col: 1, row: 1 },
-  bot: { col: 2, row: 1 },
-  combo: { col: 3, row: 1 },
+  collector: [46, 274, 305, 287],
+  shard: [429, 226, 134, 309],
+  liquidity: [664, 262, 258, 267],
+  candle: [1008, 174, 151, 435],
+  deadlp: [40, 734, 282, 258],
+  fud: [369, 722, 231, 258],
+  bot: [662, 672, 244, 350],
+  combo: [962, 724, 249, 259],
 };
+
+// Simulation and ghost replays always use the 1280 x 720 course. Move the
+// drawing centers farther apart on tall screens without stretching the art.
+const courseHeight = 720;
+const screenY = y => y * canvas.height / courseHeight;
+for (const icon of document.querySelectorAll?.("[data-drop]") || []) {
+  const [x,y,w,h] = spriteMap[icon.dataset.drop];
+  const edge = Math.max(w,h);
+  icon.dataset.fallback = fallbackLabels[icon.dataset.drop];
+  icon.style.setProperty("--art-sheet", `url("${sprites.src}")`);
+  icon.style.setProperty("--art-width", 100*w/edge + "%");
+  icon.style.setProperty("--art-height", 100*h/edge + "%");
+  icon.style.setProperty("--art-size", 100*1254/w + "% " + 100*1254/h + "%");
+  icon.style.setProperty("--art-position", 100*x/(1254-w) + "% " + 100*y/(1254-h) + "%");
+}
 
 const drops = [];
 const feedback = [];
@@ -370,7 +388,7 @@ function updateRun(delta) {
     return;
   }
 
-  const collectorY = canvas.height - 88;
+  const collectorY = courseHeight - 88;
   for (let i = drops.length - 1; i >= 0; i -= 1) {
     const drop = drops[i];
     drop.y += drop.speed * delta;
@@ -385,7 +403,7 @@ function updateRun(delta) {
       }
       collect(drop);
       drops.splice(i, 1);
-    } else if (drop.y > canvas.height + 90) {
+    } else if (drop.y > courseHeight + 90) {
       drops.splice(i, 1);
       if (!isHazard(drop.type)) {
         state.missedCatches += 1;
@@ -468,15 +486,15 @@ function draw() {
   drawCover(background, 0, 0, canvas.width, canvas.height);
   drawLaneGlow();
   if (state.mode === "keys") {
-    keyRush.draw(ctx, keyRush.rounds[state.keyResults.length], state.dailyTick, state.collectorX);
+    keyRush.draw(ctx, keyRush.rounds[state.keyResults.length], state.dailyTick, state.collectorX, canvas.height);
   }
 
   for (const drop of drops) {
-    drawSprite(drop.type, drop.x, drop.y, drop.size, drop.spin);
+    drawSprite(drop.type, drop.x, screenY(drop.y), drop.size, drop.spin);
   }
 
   drawGhost();
-  drawSprite("collector", state.collectorX, canvas.height - 80, 126, 0);
+  drawSprite("collector", state.collectorX, screenY(640), 146, 0);
   drawFeedback();
 }
 
@@ -486,7 +504,7 @@ function drawFeedback() {
   ctx.lineJoin = "round";
   for (const effect of feedback) {
     const progress = effect.age / effect.duration;
-    const y = canvas.height - 175 - (motionPreference.matches ? 0 : progress * 52);
+    const y = screenY(545) - (motionPreference.matches ? 0 : progress * 52);
     const color = effect.kind === "hazard" ? "#ffaaa0" : effect.kind === "miss" ? "#ffe0a1" : "#b5ffd8";
     ctx.globalAlpha = motionPreference.matches ? 1 : Math.min(1, (1 - progress) * 3);
     ctx.strokeStyle = "#03110d";
@@ -505,7 +523,7 @@ function drawFeedback() {
       ctx.strokeStyle = color;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(effect.x, canvas.height - 88, 28 + progress * 100, 0, Math.PI * 2);
+      ctx.arc(effect.x, screenY(632), 28 + progress * 100, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -515,34 +533,64 @@ function drawFeedback() {
 function drawGhost() {
   if (state.mode !== "daily" || !state.running || !ghostEnabled || !state.ghost) return;
   const point = ghosts.at(state.ghost, state.dailyTick);
-  const y = canvas.height - 80;
+  const y = screenY(640);
   ctx.save();
   ctx.globalAlpha = 0.32;
-  drawSprite("collector", point.x, y, 126, 0);
+  drawSprite("collector", point.x, y, 146, 0);
   ctx.globalAlpha = 0.9;
   ctx.strokeStyle = "#f1d59d";
   ctx.lineWidth = 3;
   ctx.setLineDash([8, 6]);
-  ctx.strokeRect(point.x - 60, y - 51, 120, 102);
+  ctx.strokeRect(point.x - 75, y - 70, 150, 140);
   ctx.setLineDash([]);
   ctx.textAlign = "center";
   ctx.font = "800 18px system-ui, sans-serif";
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#07170e";
   ctx.fillStyle = "#ffe6b5";
-  ctx.strokeText("BEST", point.x, y - 62);
-  ctx.fillText("BEST", point.x, y - 62);
+  ctx.strokeText("BEST", point.x, y - 80);
+  ctx.fillText("BEST", point.x, y - 80);
   ctx.restore();
 }
 
 function drawCover(img, x, y, w, h) {
-  if (!img.complete || img.naturalWidth === 0) return;
+  if (!img.complete || img.naturalWidth === 0) {
+    ctx.fillStyle = "#041714";
+    ctx.fillRect(x, y, w, h);
+    // A dim vault dial and guide rails keep the lanes legible on a slow load.
+    ctx.save();
+    ctx.translate(w / 2, h * .34);
+    ctx.strokeStyle = "#0d3e34";
+    ctx.lineWidth = 3;
+    for (const radius of [112, 136, 215, 232]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#145143";
+    for (let tick = 0; tick < 48; tick++) {
+      ctx.fillRect(-2, 170, 4, tick % 4 ? 12 : 34);
+      ctx.rotate(Math.PI / 24);
+    }
+    ctx.restore();
+    ctx.fillStyle = "#0b3028";
+    ctx.fillRect(x, screenY(570), w, h - screenY(570));
+    ctx.fillStyle = "#267a60";
+    ctx.fillRect(x, screenY(570), w, 3);
+    return;
+  }
   const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const sw = w / scale;
   const sh = h / scale;
   const sx = (img.naturalWidth - sw) / 2;
   const sy = (img.naturalHeight - sh) / 2;
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  // The still illustration includes a second vault directly under the player.
+  // Shade the floor so the moving collector is always identifiable.
+  ctx.fillStyle = "#00141246";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = "#001413c9";
+  ctx.fillRect(x, screenY(570), w, h - screenY(570));
 }
 
 function drawLaneGlow() {
@@ -553,8 +601,8 @@ function drawLaneGlow() {
   for (let i = 1; i < 5; i += 1) {
     const x = (canvas.width / 5) * i;
     ctx.beginPath();
-    ctx.moveTo(x, 90);
-    ctx.lineTo(x, canvas.height - 120);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, screenY(570));
     ctx.stroke();
   }
   ctx.restore();
@@ -566,20 +614,30 @@ function drawSprite(type, x, y, size, rotation) {
     drawFallbackSprite(type, x, y, size);
     return;
   }
-  const cellW = sprites.naturalWidth / 4;
-  const cellH = sprites.naturalHeight / 2;
-  const sprite = spriteMap[type];
+  const [sx,sy,w,h] = spriteMap[type];
+  const collector = type === "collector";
+  const hazard = isHazard(type);
+  const color = hazard ? "#ff5851" : type === "combo" ? "#ffd863" : "#65ffc1";
+  const scale = (collector ? size : size * (h > w * 2 ? 1.42 : 1.12)) / Math.max(w,h);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(motionPreference.matches ? 0 : rotation * 0.08);
-  ctx.drawImage(sprites, sprite.col * cellW, sprite.row * cellH, cellW, cellH, -size / 2, -size / 2, size, size);
+  ctx.beginPath();
+  ctx.arc(0, 0, size * (collector ? .5 : .66), 0, 2*Math.PI);
+  ctx.fillStyle = hazard ? "#350811ed" : "#021716e0";
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = collector ? 4 : 3;
+  ctx.stroke();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.drawImage(sprites, sx, sy, w, h, -w*scale/2, -h*scale/2, w*scale, h*scale);
   ctx.restore();
 }
 
 function drawFallbackSprite(type, x, y, size) {
   const hazard = isHazard(type);
   const collector = type === "collector";
-  const labels = { collector: "VAULT", shard: "+120", liquidity: "+360", candle: "+520", deadlp: "+440", combo: "+250", fud: "FUD", bot: "BOT" };
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = collector ? "#153e30" : hazard ? "#4d151d" : "#12462d";
@@ -606,13 +664,12 @@ function drawFallbackSprite(type, x, y, size) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `800 ${collector ? 24 : 16}px system-ui, sans-serif`;
-  ctx.fillText(labels[type] || "+", 0, hazard ? size * 0.13 : 0);
+  ctx.fillText(fallbackLabels[type] || "+", 0, hazard ? size * 0.13 : 0);
   ctx.restore();
 }
 
 function updateKeyHud() {
   const round = keyRush.rounds[state.keyResults.length];
-  els.keyPad.style?.setProperty("--aim", `${100 * state.collectorX / canvas.width}%`);
   els.combo.textContent = state.perfectCatches;
   els.rank.textContent = `${state.cleanCatches}/${keyRush.rounds.length}`;
   els.rankKind.textContent = "keys";
@@ -635,6 +692,7 @@ function updateKeyHud() {
 }
 
 function updateHud() {
+  els.keyPad.style?.setProperty("--aim", `${100 * state.collectorX / canvas.width}%`);
   const keysMode = state.mode === "keys";
   const finalSprint = state.running && state.timeLeft > 0 && state.timeLeft <= 10;
   els.timeStatus.classList.toggle('is-final-sprint', finalSprint);
@@ -794,7 +852,7 @@ function selectMode(mode) {
   els.dailyMode.setAttribute("aria-pressed", String(mode === "daily"));
   els.keysMode.setAttribute("aria-pressed", String(mode === "keys"));
   els.comboKind.textContent = mode === "keys" ? "centered" : "combo";
-  els.modeLabel.textContent = "Market Sprint";
+  els.modeLabel.textContent = mode === "daily" ? "Daily Vault" : "Market Sprint";
   els.overlayTitle.textContent = mode === "daily" ? "Learn the route. Earn your medal." : "Catch the green. Dodge the red.";
   els.overlayText.textContent = mode === "daily"
     ? "The same 60-second course on every retry today. Follow the green trail through three faster waves. Bronze 3,000 · Silver 9,000 · Gold 18,000. Standard collector; no pet bonus."
@@ -879,8 +937,10 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
   });
 }
 
+canvas.addEventListener("arcade:resize", draw);
 background.addEventListener("load", draw);
 sprites.addEventListener("load", draw);
+sprites.addEventListener("error", () => document.body.classList.add("rush-art-unavailable"));
 const requestedMode = new URLSearchParams(window.location?.search || "").get("mode");
 selectMode(requestedMode === "daily" || requestedMode === "keys" ? requestedMode : "classic");
 requestAnimationFrame(loop);

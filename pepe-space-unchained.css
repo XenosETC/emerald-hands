@@ -217,3 +217,37 @@ canvas { display: block; width: 100%; height: 100%; }
 }
 @media (max-width: 1000px) { .wingman-upgrade { grid-template-columns: 80px 1fr; } .wingman-upgrade img { width: 80px; height: 80px; } #wingmanButton { grid-column: 1 / -1; width: 100%; } }
 @media (max-width: 420px) { .wingman-upgrade { margin: 0 10px 18px; padding: 14px; gap: 10px; grid-template-columns: 62px 1fr; } .wingman-upgrade img { width: 62px; height: 62px; } }
+
+/* Keep the status and mission panels outside the camera's 16:9 flight lane. */
+.canvas-screen[data-game="space"] .stage-wrap { container:flight / size; }
+@container flight (min-width:500px) and (min-aspect-ratio:7/5) {
+  .canvas-screen .stage-wrap #gameCanvas {
+    max-width:calc(100cqw - 208px);
+    max-height:calc((100cqw - 208px)*9/16);
+  }
+  .canvas-screen .stage-wrap .hud {
+    display:grid; grid-template-columns:1fr; width:clamp(92px,calc(50cqw - 89cqh - 12px),170px);
+    right:auto; gap:0;
+  }
+  .canvas-screen .stage-wrap .hud div { border-right:0; padding:4px; text-align:center; }
+  .canvas-screen .stage-wrap .hud div+div { border-top:1px solid #74ffc52e; }
+  .canvas-screen .stage-wrap #missionPill {
+    right:6px; width:clamp(92px,calc(50cqw - 89cqh - 12px),190px);
+    grid-template-columns:1fr; padding:7px; row-gap:5px;
+  }
+  #missionPill .mission-dot { display:none; }
+  #missionPill small { grid-column:1; }
+}
+@container flight (max-height:240px) and (min-width:500px) {
+  .canvas-screen .stage-wrap .hud div {
+    display:flex; justify-content:space-between; align-items:center; padding:clamp(1px,1.5cqh,4px) 5px;
+  }
+  .canvas-screen .stage-wrap .hud span { font-size:.72rem; }
+}
+@media (min-width:540px) and (max-height:360px) {
+  .canvas-screen[data-game="space"] .arcade-topbar { flex-wrap:nowrap; gap:4px; padding:2px; }
+  .canvas-screen[data-game="space"] .arcade-topbar .brand { width:auto; flex:1; }
+  .canvas-screen[data-game="space"] .arcade-topbar :is(a,button,nav) { flex-shrink:0; }
+  .canvas-screen[data-game="space"] .arcade-topbar nav { width:auto; gap:3px; }
+  .canvas-screen[data-game="space"] .arcade-topbar :is(a,button) { padding-inline:6px; }
+}

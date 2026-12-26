@@ -43,7 +43,14 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       const canvas = page.locator(game.canvas);
       const ratio = await canvas.evaluate(node => { const box = node.getBoundingClientRect(); return box.width / box.height; });
       const portraitRunner = game.path === 'pepecoin-run.html' && viewport.width < 600 && viewport.height > viewport.width;
-      expect(ratio).toBeCloseTo(portraitRunner ? 1 : 16 / 9, 2);
+      if (game.path === 'shard-rush.html') {
+        const nativeRatio = await canvas.evaluate(node=>node.width/node.height);
+        expect(ratio).toBeCloseTo(nativeRatio, 2);
+        if (viewport.height > viewport.width) expect(ratio).toBeLessThan(1.1);
+        else expect(ratio).toBeCloseTo(16 / 9, 2);
+      } else {
+        expect(ratio).toBeCloseTo(portraitRunner ? 1 : 16 / 9, 2);
+      }
       const info = page.getByRole('button', { name: 'Game info', exact: true });
       await info.click();
       await expect(page.locator('#canvasGameInfo')).toBeVisible();

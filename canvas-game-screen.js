@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const configurations = {
-    rush: { shell: ".rush-shell", game: ".rush-game", stage: ".rush-stage", backdrop: "assets/shard-rush/arena-background.png", extras: [".rush-field-guide", ".rush-combo-target", "#classicRecord", "#dailyRecord", "#ghostPace"] },
+    rush: { shell: ".rush-shell", game: ".rush-game", stage: ".rush-stage", backdrop: document.querySelector("#rushArena")?.href, extras: [".rush-field-guide", ".rush-combo-target", "#classicRecord", "#dailyRecord", "#ghostPace"] },
     galaxy: { shell: ".galaxy-shell", game: ".galaxy-game", stage: ".galaxy-stage", backdrop: "assets/emerald-galactic-heroes/space-background.png", extras: [".asset-guide", "#flightObjective", "#flightBest"] },
     runner: { shell: ".game-shell", stage: ".stage-wrap", extras: [] },
     space: { shell: ".game-shell", stage: ".stage-wrap", backdrop: "assets/pepe-space-unchained/space-bg.jpg", extras: ["#flightGoal"] },
@@ -68,15 +68,23 @@
     if (assist) content.prepend(assist);
   }, 0), { once: true });
 
-  // CSS sets the viewport rows; this keeps the virtual camera's ratio and makes
-  // pointer coordinates use the exact displayed art rectangle, without cropping.
+  // Fixed cameras keep their native ratio. Shard Rush can extend its vertical
+  // projection into the free space between the HUD and touch pad.
+  const camera = canvas.closest("[data-adaptive-camera]") || stage;
   function fitCanvas() {
-    const width = Math.max(1, stage.clientWidth);
-    const height = Math.max(1, stage.clientHeight);
+    const width = Math.max(1, camera.clientWidth);
+    const height = Math.max(1, camera.clientHeight);
+    if (camera !== stage) {
+      const projection = Math.max(720, Math.min(1720, Math.round(canvas.width * height / width)));
+      if (projection !== canvas.height) {
+        canvas.height = projection;
+        canvas.dispatchEvent(new Event("arcade:resize"));
+      }
+    }
     const scale = Math.min(width / canvas.width, height / canvas.height);
     canvas.style.width = `${canvas.width * scale}px`;
     canvas.style.height = `${canvas.height * scale}px`;
   }
-  new ResizeObserver(fitCanvas).observe(stage);
+  new ResizeObserver(fitCanvas).observe(camera);
   fitCanvas();
 })();

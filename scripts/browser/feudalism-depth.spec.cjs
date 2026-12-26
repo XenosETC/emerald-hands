@@ -8,6 +8,14 @@ test('focused battle commands retain native Space activation',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('pepe-feudalism-campaign-v1',JSON.stringify({version:1,gold:140,level:1,wins:0,upgrade:0,weapon:'sword',weapons:['sword'],army:['spearman','spearman','archer'],armyXp:[0,0,0],owned:['home'],location:'hunt',journal:'Prepared first-battle input fixture.'})));
   await page.goto('/pepe-feudalism/index.html');await ready(page);
   await page.getByRole('button',{name:'Current destination',exact:true}).click();await page.getByRole('button',{name:'Enter forest encounter',exact:true}).click();
+  const original=page.viewportSize();
+  for(const size of [{width:844,height:390},{width:568,height:320},original]){
+    await page.setViewportSize(size);
+    const field=await page.locator('#game').boundingBox();
+    const orders=await page.locator('#controls').boundingBox();
+    expect(field.y+field.height).toBeLessThanOrEqual(orders.y+1);
+    expect(orders.y+orders.height).toBeLessThanOrEqual(size.height);
+  }
   await page.locator('#pause-battle').focus();await page.keyboard.press('Space');
   expect((await read(page)).paused).toBe(true);
   const frozen=(await read(page)).battle.time;await page.clock.runFor(1000);expect((await read(page)).battle.time).toBe(frozen);

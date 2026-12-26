@@ -56,3 +56,57 @@
 @media (max-width: 600px) and (orientation: portrait) and (max-height: 620px) {
   .flight-report { max-height: calc(100dvh - 340px); }
 }
+
+/* Keep telemetry legible over sunlit water without tinting the flight lane. */
+.telemetry,.world-title,.world-route,.instruments {
+  background:#061b18ca; box-shadow:0 0 0 1px var(--line),0 6px 24px #0003;
+  border-radius:8px; padding:10px 12px;
+}
+.world-route { padding-left:19px; }
+.world-route span { color:#abc5b8; }
+.world-title #nextRealm,.instruments label>span { font-size:8px; color:#ddf0d0; }
+.instruments label>span b { font-size:10px; }
+.telemetry small,.pilot-status,.world-title p { color:#dcebd1; }
+.banner { width:fit-content; max-width:50%; margin:auto; top:22%; background:#091b19d9; border-radius:10px; padding:10px 15px; }
+.banner strong { margin:5px 0; }
+@media (max-width:600px) and (orientation:portrait) {
+  .telemetry { top:62px; left:12px; gap:10px; padding:8px; }
+  .telemetry strong { font-size:38px; }
+  .world-title { top:147px; left:12px; padding:8px; }
+  .world-title #nextRealm { font-size:7px; }
+  .world-title h1 { margin-block:3px; font-size:21px; }
+  .world-route { top:62px; right:12px; gap:9px; padding:9px 7px 9px 18px; }
+  .world-route small { font-size:7px; }
+  .instruments {
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:7px 10px;
+    width:auto; left:12px; right:12px; bottom:129px;
+  }
+  .instruments label { margin:0; }
+  .instruments label>span { letter-spacing:.35px; }
+  .pilot-status { display:none; }
+  .banner { top:148px; max-width:90%; left:5%; right:5%; }
+  .stage:has(.banner.visible) :is(.world-title,.world-route) { visibility:hidden; }
+}
+@media (max-height:620px) and (orientation:portrait) {
+  .instruments { bottom:119px; }
+  .world-title p { display:none; }
+}
+@media (orientation:landscape) and (max-height:535px) {
+  .flight-deck { padding:5px 10px; min-height:0; }
+  .flight-controls button { height:46px; }
+  .ship-readout>span,.pilot-status,.world-title p,.banner span,.world-route b { display:none; }
+  .world-route { top:48px; right:12px; padding:5px 7px 5px 18px; gap:3px; }
+  .world-route span { min-height:0; line-height:1.15; }
+  .telemetry { top:49px; padding:6px 8px; }
+  .telemetry strong { font-size:34px; }
+  .secondary b { margin:2px 0; }
+  .world-title { top:auto; bottom:114px; padding:6px 8px; max-width:31%; }
+  .world-title h1 { margin:3px 0; font-size:19px; }
+  .world-title #nextRealm { font-size:6px; }
+  .ascent-progress { margin:4px 0; width:100%; }
+  .instruments { bottom:114px; padding:5px 8px; }
+  .instruments label { margin:0; }
+  .banner { top:48px; padding:6px 10px; max-width:35%; }
+  .banner strong { font-size:24px; margin:2px 0; }
+  .stage:has(#result:not([hidden])) .world-route { visibility:hidden; }
+}
