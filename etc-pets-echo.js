@@ -12,7 +12,7 @@
   const arcade = window.EmeraldArcade;
   const pets = window.ArcadePet;
   const lengths = [3, 4, 5, 6, 7];
-  let friend, phase, beforePause, round, notes, guesses, score;
+  let friend, phase, beforePause, round, notes, guesses, score, perfect;
   let timer, feedback, audio, temporary;
 
   function best() {
@@ -126,7 +126,7 @@
   }
 
   function reset() {
-    round = score = 0;
+    round = score = perfect = 0;
     notes = [];
     guesses = [];
     steps.replaceChildren();
@@ -207,12 +207,14 @@
     // Reveal expected notes only after the last input. Review is untimed.
     notes.forEach((note, i) => { steps.children[i].textContent = note + 1; });
     const hits = guesses.filter((guess, i) => guess === notes[i]).length;
+    if (hits === notes.length) perfect++;
     const review = "Pattern · " + notes.map(note => note + 1).join("  ");
     if (round < lengths.length - 1) {
       message(hits === notes.length ? "Perfect round!" : hits + " of " + notes.length + " notes", review);
       controls("between");
     } else {
       const improved = saveBest();
+      window.ArcadeSeasons?.record("echo", score, {perfect});
       message(score === 25 ? "Perfect melody!" : improved ? "New best!" : "Melody complete", "Last " + review.toLowerCase());
       controls("done");
     }

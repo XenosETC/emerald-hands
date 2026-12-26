@@ -15,6 +15,15 @@
     { id:"jade", name:"Jade Tyrant", at:15, color:"#78ffba", art:"assets/pepe-tower-defense/tyrant-trial-v1.webp" },
     { id:"crown", name:"Sovereign", at:18, color:"#ffdc73", art:"assets/pepe-tower-defense/sovereign-trial-v1.webp" },
   ];
+  // Seasonal art is earned separately from the 18 lifetime stars.
+  const themes = [
+    {id:"bloom", name:"Moonlit Bloom", color:"#74ffce", glint:"#cbadff", art:"assets/pepecoin-run/lunar-lotus-sea-v1.webp"},
+    {id:"forge", name:"Sunforge", color:"#ffba68", glint:"#ff6e81", art:"assets/pepecoin-run/volcanic-forge-v1.webp"},
+    {id:"aurora", name:"Aurora Drift", color:"#9de7ff", glint:"#ce96ff", art:"assets/pepecoin-run/worlds-v1/nebula-ocean-v1.webp"},
+  ];
+  function available(cover, data) {
+    return cover.at !== undefined ? data.total >= cover.at : (data.season?.unlocked[cover.id] || 0) >= 4;
+  }
   const bounded = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   function read(storage, name) {
     try { return JSON.parse(storage.getItem(keys[name])); }
@@ -61,12 +70,13 @@
       ["Win any boss trial", "Beat all three in one run", "Win with all 6 HP"]);
     const total = entries.reduce((sum, e) => sum + e.stars, 0);
     const rank = total === 18 ? "Legend" : total >= 12 ? "Ace" : total >= 6 ? "Challenger" : "Rookie";
+    const season = host.ArcadeSeasons?.snapshot();
     let cover = covers[0];
     try {
       const selected = storage.getItem(keys.cover);
-      cover = covers.find(c => c.id === selected && c.at <= total) || cover;
+      cover = [...covers,...themes].find(c => c.id === selected && available(c,{total,season})) || cover;
     } catch { /* Use the free cover when storage is blocked. */ }
-    return { entries, total, rank, cover, temporary };
+    return { entries, total, rank, cover, temporary, season };
   }
-  return { snapshot, covers, keys, rift };
+  return { snapshot, covers, themes, available, keys, rift };
 });

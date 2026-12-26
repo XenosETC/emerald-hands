@@ -55,7 +55,21 @@
     return lost === 0 ? "Flawless" : lost + " HP lost";
   }
 
-  function show(map, result) {
+  // One win can promote both a boss and the six-HP Gauntlet Crest. Keep
+  // players in their current run between fights, even on a new unlock.
+  function showTrophies(output, previous, records) {
+    const trophies = window.ArcadeBossTrophies?.upgrades(previous, records);
+    if (!trophies?.length) return;
+    const canVisit = !continuation && !records.temporary;
+    const award = document.createElement(canVisit ? "a" : "span");
+    award.id = "trialTrophy";
+    const names = trophies.map(t => t.tier + " " + t.name).join(" + ");
+    award.textContent = "★ " + names + (records.temporary ? " · This visit" : canVisit ? " · View →" : "");
+    if (canVisit) award.href = "index.html?trophy=" + trophies.at(-1).id + "#bossTrophies";
+    output.append(award);
+  }
+
+  function show(map, result, previous) {
     const records = window.ArcadeChallenges?.snapshot();
     const best = records?.trials[map.id] ?? {};
     const total = Object.values(records?.trials ?? {}).reduce((n, row) => n + Object.keys(row).length, 0);
@@ -103,10 +117,19 @@
       const lost = run ? run.rounds.reduce((sum, fight) => sum + fight.lost, 0) : result.lost;
       const outcome = run?.won ? "All three bosses defeated" : verdict + " · Wave " + result.wave;
       output.textContent = `${outcome} · ${counters} full counter${counters === 1 ? "" : "s"} · ${lost} HP lost`;
+      if (result.passed) showTrophies(output, previous, records);
     }
     if (!menu.open) menu.showModal();
-    if (run) gauntletButton.focus({ preventScroll:true });
     menu.scrollTop = 0;
+    if (run) gauntletButton.focus({ preventScroll:true });
+    // A link from the case points out the right trial but never auto-starts it.
+    const requested = new URLSearchParams(location.search).get("trophy");
+    const buttons = [gauntletButton, ...byId("trialCards").children];
+    for (const button of buttons) {
+      const target = !result && requested === (button === gauntletButton ? "gauntlet" : button.dataset.kind);
+      button.classList.toggle("trophy-target", target);
+      if (target && document.activeElement !== picker) button.focus();
+    }
   }
 
   function label(node, value) {

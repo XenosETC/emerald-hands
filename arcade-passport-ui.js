@@ -11,21 +11,27 @@
   const departure = "emerald-passport-departure";
   let storage, data, pet, temporaryCover;
   try { storage = localStorage; } catch { /* Preview only. */ }
+  const board = window.createSeasonBoard({chooseCover, openCard, refresh});
 
+  function rememberRun(event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const {mode, stars} = data.entries.find(item => item.mode === event.currentTarget.dataset.game);
+    // This one-use comparison is never consulted when grading a record.
+    const goal = data.season?.goals.find(g => g.mode === mode);
+    try { sessionStorage.setItem(departure, JSON.stringify({mode, stars, total:data.total,
+      month:data.season?.id, done:goal?.done, earned:data.season?.unlocked[data.season.theme]})); }
+    catch { /* The recap is optional. */ }
+  }
+  const nextGame = byId("nextSeasonGame");
+  nextGame.addEventListener("click",rememberRun);
   const tiles = new Map();
   function tile(entry) {
     const link = document.createElement("a");
     link.className = "passport-tile";
     link.dataset.game = entry.mode;
     link.href = entry.href + "&from=passport";
-    link.addEventListener("click", event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const {mode, stars} = data.entries.find(item => item.mode === entry.mode);
-      // This one-use comparison is never consulted when grading a record.
-      try { sessionStorage.setItem(departure, JSON.stringify({mode, stars, total:data.total})); }
-      catch { /* The recap is optional. */ }
-    });
-    link.innerHTML = '<strong></strong><b><span class="passport-stars" aria-hidden="true"></span><span></span></b><small></small>';
+    link.addEventListener("click",rememberRun);
+    link.innerHTML = '<strong></strong><b><span class="passport-stars" aria-hidden="true"></span><span></span></b><small><span></span><em></em></small>';
     link.querySelector("strong").textContent = entry.name;
     link.querySelector(".passport-stars").innerHTML = '<svg class="icon"><use href="#i-star"/></svg>'.repeat(3);
     if (entry.mode === "echo") link.append(document.createElement("i"));
@@ -35,7 +41,7 @@
   }
 
   function chooseCover(cover) {
-    if (cover.at > data.total) return;
+    if (!book.available(cover,data)) return;
     try {
       storage.setItem(book.keys.cover, cover.id);
       temporaryCover = null;
@@ -43,38 +49,60 @@
     refresh();
   }
 
-  for (const cover of book.covers) {
+  const options = new Map();
+  for (const cover of [...book.covers, ...book.themes]) {
     const option = document.createElement("button");
     option.type = "button";
     option.style.setProperty("--skin", 'url("' + cover.art + '")');
     option.addEventListener("click", () => chooseCover(cover));
-    byId("cardCovers").append(option);
+    options.set(cover,option);
+    byId(cover.at === undefined ? "seasonCovers" : "cardCovers").append(option);
   }
 
   function refresh() {
     const latest = book.snapshot(storage);
-    if (data?.total !== latest.total) recap.hidden = true;
+    if (data?.total !== latest.total || latest.season?.id !== data?.season?.id ||
+        latest.season?.count !== data?.season?.count) recap.hidden = true;
     data = latest;
-    if (temporaryCover?.at > data.total) temporaryCover = null;
-    if (temporaryCover?.at <= data.total) data.cover = temporaryCover;
+    if (temporaryCover && !book.available(temporaryCover,data)) temporaryCover = null;
+    if (temporaryCover) data.cover = temporaryCover;
+    data.foil = data.season?.unlocked[data.cover.id] === 6;
+    board.render(data.season);
     const current = window.ArcadePet.load();
     pet = window.ArcadePet.pets.find(p => p.id === current.selected) || window.ArcadePet.pets[0];
     section.style.setProperty("--pet", 'url("' + pet.sheet + '")');
     section.style.setProperty("--pose", window.ArcadePet.spritePosition(pet.id, true));
     section.style.setProperty("--cover", 'url("' + data.cover.art + '")');
     section.style.setProperty("--foil", data.cover.color);
+    section.classList.toggle("has-foil",data.foil);
+    section.classList.toggle("season-art",data.cover.at === undefined);
+    const badge = byId("featuredBoss");
+    const trophy = window.ArcadeBossTrophies?.equipped();
+    badge.hidden = !trophy;
+    if (trophy) {
+      badge.style.setProperty("--metal",trophy.color);
+      badge.querySelector("img").src = trophy.art;
+      badge.querySelector("span").textContent = trophy.tier + " · " + trophy.name;
+      badge.setAttribute("aria-label","Featured trophy · " + trophy.tier + " " + trophy.name);
+    }
     const next = book.covers.find(c => c.at > data.total);
     byId("passportRank").textContent = "Rank · " + data.rank;
     byId("passportGoal").textContent = next ? "Earn " + (next.at - data.total) + " more " +
-      (next.at - data.total === 1 ? "star" : "stars") + " to unlock the " + next.name + " cover." : "All six challenges mastered. Every cover unlocked.";
+      (next.at - data.total === 1 ? "star" : "stars") + " to unlock the " + next.name + " cover." : "All 18 stars earned. Every star cover unlocked.";
     byId("starCount").textContent = data.total + " / 18 ★";
     section.querySelector("progress").value = data.total;
     for (const entry of data.entries) {
       const link = tiles.get(entry.mode) || tile(entry);
       link.querySelector("b span:last-child").textContent = entry.record;
-      link.querySelector("small").textContent = entry.goal;
+      const seasonal = board.goalFor(entry.mode);
+      link.classList.toggle("season-done",!!seasonal?.done);
+      link.querySelector("small span").textContent = seasonal ? seasonal.label : entry.goal;
+      link.querySelector("em").hidden = !seasonal;
+      link.querySelector("em").textContent = seasonal ? (seasonal.done ? "✓ Done" : seasonal.progress) : "";
       link.querySelectorAll(".icon").forEach((icon, i) => icon.classList.toggle("won", i < entry.stars));
-      link.setAttribute("aria-label", [entry.name, entry.stars + " of 3 stars", entry.record, entry.goal].join(". "));
+      const goal = seasonal ? data.season.name + ". " + seasonal.label + ". " +
+        (seasonal.done ? "Completed" : seasonal.progress) : entry.goal;
+      link.setAttribute("aria-label", [entry.name, entry.stars + " of 3 stars", entry.record, goal].join(". "));
       link.title = entry.goals.join(" · ");
     }
     const classic = book.rift(storage, "classic");
@@ -82,8 +110,11 @@
     byId("riftStatus").textContent = classic || expert
       ? ["Classic " + (classic?.score.toLocaleString() ?? "—"), "Expert " + (expert?.score.toLocaleString() ?? "—")].join(" · ")
       : "Classic and Expert have separate local records.";
-    byId("passportNote").textContent = data.temporary ? "Browser storage is unavailable. Only saved results can appear here."
-      : "Stars come from your best results in this browser. Card covers are cosmetic.";
+    byId("passportNote").textContent = data.temporary || data.season?.temporary
+      ? "Browser storage is unavailable. Only saved results can appear here."
+      : !byId("seasonBoard").hidden
+        ? "Finish each goal in a new run this month. Boss wins can span runs. Stars show your all-time bests."
+        : "Stars come from your best results in this browser. Covers and trophies are cosmetic.";
     if (modal.open) preview();
   }
 
@@ -97,18 +128,41 @@
       before = JSON.parse(raw);
     } catch { return; }
     if (!before || location.hash !== "#passport" || !Number.isInteger(before.stars) || before.stars < 0 ||
-        !Number.isInteger(before.total) || before.total < before.stars || before.total >= data.total) return;
+        !Number.isInteger(before.total) || before.total < before.stars || before.total > data.total) return;
     const entry = data.entries.find(item => item.mode === before.mode);
-    if (!entry || entry.stars <= before.stars) return;
+    if (!entry) return;
+    const month = data.season;
+    const earned = month && month.id === before.month && before.done === false &&
+      month.goals.some(g => g.mode === entry.mode && g.done);
     const gain = entry.stars - before.stars;
+    if (gain <= 0 && !earned) return;
     const cover = book.covers.find(c => c.at > before.total && c.at <= data.total);
     recap.hidden = false;
-    recap.querySelector("strong").textContent = entry.name + " · +" + gain + " ★" +
-      (cover ? " · " + cover.name + " unlocked!" : " · " + entry.goal);
-    tryCover.hidden = !cover;
+    const parts = [entry.name];
+    nextGame.hidden = true;
+    if (gain > 0) parts.push("+" + gain + " ★");
+    if (cover) parts.push(cover.name + " unlocked!");
+    if (earned) {
+      parts.push(month.count + "/6 season goals");
+      const tier = month.unlocked[month.theme];
+      if (tier > before.earned && tier % 2 === 0) parts.push(month.name + [""," style"," cover"," foil"][tier/2] + " unlocked!");
+      const next = month.goals.find(g => !g.done);
+      if (next) {
+        const target = data.entries.find(e => e.mode === next.mode);
+        nextGame.href = tiles.get(next.mode).href;
+        nextGame.dataset.game = next.mode;
+        nextGame.textContent = "Next · " + target.name + " →";
+        nextGame.hidden = false;
+      }
+    } else if (!cover) parts.push(entry.goal);
+    recap.querySelector("strong").textContent = parts.join(" · ");
+    tryCover.hidden = !cover && !earned;
     if (cover) {
       tryCover.textContent = "Use " + cover.name + " cover";
       tryCover.onclick = () => { chooseCover(cover); openCard(); };
+    } else if (earned) {
+      tryCover.textContent = "View season rewards";
+      tryCover.onclick = board.inspect;
     }
   }
 
@@ -117,96 +171,35 @@
     image.src = url;
     return image.decode().then(() => image).catch(() => null);
   }
-  function star(ctx, x, y, fill) {
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 11 : 24;
-      const a = Math.PI * i / 5;
-      ctx.lineTo(x + Math.sin(a)*r, y - Math.cos(a)*r);
-    }
-    ctx.closePath();
-    ctx.fillStyle = fill ? "#ffdd79" : "#1b333d";
-    ctx.fill();
-    ctx.strokeStyle = fill ? "#ffe9a6" : "#53707b";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // Local assets and curated game labels only. Never include a profile ID,
-  // a save blob, or any other user data in the exported image.
-  function paint(art, sprite) {
-    const ctx = canvas.getContext("2d");
-    const accent = data.cover.color;
-    function label(text, x, y, size, color = "#f4ffff", align = "left") {
-      ctx.font = "800 " + size + "px system-ui,sans-serif";
-      ctx.textAlign = align;
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, y);
-    }
-    ctx.fillStyle = "#061521";
-    ctx.fillRect(0, 0, 960, 1200);
-    if (art) {
-      const scale = Math.max(960 / art.width, 520 / art.height);
-      const width = art.width * scale, height = art.height * scale;
-      ctx.drawImage(art, (960-width)/2, (520-height)*.29, width, height);
-    }
-    const shade = ctx.createLinearGradient(0,0,0,520);
-    shade.addColorStop(0,"#021018d9");
-    shade.addColorStop(.3,"#02101844");
-    shade.addColorStop(.64,"#061521ce");
-    shade.addColorStop(1,"#061521");
-    ctx.fillStyle = shade;
-    ctx.fillRect(0,0,960,1200);
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(22,22,916,1156);
-    ctx.strokeStyle = accent + "55";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(32,32,896,1136);
-    label("EMERALD ARCADE", 76,103,37,accent);
-    label("PLAYER CARD", 884,101,26,"#ecfaff","right");
-    if (sprite) {
-      const w = sprite.width/4, h = sprite.height/2;
-      ctx.drawImage(sprite,pet.col*w,h,w,h,578,115,335,335);
-    }
-    ctx.shadowColor = "#00131d";
-    ctx.shadowBlur = 16;
-    label("PASSPORT   /   " + data.cover.name.toUpperCase(),76,244,29);
-    label(data.rank,70,348,data.rank === "Challenger" ? 83 : 100,accent);
-    label(data.total + " / 18 stars",76,420,46,"#ffdb79");
-    ctx.shadowBlur = 0;
-    data.entries.forEach((entry, i) => {
-      const y = 486 + i*96;
-      ctx.fillStyle = i%2 ? "#0a1d2b" : "#102836";
-      ctx.fillRect(62,y,836,90);
-      label(entry.name,85,y+58,34);
-      label(entry.record,655,y+56,28,"#c1d7db","right");
-      for (let n=0;n<3;n++) star(ctx,720+n*62,y+44,n<entry.stars);
-    });
-    label(pet.name,78,1130,30,accent);
-    label("LOCAL BESTS",884,1130,24,"#a3c6cd","right");
-  }
 
   let drawId = 0;
   async function preview() {
     const request = ++drawId;
     const cover = data.cover;
+    const trophy = window.ArcadeBossTrophies?.equipped();
+    const style = window.ArcadePetStyles?.current();
     save.disabled = true;
-    [...byId("cardCovers").children].forEach((button, i) => {
-      const item = book.covers[i];
-      button.disabled = item.at > data.total;
-      button.textContent = button.disabled ? item.at + "★" : "";
-      button.title = item.name + (button.disabled ? " · Unlock at " + item.at + " stars" : "");
+    for (const [item,button] of options) {
+      button.disabled = !book.available(item,data);
+      button.hidden = item.at === undefined && button.disabled;
+      button.textContent = item.at === undefined ? item.name : button.disabled ? item.at + "★" : "";
+      button.title = item.name + (button.disabled && !button.hidden ? " · Unlock at " + item.at + " stars" : "");
       button.setAttribute("aria-label", button.title);
       button.setAttribute("aria-pressed", String(item === cover));
-    });
-    byId("coverStatus").textContent = cover.name + (temporaryCover ? " · This visit only" : " · Selected");
+    }
+    byId("seasonCovers").hidden = !book.themes.some(c => book.available(c,data));
+    byId("coverStatus").textContent = cover.name + (data.foil ? " · Prismatic foil" : "") +
+      (temporaryCover ? " · This visit only" : " · Selected");
     canvas.setAttribute("aria-label", data.rank + " with " + pet.name + ", " + data.total + " of 18 stars. " +
+      (style ? style.name + " stage " + style.stage + ". " : "") +
+      (trophy ? trophy.tier + " " + trophy.name + ". " : "") +
       data.entries.map(e => e.name + " " + e.record).join(". "));
-    const [art, sprite] = await Promise.all([loadImage(cover.art), loadImage(pet.sheet)]);
+    const [art, sprite, portrait] = await Promise.all([loadImage(cover.art), loadImage(pet.sheet),
+      trophy ? loadImage(trophy.art) : null]);
     if (request !== drawId || !modal.open) return;
-    paint(art, sprite);
-    byId("cardMessage").textContent = art && sprite ? "Your companion and local records. Nothing uploaded." : "Some card artwork is unavailable.";
+    window.paintPassportCard(canvas,data,pet,art,sprite,trophy,portrait);
+    byId("cardMessage").textContent = art && sprite && (!trophy || portrait)
+      ? "Your companion and local records. Nothing uploaded." : "Some card artwork is unavailable.";
     save.disabled = false;
   }
   save.addEventListener("click", () => {
@@ -223,12 +216,15 @@
   }
   byId("openCard").addEventListener("click", openCard);
   window.addEventListener("storage", event => {
-    if (event.key === null || Object.values(book.keys).includes(event.key)) {
+    if (event.key === null || event.key === window.ArcadeSeasons?.key || Object.values(book.keys).includes(event.key)) {
       if (event.key === null || event.key === book.keys.cover) temporaryCover = null;
       refresh();
     }
   });
   window.addEventListener("arcadepet:change", refresh);
+  window.addEventListener("arcade:trophychange", refresh);
+  window.addEventListener("arcade:petstylechange", refresh);
+  window.addEventListener("arcade:seasonchange", refresh);
   window.addEventListener("pageshow", onReturn);
   refresh();
   section.hidden = false;

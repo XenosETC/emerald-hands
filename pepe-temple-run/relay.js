@@ -206,6 +206,8 @@
   function finish(show) {
     clearGuide();
     const previous = save();
+    const turns = gates.filter((gate,i) => gate.turn && results[i]).length;
+    window.ArcadeSeasons?.record('relay', score, {streak:longest, turns});
     setHud();
     put($('record-status'), bestLabel());
     report.replaceChildren();

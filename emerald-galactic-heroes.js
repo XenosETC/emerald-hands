@@ -287,6 +287,9 @@ function showRiftResult(reason) {
   const rift = state.rift;
   const completed = reason === 'cleared';
   const newBest = completed && recordFinish();
+  if (completed && rift.expert) {
+    window.ArcadeSeasons?.record('expert', rift.cleared, {perfect:rift.perfect, chain:rift.longest});
+  }
   els.overlayTitle.textContent = completed ? (rift.expert ? 'Expert cleared' : 'Rift cleared') : 'Trial ended';
   const result = completed ? (newBest ? 'New best!' : 'All 45 seconds survived.')
     : reason === 'retired' ? 'You left the course early.' : 'Last shield cell lost.';

@@ -1,0 +1,118 @@
+/* The medal's portrait, frame and progress marks all come from trial results. */
+#bossTrophies:not(:empty) {
+  margin-block:22px 14px; border:1px solid #43605b; border-radius:16px; padding:clamp(12px,1.7vw,22px);
+  background:radial-gradient(ellipse at 24% 0%,#143c3a77,transparent 78%),linear-gradient(147deg,#102023,#091517);
+}
+.boss-heading, #bossCaseTitle, .boss-actions, .boss-travel {
+  display:flex; align-items:center; gap:9px;
+}
+.boss-heading { justify-content:space-between; margin-bottom:14px; }
+#bossCaseTitle { font-size:clamp(1.16rem,2vw,1.5rem); letter-spacing:-.035em; }
+#bossCaseTitle svg { color:var(--gold); }
+#bossCount { color:#ffe6a5; font-size:.86rem; font-variant-numeric:tabular-nums; font-weight:700; }
+#bossShelf { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+#bossShelf button {
+  position:relative; border:1px solid var(--line); border-radius:12px; padding:12px 10px;
+  display:flex; align-items:center; gap:10px; min-width:0; text-align:left;
+  background:linear-gradient(118deg,#ffffff0a,transparent 65%),#071317;
+}
+#bossShelf button:is([aria-pressed=true],:hover) {
+  border-color:var(--metal); background:linear-gradient(120deg,color-mix(in srgb,var(--metal) 18%,#081517),#081517);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--metal) 22%,transparent);
+}
+#bossShelf button[aria-pressed=true]::after {
+  content:""; height:3px; width:28%; position:absolute; bottom:-1px; left:36%; border-radius:6px; background:var(--metal);
+}
+.boss-caption { display:grid; gap:4px; font-size:.94rem; letter-spacing:-.02em; line-height:1.2; }
+.boss-caption b { color:var(--metal); font-size:.8rem; letter-spacing:.025em; }
+.boss-marks { display:flex; gap:3px; margin-top:3px; }
+.boss-marks i { width:10px; height:5px; border-radius:1px; transform:skewX(-17deg); background:#2c4247; }
+.boss-marks i.won { background:var(--metal); }
+.boss-marks i.perfect { background:#89ffcf; box-shadow:0 0 8px #80ffbc68; }
+.boss-pin:not([hidden]) {
+  position:absolute; right:5px; top:5px; border-radius:50%; width:19px; height:19px; font:900 .77rem/19px system-ui;
+  text-align:center; background:var(--emerald); color:#031719;
+}
+.boss-medal {
+  position:relative; flex:none; display:grid; place-items:center; width:clamp(71px,6.6vw,98px); aspect-ratio:1;
+  background:repeating-conic-gradient(from 22.5deg,#fffac9 0deg,var(--metal) 40deg,#0b131a 88deg,#0b131a 90deg);
+  clip-path:polygon(50% 0,64% 9%,84% 8%,86% 19%,98% 31%,94% 49%,99% 68%,81% 81%,77% 90%,63% 91%,50% 100%,37% 91%,23% 90%,19% 81%,1% 68%,6% 49%,2% 31%,14% 19%,16% 8%,36% 9%);
+}
+.boss-medal i {
+  width:82%; aspect-ratio:1; border-radius:50%; border:2px solid #081417; box-shadow:0 0 0 2px var(--metal),inset 0 0 12px #0008;
+  background:var(--portrait) center 25% / cover no-repeat,radial-gradient(#58764b,#192111);
+}
+[data-trophy=gauntlet] .boss-medal i { background-size:168%,cover; background-position:50% 12%,center; }
+.boss-medal::after {
+  content:""; width:10%; aspect-ratio:1; background:var(--metal); transform:rotate(45deg);
+  position:absolute; bottom:5%; border:2px solid #142424; box-shadow:0 0 0 1px var(--metal);
+}
+[data-rank=Locked] .boss-medal { filter:saturate(.52) brightness(.79); }
+[data-rank=Mythic] .boss-medal { background:repeating-conic-gradient(from 45deg,#ffbafe,#9250ce,#90fff1,#ffbafe 90deg); }
+@media(prefers-reduced-motion:no-preference) {
+  #bossShelf [aria-pressed=true]:not([data-rank=Locked]) .boss-medal::before {
+    content:""; position:absolute; inset:0; background:linear-gradient(110deg,transparent 35%,#fff8,transparent 65%) 0 0 / 350% 100% no-repeat;
+    animation:boss-shine .65s ease-out;
+  }
+  @keyframes boss-shine { from {background-position:100% 0} to {background-position:0 0} }
+}
+#bossInspect {
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 5px;
+}
+.boss-copy { flex:1 1 247px; }
+#bossTarget { font-size:.96rem; }
+#bossTip, #bossStatus { font-size:.85rem; color:#b2cbcd; line-height:1.4; }
+#bossTip { margin-top:3px; }
+#bossTrophies :is(button,a,select) { min-height:44px; }
+#bossTrophies :is(button,a,select):focus-visible { outline:3px solid var(--emerald); outline-offset:2px; }
+.boss-actions button, .boss-travel a, #bossMap {
+  display:grid; place-items:center; padding:8px 14px; border:1px solid #48665f;
+  font-weight:700; font-size:.86rem; border-radius:8px; background:#092126;
+}
+.boss-travel #bossMap { display:block; width:244px; padding:8px; font-weight:500; }
+#bossPlay { color:var(--emerald); white-space:nowrap; }
+#bossEquip { background:var(--emerald); border-color:var(--emerald); color:#092126; }
+#bossTrophies :is(#bossPlay,#bossPreview):hover { border-color:var(--emerald); }
+#bossEquip:enabled:hover { background:#dcfff1; }
+#bossTrophies [hidden] { display:none; }
+.boss-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:-7px; }
+#bossRules { color:#d6eae5; font-size:.85rem; font-weight:700; white-space:nowrap; }
+#bossRules::after { content:" +"; color:var(--emerald); }
+#bossRules[aria-expanded=true]::after { content:" −"; }
+#bossRanks { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); color:#bcd4d2; font-size:.86rem; line-height:1.45; }
+#bossRanks ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); list-style:none; padding:0; gap:10px; }
+#bossRanks strong { display:block; }
+@media(max-width:1100px) {
+  #bossShelf button { padding:10px 6px; flex-direction:column; gap:5px; text-align:center; }
+  .boss-caption { justify-items:center; }
+  .boss-copy { flex-basis:100%; }
+  .boss-travel { flex:1; }
+  .boss-travel #bossMap { width:0; min-width:170px; flex:1; }
+}
+@media(max-width:760px) {
+  #bossInspect { gap:9px; margin-top:12px; }
+  .boss-travel { flex:1 1 100%; }
+  .boss-actions { width:100%; }
+  .boss-actions button { flex:1; }
+  .boss-caption { font-size:.82rem; }
+}
+@media(max-width:630px) {
+  #bossRanks ol { grid-template-columns:1fr 1fr; }
+  #bossShelf { grid-template-columns:1fr 1fr; gap:7px; }
+  #bossShelf button { padding:7px 4px 10px; gap:4px; }
+  .boss-medal { width:61px; }
+  #bossCount { font-size:.76rem; }
+  #bossCaseTitle svg { display:none; }
+  #bossTrophies .boss-travel #bossMap { min-width:0; }
+  #bossPlay { padding-inline:8px; font-size:.8rem; }
+  .boss-caption b { font-size:.74rem; }
+  #bossTarget { font-size:.91rem; }
+}
+@media(max-width:440px) {
+  #bossInspect { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .boss-copy { grid-column:1/-1; }
+  .boss-travel, .boss-actions { display:contents; }
+  #bossTrophies .boss-travel #bossMap { grid-column:1/-1; width:100%; }
+  #bossEquip, #bossPreview { padding-inline:5px; font-size:.8rem; }
+  #bossPreview { grid-column:1/-1; }
+}

@@ -1,0 +1,125 @@
+/* This overlay inherits the pose, facing and movement of the original sprite. */
+.pet-regalia {
+  display:block; position:absolute; pointer-events:none;
+  width:128%; height:120%; left:-14%; top:-16%; max-width:none;
+}
+/* Leave room for the wing tips when the hub pet walks to the end of its lane. */
+.pet-lane:has(.pet-regalia) { margin-inline-end:8px; }
+#echoPet { position:relative; }
+@media(prefers-reduced-motion:no-preference) {
+  .pet-regalia { animation:style-glimmer 3.6s ease-in-out infinite; }
+  .residents-paused .pet-regalia, .arcade-runtime-paused :not(#stylePreview) > .pet-regalia { animation-play-state:paused; }
+  @keyframes style-glimmer {
+    0%,100% { transform:translateY(0); }
+    50% { transform:translateY(-1.7%); filter:brightness(1.18); }
+  }
+}
+
+[data-game="pets"] #openWardrobe { background:linear-gradient(#342947,#221e32); color:#efe3ff; border-color:#a298ce88; }
+#openWardrobe span { color:#ffdf87; }
+[data-game="pets"] #openWardrobe.has-style { border-color:#c9aaf9; }
+#petWardrobe {
+  --stage-art:url("assets/etc-pets/pet-sanctuary.png");
+  --tint:#53ffbd; --sub:#bad2d1;
+  width:min(804px,calc(100vw - 18px)); max-width:none; max-height:calc(100dvh - 16px);
+  border:1px solid #51817b; background:linear-gradient(125deg,#132833,#07171e 62%);
+  color:#f1ffff; border-radius:18px; padding:17px; overscroll-behavior:contain;
+  box-shadow:0 18px 84px #000c; scrollbar-color:#417066 #112730;
+}
+#petWardrobe[open] { display:block; }
+#petWardrobe [hidden] { display:none; }
+#petWardrobe::backdrop { background:#01090ed9; backdrop-filter:blur(5px); }
+#petWardrobe[data-style="bloom"] { --stage-art:url("assets/etc-pets/habitat-moonlit-v1.webp"); }
+#petWardrobe[data-style="forge"] { --stage-art:url("assets/etc-pets/habitat-sunset-v1.webp"); }
+#petWardrobe[data-style="aurora"] { --stage-art:url("assets/pepecoin-run/moonwell-v1.webp"); }
+#petWardrobe header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+#petWardrobe h2 { margin:0; font-size:1.52rem; font-weight:800; letter-spacing:-.04em; }
+#petWardrobe button {
+  color:#f7ffff; background-color:#102a35; border:1px solid #39636b;
+  padding:6px 13px; font-size:.9rem; font-weight:650;
+}
+#petWardrobe button:hover:enabled { background-color:#214455; }
+#petWardrobe button:focus-visible { outline-color:#fff6a1; }
+.style-studio { display:grid; gap:16px; grid-template-columns:1.1fr 1fr; }
+.style-stage, .style-options { display:grid; gap:9px; min-width:0; }
+.style-stage { grid-template-rows:minmax(240px,1fr) auto auto; }
+.style-scene {
+  border-radius:14px; border:1px solid color-mix(in srgb,var(--tint) 65%,transparent);
+  background:linear-gradient(#02142944,transparent 45%,#02121c),var(--stage-art) center / cover;
+  position:relative; overflow:hidden; isolation:isolate;
+}
+#stylePreview {
+  position:absolute; top:49%; height:74%; aspect-ratio:1; left:50%; transform:translate(-50%,-50%);
+  background-size:400% 200%; background-repeat:no-repeat;
+  filter:drop-shadow(0 5px 5px #01080add) drop-shadow(0 0 18px color-mix(in srgb,var(--tint) 46%,transparent));
+}
+#stylePreviewTag {
+  position:absolute; left:7px; top:7px; padding:3px 6px; color:var(--tint); background:#031217da;
+  border:1px solid #ffffff30; border-radius:6px; font-weight:750; font-size:.66rem;
+}
+#stylePetName {
+  position:absolute; inset:auto 4px 8px; text-align:center; font-weight:800; font-size:1.08rem;
+  color:#fff; text-shadow:0 2px 4px #000;
+}
+.style-tiers { display:grid; gap:5px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+#petWardrobe .style-tiers button { color:var(--sub); padding:5px 1px; font-weight:800; font-size:.88rem; }
+#petWardrobe .style-tiers .is-earned { color:var(--tint); }
+#petWardrobe button[aria-pressed=true] { border-color:var(--tint); box-shadow:0 0 0 1px var(--tint) inset; }
+#petWardrobe .style-tiers button[aria-pressed=true] { background-color:#20404b; }
+#petWardrobe .style-tiers small { display:block; color:var(--sub); font-size:.7rem; font-weight:500; }
+#styleProgress, #styleMessage { text-align:center; font-size:.82rem; line-height:1.35; color:var(--sub); margin:0; text-wrap:balance; }
+#styleProgress { color:var(--tint); font-weight:650; }
+#styleMessage { min-height:2.7em; align-content:center; }
+.style-options { grid-template-rows:1fr auto auto; }
+#styleChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#petWardrobe #styleChoices button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background-image:radial-gradient(ellipse at center top,color-mix(in srgb,var(--swatch) 16%,transparent),transparent 75%);
+  padding:5px; border-radius:12px; min-height:105px; gap:2px; line-height:1.2; color:#fff;
+}
+#styleChoices canvas { display:block; width:65px; height:65px; margin:-6px 0 -9px; }
+#styleChoices strong { font-size:.86rem; }
+#styleChoices small { font-size:.72rem; font-weight:600; color:var(--swatch); }
+#petWardrobe #applyStyle, #petWardrobe #earnStyle {
+  padding:8px 10px; border-radius:9px; font-weight:800; background:var(--tint);
+  border:none; color:#071517; text-decoration:none; min-height:44px;
+  font-size:.92rem; text-align:center; align-content:center;
+}
+#petWardrobe :is(#applyStyle,#earnStyle):hover { filter:brightness(1.12); }
+@media(max-width:640px), (max-height:480px) {
+  #petWardrobe { padding:10px; }
+  #petWardrobe header { margin-bottom:8px; }
+  #petWardrobe h2 { font-size:1.22rem; }
+  .style-studio { gap:10px; }
+  .style-stage,.style-options { gap:6px; }
+  #styleProgress,#styleMessage { font-size:.75rem; }
+  #styleChoices { gap:5px; }
+  #petWardrobe #styleChoices button { min-height:74px; gap:1px; }
+  #styleChoices canvas { width:46px; height:46px; margin:-3px 0 -5px; }
+  #styleChoices strong { font-size:.78rem; }
+  #styleChoices small { font-size:.68rem; }
+}
+@media(max-width:640px) and (min-height:481px), (max-width:489px) {
+  #petWardrobe { width:min(418px,calc(100vw - 16px)); }
+  .style-studio { grid-template-columns:1fr; }
+  .style-stage { grid-template-rows:clamp(118px,calc(100dvh - 438px),254px) auto auto; }
+  #stylePetName { font-size:.88rem; bottom:3px; }
+}
+@media(max-height:660px) and (max-width:640px), (max-height:480px) {
+  #petWardrobe { padding:7px 10px 10px; }
+  #petWardrobe header { margin-bottom:5px; }
+  #petWardrobe #styleChoices button { min-height:53px; }
+  #styleChoices canvas { width:34px; height:34px; margin:-4px 0; }
+  #styleChoices strong { font-size:.73rem; }
+  #styleProgress, #styleMessage { font-size:.71rem; }
+}
+@media(max-height:480px) and (min-width:490px) {
+  .style-stage { grid-template-rows:minmax(115px,43dvh) auto auto; }
+  #stylePetName { font-size:.84rem; bottom:3px; }
+  #stylePreviewTag { left:3px; top:3px; font-size:.6rem; padding:2px 4px; }
+}
+@media(max-height:480px) and (min-width:490px) and (max-width:670px) {
+  [data-game="pets"] .sanctuary-toolbar { padding-inline:6px; gap:4px; }
+  [data-game="pets"] .sanctuary-tools button { padding-inline:6px; font-size:.72rem; }
+  [data-game="pets"] .pet-wallet { gap:6px; }
+}

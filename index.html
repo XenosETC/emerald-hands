@@ -6,16 +6,22 @@
     <meta name="description" content="Explore Emerald Arcade: quick challenges, deep-space expeditions, Pepe adventures, and idle empires. Play in your browser and keep your progress on this device.">
     <meta name="theme-color" content="#0a1110">
     <title>Emerald Arcade — Small games. Big adventures.</title>
-    <link rel="stylesheet" href="mini-games.css?v=cabinets-3">
+    <link rel="stylesheet" href="mini-games.css?v=seasons-1">
     <link rel="stylesheet" href="arcade-trophies.css?v=1">
     <link rel="stylesheet" href="arcade-challenges.css?v=cabinets-3">
-    <link rel="stylesheet" href="arcade-passport.css?v=1">
+    <link rel="stylesheet" href="arcade-passport.css?v=2">
+    <link rel="stylesheet" href="arcade-season-board.css?v=1">
+    <link rel="stylesheet" href="arcade-boss-trophies.css?v=1">
+    <link rel="stylesheet" href="arcade-pet-styles.css?v=1">
     <link rel="icon" href="assets/emerald-arcade/gem.svg">
   </head>
   <body>
     <a class="skip-link" href="#games">Skip to games</a>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icon-set" aria-hidden="true">
       <symbol id="i-passport" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M9 18h6m-3-12 4 4-4 4-4-4z"/></symbol>
+      <symbol id="i-aura" viewBox="0 0 24 24"><path d="M3 16c-4-6 6-13 13-11M21 8c4 6-6 13-13 11M13 7l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5zM4 18v4m-2-2h4M20 2v4m-2-2h4"/></symbol>
+      <symbol id="i-foil" viewBox="0 0 24 24"><path d="m12 2 9 7-9 13L3 9zM3 9h18M12 2 8 9l4 13 4-13z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
       <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M8 6h8c3.3 0 4 2.3 5 6.7l.8 4.2c.5 3.1-2 4.1-4 2.1L15 16H9l-2.8 3c-2 2-4.5 1-4-2.1l.8-4.2C4 8.3 4.7 6 8 6Z"/><path d="M8 9v4m-2-2h4m5 .8h.1m2.4-2h.1"/></symbol>
       <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-5 3h10m-8 0 1-3h4l1 3"/></symbol>
       <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2 3 14h8l-1 8 11-13h-8z"/></symbol>
@@ -45,7 +51,7 @@
         <nav aria-label="Main navigation">
           <a href="#games" aria-current="location"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>Games</a>
           <a href="#updates"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Challenges</a>
-          <a href="#passport" id="passportNav" hidden><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg>Passport</a>
+          <a href="#passport" id="passportNav" hidden><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg>Passport<small id="seasonBadge" aria-hidden="true" hidden></small></a>
           <a href="#progress"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Trophies</a>
         </nav>
         <div class="hub-tools">
@@ -491,22 +497,67 @@
             <h2 id="passportTitle">Arcade Passport</h2>
             <p id="passportGoal"></p>
             <div class="passport-count"><progress max="18" value="0" aria-label="Passport stars"></progress><b id="starCount"></b></div>
-            <button type="button" id="openCard" aria-haspopup="dialog">My player card <span aria-hidden="true">↗</span></button>
+            <div class="passport-actions">
+              <button type="button" id="openCard" aria-haspopup="dialog">My player card <span aria-hidden="true">↗</span></button>
+              <a href="etc-pets.html?from=passport#wardrobe" id="passportWardrobe"><svg class="icon" aria-hidden="true"><use href="#i-aura"/></svg>Pet styles</a>
+            </div>
           </div>
           <div class="passport-pet" aria-hidden="true"></div>
+          <a id="featuredBoss" href="#bossTrophies" hidden><img alt=""><span></span></a>
         </div>
         <div id="passportRecap" hidden>
           <strong role="status"></strong>
           <button type="button" aria-haspopup="dialog" hidden></button>
+          <a id="nextSeasonGame" hidden></a>
         </div>
+        <div class="passport-tools">
+          <div role="group" aria-label="Challenge goals">
+            <button type="button" id="showSeason" aria-pressed="true">This season</button>
+            <button type="button" id="showLifetime" aria-pressed="false">All-time stars</button>
+          </div>
+          <a href="#bossTrophies"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Boss trophies <span aria-hidden="true">↓</span></a>
+        </div>
+        <section id="seasonBoard" aria-labelledby="seasonName" hidden>
+          <div class="season-landscape">
+            <small id="seasonDate"></small>
+            <h3 id="seasonName"></h3>
+            <p id="seasonTime"></p>
+          </div>
+          <div class="season-track">
+            <div><strong id="seasonCount"></strong><button id="openSeasons" type="button" aria-haspopup="dialog">View rewards <span aria-hidden="true">↗</span></button></div>
+            <div class="season-stamps" aria-hidden="true"></div>
+            <div class="season-milestones">
+              <span><svg class="icon" aria-hidden="true"><use href="#i-aura"/></svg>2 · Pet style</span>
+              <span><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg>4 · Cover</span>
+              <span><svg class="icon" aria-hidden="true"><use href="#i-foil"/></svg>6 · Foil</span>
+            </div>
+          </div>
+        </section>
         <div id="passportGames"></div>
         <p id="passportNote">Stars come from bests in this browser and unlock card artwork. They have no currency value.</p>
+        <div id="bossTrophies" tabindex="-1"></div>
+        <dialog id="seasonCollection" aria-labelledby="collectionTitle">
+          <header><h3 id="collectionTitle">Season rewards</h3><form method="dialog"><button aria-label="Close season rewards" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></header>
+          <div class="season-landscape">
+            <button id="seasonPrevious" type="button" aria-label="Previous season"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <div><small id="collectionDate"></small><h4 id="collectionName"></h4><strong id="collectionCount"></strong></div>
+            <button id="seasonNext" type="button" aria-label="Next season"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+          <p id="collectionHint"></p>
+          <ol>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-aura"/></svg><div><strong>Pet style</strong><small>Evolves with training</small></div><b>2 goals</b><a href="etc-pets.html?from=passport#wardrobe">Wardrobe</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-passport"/></svg><div><strong>Player card cover</strong><small>Season artwork</small></div><b>4 goals</b><button type="button">Use cover</button></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-foil"/></svg><div><strong>Prismatic foil</strong><small>Frames this cover</small></div><b>6 goals</b><button type="button">Use foil</button></li>
+          </ol>
+          <p>Goals refresh each month at midnight UTC. Earned styles, covers and foil stay in this browser.</p>
+        </dialog>
         <dialog id="playerCard" aria-labelledby="cardTitle">
           <header><h3 id="cardTitle">My player card</h3><form method="dialog"><button aria-label="Close player card" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></header>
           <canvas id="playerArt" width="960" height="1200" role="img" aria-label="Passport scorecard"></canvas>
           <div id="cardControls">
             <h4>Cover art</h4>
             <div id="cardCovers" role="group" aria-label="Card cover"></div>
+            <div id="seasonCovers" role="group" aria-label="Earned season covers" hidden></div>
             <p id="coverStatus" role="status"></p>
             <button type="button" id="saveCard">Save card as PNG</button>
             <p id="cardMessage" role="status">Saved to your device only when you download it.</p>
@@ -658,8 +709,9 @@
       </section>
       <footer class="hub-footer"><p><strong>EMERALD ARCADE</strong><a id="continueGame" href="emerald-hands.html">Play Emerald Hands</a></p><p>Fictional games. No wallets or real-money rewards.<br>Satoshi System is an independent guest game with its own save and economy.</p><a href="#top">Back to top ↑</a></footer>
     </main>
-    <script src="arcade.js?v=passport-1"></script>
-    <script src="arcade-challenges.js?v=1"></script>
+    <script src="arcade.js?v=seasons-1"></script>
+    <script src="arcade-seasons.js?v=1"></script>
+    <script src="arcade-challenges.js?v=seasons-1"></script>
     <script src="arcade-pet.js?v=pet-lane-4"></script>
     <script src="cabinet-marquees.js?v=3"></script>
     <script src="mini-games.js?v=trophies-1"></script>
@@ -668,10 +720,14 @@
     <script src="arcade-daily-ui.js?v=2"></script>
     <script type="module" src="arcade-progress.mjs?v=ecosystem-5"></script>
     <script src="arcade-library.js?v=passport-1"></script>
-    <script src="arcade-passport.js?v=1"></script>
+    <script src="arcade-passport.js?v=2"></script>
     <script src="arcade-library-ui.js?v=passport-1"></script>
     <script src="arcade-spotlight.js?v=passport-1"></script>
-    <script src="arcade-passport-ui.js?v=1"></script>
+    <script src="arcade-card-art.js?v=1"></script>
+    <script src="arcade-season-board.js?v=1"></script>
+    <script src="arcade-passport-ui.js?v=2"></script>
+    <script src="arcade-boss-trophies.js?v=1"></script>
+    <script src="arcade-pet-styles.js?v=1"></script>
     <script src="arcade-challenge-board.js?v=1"></script>
   </body>
 </html>

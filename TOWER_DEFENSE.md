@@ -1,5 +1,13 @@
 # Pepe Tower Defense
 
+## Collectible boss trophies
+
+Open the [trophy case](index.html#bossTrophies) and choose Goblin Warboss, Jade Tyrant, Relic Sovereign or Gauntlet Crest. Select a battleground to inspect your best loss count and jump into the highlighted trial. You choose when to start the fight.
+
+Win a trial with a successful counter and an intact relic to earn its boss trophy. Clear a full three-fight gauntlet for the Crest. Each trophy advances independently across distinct maps. Bronze needs one map, Silver needs three and Gold needs six. Mythic requires a flawless result on all six. Repeat wins on one map can improve that map's record.
+
+The case reads existing trial and gauntlet results, so earlier wins count. Equip one trophy to show it on your Passport and exported PNG. Only that choice is stored in `emerald-boss-trophy-v1`. Trophies never change towers, damage, XP or shards.
+
 ## Current campaign
 
 Choose one of six battlegrounds using the previews or the drop-down menu. The displayed battlefield uses the same routes and pads as combat. Turn on **Show route guide** to trace the path to the relic. Twinroot Grove has two lanes. Tideglass Harbor has eight pads. Each map has its own record and build checkpoint.

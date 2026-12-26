@@ -8,7 +8,8 @@
   if (parameter) {
     const query = new URLSearchParams(location.search || "");
     const target = library.destination({id:game.id, mode:query.get(parameter)});
-    if (query.get("from") === "passport" && target !== game.path) {
+    const wardrobe = game.id === "pets" && location.hash === "#wardrobe";
+    if (query.get("from") === "passport" && (target !== game.path || wardrobe)) {
       // Only the local hub is a valid return target. Keep compact labels on small screens.
       document.addEventListener("DOMContentLoaded", () => {
         for (const link of document.querySelectorAll('a[href="index.html"], a[href="../index.html"]')) {

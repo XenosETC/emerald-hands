@@ -221,6 +221,9 @@ test('keyboard activation of a shared menu button does not trigger game actions'
 
 test('resuming from the dock or Controls returns keyboard focus to the playfield', () => {
   const h = harness();
+  const cosmetic = h.document.createElement('canvas');
+  cosmetic.setAttribute("aria-hidden","true");
+  h.document.body.append(cosmetic);
   const canvas = h.document.createElement('canvas');
   h.document.body.append(canvas);
   const received = [];
@@ -352,7 +355,8 @@ test('confirmed arcade reset announces the erase and removes Hands recovery whil
   h.saves.set('emerald-hands-v1', 'current-hands');
   h.saves.set('emerald-hands-v1-previous', 'previous-hands');
   h.saves.set('pepe-soul-world-v1', 'independent-soul');
-  const linked = ['emerald-challenges-v1','emerald-rift-v1','emerald-pets-echo-v1','pepe-temple-relay-v1','emerald-passport-cover-v1'];
+  const linked = ['emerald-challenges-v1','emerald-rift-v1','emerald-pets-echo-v1','pepe-temple-relay-v1','emerald-passport-cover-v1',
+    'emerald-seasons-v1','emerald-boss-trophy-v1','emerald-pet-styles-v1'];
   for (const key of linked) h.saves.set(key,'saved');
   h.saves.set('shard-rush-keys-v1','16');
   let announced=false;

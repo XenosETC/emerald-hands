@@ -6,7 +6,26 @@ Run `npm run dev` and open the printed address. Use the spotlight arrows or swip
 
 ## Arcade Passport
 
-Open the [Passport](index.html#passport), choose a challenge, then use the game's Hub or Arcade link to return. Each tile shows your local record and the next goal. Earn up to three stars per game. You can reach a higher tier in a single run.
+Open the [Passport](index.html#passport), choose a challenge, then use the game's Hub or Arcade link to return. Switch between **This season** and **All-time stars** to see the two sets of goals.
+
+### Monthly seasons
+
+Finish new runs to earn up to six goals per month. Each goal needs a single qualifying run, except that different boss wins can span runs. A lower score than your all-time best can still qualify. The finish time on the device determines the UTC month. The board refreshes on the first day of each month at 00:00 UTC.
+
+| Challenge | Moonlit Bloom · Mar, Jun, Sep, Dec | Sunforge · Jan, Apr, Jul, Oct | Aurora Drift · Feb, May, Aug, Nov |
+| --- | --- | --- | --- |
+| Secret Sprint | 8 crystals | 3 crystals per route | 5 on one route |
+| Jade Relay | 4 consecutive seals | 9 seals | Both turns |
+| Echo Grove | 15 notes | 3 perfect rounds | 20 notes |
+| Key Rush | 16 points | 7 centered catches | 10 catches |
+| Rift Expert | Survive with 6 clears | Survive with 4 gold centers | Survive with 3 consecutive gold centers |
+| Boss Gauntlet | Win a boss trial | Beat 2 different bosses | Win a trial without losing HP |
+
+Each theme has its own rewards. Earn **2 goals** for an [evolving pet style](etc-pets.html#wardrobe), **4** for a player card cover and **6** for a prismatic frame on that cover. Open **View rewards** to browse the three collections. Each collection keeps your highest goal count in a single month. Rewards stay unlocked when goals reset. Your own [boss trophies](index.html#bossTrophies) and pet style also appear on the exported card.
+
+### All-time stars
+
+Earn up to three stars per game. You can reach a higher tier in a single run.
 
 | Challenge | One star | Two stars | Three stars |
 | --- | --- | --- | --- |
@@ -19,7 +38,7 @@ Open the [Passport](index.html#passport), choose a challenge, then use the game'
 
 **My player card** saves a 960 × 1200 PNG of your selected companion, rank and records. Stormwire is free. Moonwell, Emberfall, Jade Tyrant and Sovereign unlock at 3, 9, 15 and 18 stars. The rank steps are Rookie, Challenger (6), Ace (12) and Legend (18). These first-pass targets need human balance testing. The Passport only unlocks artwork and never changes XP, badges or shards.
 
-Stars are calculated from saved results each time you visit. The hub keeps the cover choice in `emerald-passport-cover-v1` and uses a one-time comparison in tab storage for the return recap. A confirmed arcade reset clears the cover and linked records. Key Rush retains its independent save, so its stars can still appear. If storage is blocked, you can play and export a card, but temporary scores may stay on the game page.
+Stars and trophy ranks come from existing results. The hub saves your cover in `emerald-passport-cover-v1` and uses a one-time comparison in tab storage for the return recap. The monthly record in `emerald-seasons-v1` stores the current month's progress and each theme's highest goal count. Both the clock and storage are local, so these results are for personal play only. A confirmed arcade reset clears linked records, seasonal rewards, style selections and trophies. Key Rush retains its independent all-time best. With storage blocked, temporary scores may stay on the game page.
 
 ## Challenge spotlight
 

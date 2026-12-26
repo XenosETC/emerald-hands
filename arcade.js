@@ -12,6 +12,9 @@
     "emerald-pets-echo-v1",
     "pepe-temple-relay-v1",
     "emerald-passport-cover-v1",
+    "emerald-seasons-v1",
+    "emerald-boss-trophy-v1",
+    "emerald-pet-styles-v1",
     "emerald-hands-v1",
     "emerald-hands-v1-previous",
     "etc-rocket-simulator-v1",
@@ -674,11 +677,17 @@
     const overlay = document.querySelector(".arcade-runtime-pause");
     if (overlay) overlay.hidden = !next;
     if (!next && document.activeElement?.closest?.(".arcade-runtime-dock, .arcade-runtime-pause")) {
-      document.querySelector("canvas")?.focus({ preventScroll: true });
+      gameplayCanvas()?.focus({ preventScroll: true });
     }
     syncAudioState();
     window.dispatchEvent(new CustomEvent("emeraldarcade:pause", { detail: { paused: next } }));
     return next;
+  }
+
+  function gameplayCanvas() {
+    // Cosmetic layers and previews can precede the actual game, or be the only canvases.
+    return [...document.querySelectorAll("canvas")].find(node =>
+      node.getAttribute("aria-hidden") !== "true" && !node.closest("dialog"));
   }
 
   function releaseGameplayInput() {
@@ -721,7 +730,7 @@
     }
     for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
       const key = sessionStorage.key(index);
-      if (key?.startsWith(SESSION_PREFIX)) sessionStorage.removeItem(key);
+      if (key?.startsWith(SESSION_PREFIX) || key === "emerald-passport-departure") sessionStorage.removeItem(key);
     }
     location.reload();
   }
@@ -917,7 +926,7 @@
         </div>
         ${isSatoshiPage ? '<p>Satoshi System has a separate save. Use Reset Simulation on its game page to clear only this simulation.</p>' : ""}
         <div class="arcade-runtime-confirm" hidden>
-          <p>This clears the shared arcade profile, pets, linked challenge records and upgrades for games tied to this reset. Games with separate saves keep their own progress. This cannot be undone.</p>
+          <p>This clears the shared arcade profile, pets and styles, seasonal rewards, boss trophies, linked challenge records and upgrades for games tied to this reset. Games with separate saves keep their own progress. This cannot be undone.</p>
           <div><button type="button" data-arcade-setting="cancel-reset">Keep my data</button><button type="button" class="arcade-runtime-reset" data-arcade-setting="confirm-reset">Clear arcade data</button></div>
         </div>
       </article>
@@ -936,8 +945,9 @@
       modal.hidden = true;
       resetConfirm.hidden = true;
       if (isGamePage && !pausedBeforeModal) setPaused(false);
-      const resumeTarget = isGamePage && !runtime.paused ? document.querySelector("canvas") : null;
-      (resumeTarget || focusBeforeModal)?.focus({ preventScroll: true });
+      const resumeTarget = isGamePage && !runtime.paused ? gameplayCanvas() : null;
+      resumeTarget?.focus({ preventScroll: true });
+      if (!resumeTarget || document.activeElement !== resumeTarget) focusBeforeModal?.focus({ preventScroll: true });
     }
     function openModal() {
       if (!modal.hidden) return;

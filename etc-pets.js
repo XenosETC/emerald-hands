@@ -225,6 +225,12 @@ async function act(action) {
   panelStatus.textContent = els.status.textContent;
   if (!result.ok) return;
   const stats = result.stats;
+  if (action === "train") {
+    const style = window.ArcadePetStyles?.current();
+    if (style && window.ArcadePetStyles.stageFor(stats.strengthXp - 10) < style.stage) {
+      els.status.textContent += ` ${style.name} evolved to stage ${style.stage}!`;
+    }
+  }
   clearTimeout(celebrationTimer);
   render(true);
   celebrationTimer = setTimeout(() => render(false), 950);

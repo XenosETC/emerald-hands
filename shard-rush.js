@@ -198,6 +198,7 @@ function endGame() {
 
 function finishKeyRush() {
   const result = keyRush.finish(challengeStorage, keyBest, state.score);
+  window.ArcadeSeasons?.record("keys", state.score, {centered:state.perfectCatches, caught:state.cleanCatches});
   keyBest = result.record;
   const perfect = state.score === keyRush.maximum;
   const opened = state.score >= keyRush.unlock;

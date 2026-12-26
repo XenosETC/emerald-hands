@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="etc-pets-sanctuary.css?v=1">
   <link rel="stylesheet" href="etc-pets.css?v=sanctuary-shop-3">
   <link rel="stylesheet" href="etc-pets-echo.css?v=1">
+  <link rel="stylesheet" href="arcade-pet-styles.css?v=1">
 </head>
 <body data-no-arcade-pet="true" class="arcade-game" data-game="pets">
   <main class="pets-shell">
@@ -18,7 +19,12 @@
     </header>
     <div class="sanctuary-toolbar">
       <div class="pet-wallet" aria-label="Sanctuary inventory"><span><strong id="arcadeShardBalance">0</strong> shards</span><span class="inventory-resource"><img src="assets/etc-pets/supply-shoots-v1.webp" alt="" width="32" height="32"><span><strong id="bambooShootBalance">2</strong><small>shoots</small></span></span><span class="inventory-resource"><img src="assets/etc-pets/supply-sticks-v1.webp" alt="" width="32" height="32"><span><strong id="bambooStickBalance">1</strong><small>sticks</small></span></span></div>
-      <div class="sanctuary-tools"><button id="openRoster" type="button">Pets</button><button id="openShop" type="button">Shop</button><button id="openDetails" type="button" aria-label="Care info">ⓘ</button></div>
+      <div class="sanctuary-tools">
+        <button id="openRoster" type="button">Pets</button>
+        <button id="openShop" type="button">Shop</button>
+        <button id="openWardrobe" type="button" aria-haspopup="dialog" aria-controls="petWardrobe"><span aria-hidden="true">✧</span> Wardrobe</button>
+        <button id="openDetails" type="button" aria-label="Care info">ⓘ</button>
+      </div>
     </div>
     <section class="sanctuary" aria-label="Living pet sanctuary" data-habitat="bamboo">
       <div class="habitat-light" aria-hidden="true"></div>
@@ -68,6 +74,33 @@
     </div>
     <p id="panelStatus" role="status" aria-live="polite"></p>
   </dialog>
+  <dialog id="petWardrobe" aria-labelledby="wardrobeTitle">
+    <header>
+      <h2 id="wardrobeTitle">Pet wardrobe</h2>
+      <button id="closeWardrobe" type="button" autofocus>Done</button>
+    </header>
+    <div class="style-studio">
+      <div class="style-stage">
+        <div class="style-scene">
+          <div id="stylePreview" aria-hidden="true"></div>
+          <span id="stylePreviewTag" hidden></span>
+          <span id="stylePetName"></span>
+        </div>
+        <div class="style-tiers" role="group" aria-label="Preview evolution stages">
+          <button type="button" data-stage="1">I <small>0 XP</small></button>
+          <button type="button" data-stage="2">II <small>10 XP</small></button>
+          <button type="button" data-stage="3">III <small>90 XP</small></button>
+        </div>
+        <p id="styleProgress"></p>
+      </div>
+      <div class="style-options">
+        <div id="styleChoices" role="group" aria-label="Preview a style"></div>
+        <p id="styleMessage" role="status"></p>
+        <button type="button" id="applyStyle"></button>
+        <a href="index.html#passport" id="earnStyle" hidden>Season challenges ↗</a>
+      </div>
+    </div>
+  </dialog>
   <dialog id="echoGrove" aria-labelledby="echoTitle" aria-describedby="echoHint" data-phase="ready">
     <header>
       <h2 id="echoTitle">Echo Grove</h2>
@@ -102,9 +135,12 @@
       <small>Just for fun · No pet stats or supplies change</small>
     </section>
   </dialog>
-  <script src="arcade.js?v=passport-1"></script><script src="arcade-pet.js?v=sanctuary-1"></script>
-  <script src="etc-pets-sanctuary.js?v=1"></script><script src="etc-pets.js?v=sanctuary-shop-2"></script>
-  <script src="etc-pets-echo.js?v=1"></script>
-  <script src="arcade-library.js?v=passport-1"></script><script src="arcade-visit.js?v=passport-1"></script>
+  <script src="arcade-seasons.js?v=1"></script>
+  <script src="arcade.js?v=passport-1-seasons"></script><script src="arcade-pet.js?v=sanctuary-1"></script>
+  <script src="etc-pets-sanctuary.js?v=1"></script><script src="etc-pets.js?v=sanctuary-shop-2-styles"></script>
+  <script src="etc-pets-echo.js?v=1-seasons"></script>
+  <script src="arcade-library.js?v=passport-1"></script><script src="arcade-visit.js?v=passport-1-seasons"></script>
+  <script src="arcade-pet-styles.js?v=1"></script>
+  <script src="etc-pets-wardrobe.js?v=1"></script>
 </body>
 </html>

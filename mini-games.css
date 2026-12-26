@@ -309,6 +309,11 @@ body:has(.challenge-dialog[open]) { overflow: hidden; }
   .game-grid.is-list { grid-template-columns: 1fr; }
   .is-list .game-card { grid-template-columns: 124px 1fr; }
 }
+@media (min-width: 901px) and (max-width: 970px) {
+  .hub-nav .hub-wrap { gap: 12px; }
+  .hub-brand img { width: 34px; margin-right: 6px; }
+  .hub-tools .hub-menu .arcade-runtime-dock button { gap: 7px; padding-inline: 9px; }
+}
 @media (max-width: 1040px) {
   .library-controls { flex-wrap: wrap; gap: 4px; }
   .library-options { width: 100%; }
@@ -436,12 +441,15 @@ body:has(.challenge-dialog[open]) { overflow: hidden; }
   .game-grid:not(.is-list) .game-body a { grid-row: 3; }
   .game-grid:not(.is-list) .control-label { grid-row: 4; }
 }
+@media (max-width: 440px) {
+  .hub-brand { font-size: clamp(.88rem, 4vw - 1px, 1.1rem); }
+  .hub-brand img { width: 25px; margin-right: 5px; }
+  .hub-nav .hub-wrap { column-gap: 4px; }
+}
 @media (max-width: 380px) {
   .hub-wrap { width: calc(100% - 24px); }
   .hub-tools { gap: 0; }
   .hub-brand { font-size: .88rem; }
-  .hub-brand img { width: 25px; margin-right: 5px; }
-  .hub-nav .hub-wrap { column-gap: 4px; }
   .balance { font-size: .76rem; gap: 3px; }
   .hub-nav nav a { font-size: .75rem; }
   .spotlight { padding-inline: 13px; }
@@ -452,6 +460,10 @@ body:has(.challenge-dialog[open]) { overflow: hidden; }
   .game-search { gap: 4px; padding: 0 6px; }
   .view-switch button { padding-inline: 8px; }
   .game-search input::placeholder { font-size: .8rem; }
+}
+@media (max-width: 345px) {
+  .hub-brand { font-size: .74rem; }
+  .hub-brand img { width: 21px; margin-right: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cabinet { transition: transform .2s ease, filter .2s ease; }

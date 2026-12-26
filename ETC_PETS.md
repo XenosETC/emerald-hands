@@ -1,5 +1,13 @@
 # ETC Pets local finishing candidate — October 12, 2026
 
+## Evolving styles
+
+Open the [pet wardrobe](etc-pets.html#wardrobe) with your selected companion. Preview any style at any stage. **Equip** always uses that pet's actual training level. Emerald Crest is free. Moonlit Bloom, Sunforge and Aurora Drift each unlock after two [seasonal goals](index.html#passport) in one month of the matching theme.
+
+Stage I starts at 0 training XP. At 10 XP the crest grows wings, petals or flames. At 90 XP it gains a halo and charms. Existing training counts, and the equipped style evolves automatically. Check the sanctuary, Echo Grove, the hub companion and the exported player card to see the result.
+
+The wardrobe stores one choice per owned companion in `emerald-pet-styles-v1`. Previewing, equipping and removing styles leave supplies, shards, training and assist bonuses unchanged.
+
 ## Echo Grove
 
 [Open Echo Grove](etc-pets.html?challenge=echo) with your selected companion. Repeat the lit pads by tapping or pressing 1–4. The five patterns grow from three notes to seven. Each correct position earns one point. You can slow the cues or replay a pattern before the first guess, and take as long as you like to answer. Pause during playback to restart the cues or pause during entry to keep your guesses.

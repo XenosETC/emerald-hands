@@ -112,7 +112,9 @@
   return Object.freeze({
     key, maps, waves, routes, snapshot, selectMode,
     recordTrial(map, wave, lost) {
-      if (maps.includes(map) && waves.includes(wave) && score(lost, 100)) save({trials:{[map]:{[wave]:lost}}});
+      if (!maps.includes(map) || !waves.includes(wave) || !score(lost, 100)) return;
+      save({trials:{[map]:{[wave]:lost}}});
+      host.ArcadeSeasons?.record("gauntlet", wave, {lost});
     },
     recordGauntlet(map, lost) {
       if (maps.includes(map) && score(lost, 5)) save({gauntlets:{[map]:lost}});
@@ -121,7 +123,13 @@
       if (routes.includes(id) && score(count, 5)) save({secrets:{[id]:count}});
     },
     recordSprint(total, ghost) {
-      if (score(total, 15)) save({sprint:total, ghost});
+      if (!score(total, 15)) return;
+      save({sprint:total, ghost});
+      if (host.ArcadeSeasons) {
+        const hits = replay(ghost,total)?.hits;
+        const routes = hits && [0,5,10].map(start => hits.slice(start,start+5).filter(Boolean).length);
+        host.ArcadeSeasons.record("sprint", total, {routes});
+      }
     },
   });
 });

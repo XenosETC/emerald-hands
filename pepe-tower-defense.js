@@ -809,6 +809,7 @@
     const passed = !breached && counters > 0 && state.vault > 0;
     const lost = waveMetrics.hpLost;
     const result = { wave, passed, lost, counters, breached };
+    const previous = passed && window.ArcadeBossTrophies ? window.ArcadeChallenges?.snapshot() : null;
     if (passed) window.ArcadeChallenges?.recordTrial(activeMap.id, wave, lost);
     if (gauntlet) {
       const rounds = [...gauntlet.rounds, { ...result }];
@@ -817,7 +818,7 @@
       if (won) window.ArcadeChallenges?.recordGauntlet(activeMap.id, GAUNTLET_HEALTH - state.vault);
     }
     openMapMenu();
-    window.EmeraldTrials?.show(activeMap, result);
+    window.EmeraldTrials?.show(activeMap, result, previous);
   }
 
   function resetAndLaunch(event) {
