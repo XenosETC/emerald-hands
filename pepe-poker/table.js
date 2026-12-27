@@ -13,6 +13,7 @@ const defaultAvatar = avatarsById.get(DEFAULT_AVATAR_ID);
 const profileKey = "pepe-poker:table-profile";
 const rankNames = { T: "10", J: "Jack", Q: "Queen", K: "King", A: "Ace" };
 const suitNames = { s: "spades", h: "hearts", d: "diamonds", c: "clubs" };
+const suitMarks = { s: "♠", h: "♥", d: "♦", c: "♣" };
 const format = new Intl.NumberFormat();
 const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
 const reactionsById = new Map(REACTIONS.map(reaction => [reaction.id, reaction]));
@@ -189,6 +190,8 @@ function card(value) {
     node.setAttribute("aria-label", "Face-down card");
   } else {
     const [rank, suit] = value;
+    node.dataset.face = (rank === "T" ? "10" : rank) + suitMarks[suit];
+    node.dataset.suit = suit;
     node.setAttribute("aria-label", (rankNames[rank] || rank) + " of " + suitNames[suit]);
   }
   node.append(image);

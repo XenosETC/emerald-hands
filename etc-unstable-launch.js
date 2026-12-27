@@ -271,6 +271,10 @@ function drawInfiniteSpace() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
+// The long plume crosses the sheet's midpoint. Use the clear gap below it
+// and center each frame by the hull rather than a rectangular sheet cell.
+const rocketFrames = [[201,16,243,579],[813,12,242,640],[170,638,300,606],[674,653,523,584]];
+
 function drawRocket() {
   if (state.mode === "exploded" && state.explosionTime > 0.08) {
     drawExplosion();
@@ -280,18 +284,15 @@ function drawRocket() {
   let frame = 0;
   if (state.mode === "launching") frame = state.stability < 32 ? 2 : 1;
   if (state.mode === "locked") frame = 3;
-  const cellW = rocketSheet.width / 2;
-  const cellH = rocketSheet.height / 2;
-  const col = frame % 2;
-  const row = Math.floor(frame / 2);
+  const [sx, sy, sw, sh] = rocketFrames[frame];
   const bob = Math.sin(performance.now() / 90) * (state.mode === "launching" ? 5 : 2);
   const scale = state.mode === "launching" ? 1 + Math.min(0.1, state.velocity * 0.005) : 1;
-  const w = 245 * scale;
-  const h = 245 * scale;
+  const w = sw * .46 * scale;
+  const h = sh * .46 * scale;
   ctx.save();
   ctx.shadowColor = state.stability < 32 ? "#ff6c58" : "#2aff9d";
   ctx.shadowBlur = 28;
-  ctx.drawImage(rocketSheet, col * cellW, row * cellH, cellW, cellH, canvas.width / 2 - w / 2, canvas.height * 0.52 - h / 2 + bob, w, h);
+  ctx.drawImage(rocketSheet, sx, sy, sw, sh, (canvas.width - w) / 2, canvas.height * 0.52 - h / 2 + bob, w, h);
   ctx.restore();
 }
 
@@ -335,7 +336,7 @@ function drawSpeedLines() {
 
 function makeShard(index, initial = false) {
   return {
-    x: Math.random() * canvas.width,
+    x: Math.random() * 1280,
     y: initial ? Math.random() * canvas.height : -80,
     size: 5 + Math.random() * 18,
     speed: 0.3 + Math.random() * 1.7,
@@ -350,14 +351,14 @@ function updateShards(delta, worldSpeed) {
     shard.y += worldSpeed * shard.speed * delta;
     shard.x += shard.drift * delta;
     shard.spin += delta * (1 + shard.speed);
-    if (shard.y > canvas.height + 90 || shard.x < -80 || shard.x > canvas.width + 80) Object.assign(shard, makeShard(index));
+    if (shard.y > canvas.height + 90 || shard.x < -80 || shard.x > 1280 + 80) Object.assign(shard, makeShard(index));
   });
 }
 
 function drawShards() {
   for (const shard of shards) {
     ctx.save();
-    ctx.translate(shard.x, shard.y);
+    ctx.translate(shard.x * canvas.width / 1280, shard.y);
     ctx.rotate(shard.spin);
     ctx.globalAlpha = 0.28 + shard.speed * 0.28;
     ctx.fillStyle = shard.tone === "gold" ? "#e9c369" : "#39ffa5";
@@ -379,7 +380,7 @@ function spawnExplosionParticles() {
     const angle = Math.random() * Math.PI * 2;
     const speed = 80 + Math.random() * 360;
     particles.push({
-      x: canvas.width / 2,
+      x: 0,
       y: canvas.height * 0.52,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
@@ -406,7 +407,7 @@ function drawParticles() {
   for (const p of particles) {
     ctx.globalAlpha = Math.min(1, p.life);
     ctx.fillStyle = Math.random() > 0.25 ? "#42ffa8" : "#ffd47b";
-    ctx.fillRect(p.x, p.y, p.size, p.size);
+    ctx.fillRect(canvas.width / 2 + p.x, p.y, p.size, p.size);
   }
   ctx.restore();
 }
@@ -551,6 +552,15 @@ explosionSource.addEventListener("load", () => { explosionSheet = explosionSourc
 buildTimeline();
 loadBest();
 updateHud();
+// Only the camera resizes. Shards retain their original 1280-unit route.
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (!height || !width) return;
+    const view = clamp(Math.round(canvas.height * width / height), 480, 2560);
+    if (canvas.width !== view) { canvas.width = view; draw(); }
+  }).observe(canvas);
+}
 requestAnimationFrame(loop);
 
 const flightInfo = document.querySelector("#flightInfo");

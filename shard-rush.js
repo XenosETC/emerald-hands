@@ -585,12 +585,21 @@ function drawCover(img, x, y, w, h) {
   const sx = (img.naturalWidth - sw) / 2;
   const sy = (img.naturalHeight - sh) / 2;
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-  // The still illustration includes a second vault directly under the player.
-  // Shade the floor so the moving collector is always identifiable.
+  // Fade out the painted vault behind the collector before the catch rail.
+  // A gradual fade keeps the floor continuous in the portrait crop.
   ctx.fillStyle = "#00141246";
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = "#001413c9";
-  ctx.fillRect(x, screenY(570), w, h - screenY(570));
+  const floor = ctx.createLinearGradient(0, screenY(455), 0, h);
+  floor.addColorStop(0, "#00141200");
+  floor.addColorStop(.45, "#001413ee");
+  floor.addColorStop(1, "#041914da");
+  ctx.fillStyle = floor;
+  ctx.fillRect(x, screenY(455), w, h - screenY(455));
+  ctx.fillStyle = "#47e8af6e";
+  ctx.fillRect(x, screenY(570), w, 2);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect((i + .5) * w / 5 - 18, screenY(570), 36, 5);
+  }
 }
 
 function drawLaneGlow() {
@@ -623,7 +632,16 @@ function drawSprite(type, x, y, size, rotation) {
   ctx.translate(x, y);
   ctx.rotate(motionPreference.matches ? 0 : rotation * 0.08);
   ctx.beginPath();
-  ctx.arc(0, 0, size * (collector ? .5 : .66), 0, 2*Math.PI);
+  // The octagonal warning rim is legible even without the red tint.
+  if (hazard) {
+    for (let corner = 0; corner < 8; corner++) {
+      const a = (corner + .5) * Math.PI / 4;
+      ctx.lineTo(size * .7 * Math.cos(a), size * .7 * Math.sin(a));
+    }
+    ctx.closePath();
+  } else {
+    ctx.arc(0, 0, size * (collector ? .5 : .66), 0, 2*Math.PI);
+  }
   ctx.fillStyle = hazard ? "#350811ed" : "#021716e0";
   ctx.fill();
   ctx.strokeStyle = color;

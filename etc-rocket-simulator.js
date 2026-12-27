@@ -480,9 +480,10 @@ function drawSpace() {
 function drawScrollingBackground(image, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  for (let i = -1; i <= 1; i += 1) {
-    drawCover(image, 0, i * canvas.height + state.scroll, canvas.width, canvas.height);
-  }
+  // These paintings have distinct horizons. Use a gentle overscan drift
+  // instead of stacking a second copy of the planet above the rocket.
+  const drift = Math.sin(state.scroll / canvas.height * Math.PI * 2) * 14;
+  drawCover(image, 0, drift - 16, canvas.width, canvas.height + 32);
   ctx.restore();
 }
 
@@ -502,18 +503,20 @@ function drawRocket() {
     return;
   }
   const frame = rocketTier();
-  const cw = rockets.naturalWidth / 2;
-  const ch = rockets.naturalHeight / 2;
-  const col = frame % 2;
-  const row = Math.floor(frame / 2);
+  const [sx, sy, sw, sh] = rocketFrames[frame];
   const bob = Math.sin(performance.now() / 90) * (state.mode === "flying" ? 5 : 2);
-  const size = 280 + frame * 18;
+  const h = 268 + frame * 18;
+  const w = sw * h / sh;
   ctx.save();
   ctx.shadowColor = "#36f2a1";
   ctx.shadowBlur = 30;
-  ctx.drawImage(rockets, col * cw, row * ch, cw, ch, canvas.width / 2 - size / 2, canvas.height * .53 - size / 2 + bob, size, size);
+  ctx.drawImage(rockets, sx, sy, sw, sh, (canvas.width - w) / 2, canvas.height * .53 - h / 2 + bob, w, h);
   ctx.restore();
 }
+
+// These frames include the visible exhaust. The last rocket starts on the
+// sheet's horizontal midpoint and needs the empty gap above it.
+const rocketFrames = [[185,68,261,536],[738,29,371,592],[111,635,409,610],[636,620,571,634]];
 
 function drawExplosion() {
   if (!explosion.complete || !explosion.naturalWidth) return;
@@ -535,7 +538,7 @@ function drawRewards() {
     const frame = drop.frame;
     ctx.save();
     ctx.globalAlpha = clamp(1 - Math.max(0, drop.y - canvas.height * .78) / 180, 0, 1);
-    ctx.translate(drop.x, drop.y);
+    ctx.translate(canvas.width / 2 + drop.x * Math.min(520, canvas.width - 90), drop.y);
     ctx.rotate(drop.spin);
     ctx.drawImage(salvage, (frame % 3) * cw, Math.floor(frame / 3) * ch, cw, ch, -drop.size / 2, -drop.size / 2, drop.size, drop.size);
     ctx.restore();
@@ -543,18 +546,18 @@ function drawRewards() {
 }
 
 function makeStar(initial) {
-  return { x: Math.random() * canvas.width, y: initial ? Math.random() * canvas.height : -20, depth: .3 + Math.random() * 1.5, size: 1 + Math.random() * 3 };
+  return { x: Math.random(), y: initial ? Math.random() * canvas.height : -20, depth: .3 + Math.random() * 1.5, size: 1 + Math.random() * 3 };
 }
 
 function makeRewardDrop(index) {
-  return { x: canvas.width * .5 + (Math.random() - .5) * 520, y: canvas.height * .36 + Math.random() * 120, speed: 30 + Math.random() * 95, spin: Math.random() * Math.PI, size: 38 + Math.random() * 42, frame: index % 6 };
+  return { x: (Math.random() - .5), y: canvas.height * .36 + Math.random() * 120, speed: 30 + Math.random() * 95, spin: Math.random() * Math.PI, size: 38 + Math.random() * 42, frame: index % 6 };
 }
 
 function drawStars() {
   ctx.fillStyle = "#aaffdb";
   for (const star of stars) {
     ctx.globalAlpha = .25 + star.depth * .35;
-    ctx.fillRect(star.x, star.y, star.size, star.size * (state.mode === "flying" ? 3 + state.velocity * .05 : 1));
+    ctx.fillRect(star.x * canvas.width, star.y, star.size, star.size * (state.mode === "flying" ? 3 + state.velocity * .05 : 1));
   }
   ctx.globalAlpha = 1;
 }
@@ -658,4 +661,12 @@ els.upgrades.addEventListener("click", (event) => {
 });
 renderHangar();
 updateHud();
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (!height || !width) return;
+    const view = clamp(Math.round(canvas.height * width / height), 480, 2560);
+    if (canvas.width !== view) { canvas.width = view; draw(); }
+  }).observe(canvas);
+}
 requestAnimationFrame(loop);

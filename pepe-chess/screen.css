@@ -11,6 +11,43 @@ body>main{width:min(100%,1000px);height:100%;padding:8px 14px;display:grid;grid-
 .screen-heading{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px}.screen-heading h1{font-size:clamp(1.1rem,3vw,1.8rem);margin:0}.screen-heading .back{margin:0;font-size:.75rem;min-height:44px;display:flex;align-items:center}
 .match-layout{display:block;min-height:0}.play-area{--board-size:min(calc(100vw - 40px),calc(100dvh - 280px),600px);display:grid;gap:6px;justify-items:stretch;align-content:center;height:100%}
 .board{width:var(--board-size);height:var(--board-size);justify-self:center;aspect-ratio:1}.board-utility{min-height:44px;gap:6px}.board-utility button{min-height:40px;padding:7px 10px;font-size:.75rem}.seat{min-height:34px;font-size:.8rem}.seat>img{height:28px;width:28px}.seat .captures img{width:18px}.play-area>#match-status{margin:0;min-height:24px;font-size:.9rem}#review-controls{padding:6px;margin:0}#review-controls p{margin:0 0 4px}.review-buttons{gap:5px}.review-buttons button{min-height:36px;font-size:.72rem;padding:5px 8px}
-@media(max-height:520px) and (min-width:600px){.play-area{--board-size:min(calc(100dvh - 82px),calc(100vw - 320px));grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:start;column-gap:18px}.board{grid-column:1;grid-row:1/6}.play-area>#match-status{grid-column:2;grid-row:1}.board-utility{grid-column:2;grid-row:2}.seat--black{grid-column:2;grid-row:3}.seat--white{grid-column:2;grid-row:4}#review-controls{grid-column:2;grid-row:5}.screen-heading h1{font-size:1.3rem}}
+@media(max-height:520px) and (min-width:510px){.play-area{--board-size:min(calc(100dvh - 82px),calc(100vw - 320px));grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:start;column-gap:18px}.board{grid-column:1;grid-row:1/6}.play-area>#match-status{grid-column:2;grid-row:1}.board-utility{grid-column:2;grid-row:2}.seat--black{grid-column:2;grid-row:3}.seat--white{grid-column:2;grid-row:4}#review-controls{grid-column:2;grid-row:5}.screen-heading h1{font-size:1.3rem}}
 @media(max-width:370px){.screen-heading{gap:6px}.screen-heading .back{font-size:.65rem}.screen-heading h1{font-size:1rem}#match-options{font-size:.7rem;padding-inline:7px}.play-area{--board-size:min(calc(100vw - 38px),calc(100dvh - 280px))}}
 body>main{box-sizing:border-box}.screen-heading{min-width:0}.screen-heading h1{flex-shrink:1}.screen-heading .back{flex-shrink:1}
+
+/* Pale boxwood and green stone, with a clear, narrow rim between player seats. */
+.play-area .board {
+  outline:1px solid #d6b777;
+  box-shadow:0 0 0 4px #453120,0 0 0 5px #a5814b,0 8px 26px #0008;
+}
+.board .light {
+  background:repeating-linear-gradient(98deg,transparent 0 3px,#b88d5430 4px,transparent 5px 8px),
+    linear-gradient(135deg,#f0dcb1,#d3b58b);
+}
+.board .dark { background:linear-gradient(145deg,#3b725f,#25483e); }
+.board td { box-shadow:inset 0 1px #ffffef27,inset 0 -1px #1d23241c; }
+.board img { filter:drop-shadow(0 1px 1px #10060dbe); }
+.board td:is(:first-child,:last-child) img,
+.board tr:last-child img { width:88%; height:88%; inset:6%; }
+.board td:first-child img { left:10%; }
+.board tr:last-child img { top:2%; }
+.board .rank,.board .file { font-size:clamp(7px,calc(var(--board-size) * .022),12px); }
+.board .rank { left:2px; top:2px; }
+.board .file { right:2px; bottom:2px; }
+.board button.legal:not(.capture)::after {
+  background:#10352b; border-color:#ffedb9;
+  box-shadow:0 0 0 1px #17271e99;
+}
+.board button.capture::after { border-color:#fff3bf; }
+@media (max-height:520px) and (min-width:510px) {
+  .play-area { grid-template-columns:minmax(0,1fr) minmax(245px,30%); gap:4px 12px; }
+  .board-utility { gap:4px; }
+  .board-utility button { min-height:36px; padding:6px 7px; font-size:.7rem; }
+  .play-area>#match-status { min-height:18px; font-size:.8rem; }
+  #board-move { font-size:.7rem; }
+  .seat { min-height:30px; padding:0 5px; }
+  .seat .captures img { width:14px; }
+  #review-controls { align-self:start; padding:4px; font-size:.7rem; }
+  #review-controls p { font-size:.7rem; }
+  .review-buttons button { min-height:32px; padding:4px 6px; }
+}

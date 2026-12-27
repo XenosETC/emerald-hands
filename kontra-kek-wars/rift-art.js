@@ -7,7 +7,7 @@ window.KekRift=(()=>{
     g.fillStyle='#b4eed2';g.beginPath();g.moveTo(0,-size);g.lineTo(size*.17,-size*.3);g.lineTo(0,-size*.12);g.fill();
     g.globalAlpha=.25+Math.sin(t)*.1;box(g,-size*.2,-size*.5,size*.4,2,'#e3ffda');g.restore();
   }
-  function background(g,s){
+  function riftFallback(g,s){
     const sky=g.createLinearGradient(0,0,0,480);sky.addColorStop(0,'#241a3c');sky.addColorStop(.55,'#42516b');sky.addColorStop(1,'#244c49');g.fillStyle=sky;g.fillRect(0,0,960,480);
     const moonX=740-s.camera*.025,halo=g.createRadialGradient(moonX,80,25,moonX,80,120);halo.addColorStop(0,'#c1dfc32b');halo.addColorStop(1,'#c1dfc300');g.fillStyle=halo;g.fillRect(moonX-120,-40,240,240);
     g.fillStyle='#c4e6c2';g.beginPath();g.arc(moonX,80,33,0,Math.PI*2);g.fill();
@@ -16,13 +16,19 @@ window.KekRift=(()=>{
       g.fillStyle=['#3b405b','#334b5a','#285050'][l];g.beginPath();g.moveTo(x+10,y);g.lineTo(x+39,y-15);g.lineTo(x+82,y-10);g.lineTo(x+113,y-21);g.lineTo(x+150,y);g.lineTo(x+132,y+18);g.lineTo(x+115,y+20);g.lineTo(x+97,y+73);g.lineTo(x+74,y+31);g.lineTo(x+48,y+51);g.lineTo(x+35,y+15);g.closePath();g.fill();
       box(g,x+30,y-3,95,4,'#6c8e85');box(g,x+63,y+14,2,26,'#5a817d');
     }
+  }
+  function background(g,s){
+    const painted = KekArt.panorama(g,s);
+    if (!painted) riftFallback(g,s);
     g.save();g.translate(-s.camera,0);
     for(let i=0;i<24;i++){
       const x=i*200;if(x<s.camera-200||x>s.camera+1100)continue;
-      const sway=Math.sin(s.time*.9+i)*8;
-      vine(g,[[x,398],[x+22,295],[x+10+sway,185],[x+40+sway,120]],'#193a43',22);
-      vine(g,[[x+13,308],[x+64,235],[x+100+sway,208]],'#2a5b5b',10);
-      for(let j=0;j<4;j++){g.fillStyle=j%2?'#477c70':'#385d68';g.beginPath();g.ellipse(x+20+sway+j*18,130+j*17,47,14,-.4,0,Math.PI*2);g.fill();}
+      if (!painted) {
+        const sway=Math.sin(s.time*.9+i)*8;
+        vine(g,[[x,398],[x+22,295],[x+10+sway,185],[x+40+sway,120]],'#193a43',22);
+        vine(g,[[x+13,308],[x+64,235],[x+100+sway,208]],'#2a5b5b',10);
+        for(let j=0;j<4;j++){g.fillStyle=j%2?'#477c70':'#385d68';g.beginPath();g.ellipse(x+20+sway+j*18,130+j*17,47,14,-.4,0,Math.PI*2);g.fill();}
+      }
       crystal(g,x+78,398,25+i%3*12,s.time+i);
       for(let j=0;j<3;j++){box(g,x+45+j*9,390-j%2*5,7,8,'#375e5c');box(g,x+45+j*9,389-j%2*5,7,2,'#86a690');}
       for(let j=0;j<3;j++){box(g,x+120+j*13,383,3,15,'#7f8b76');box(g,x+114+j*13,379+j%2*3,16,5,'#be9ac5');}
@@ -68,8 +74,8 @@ window.KekRift=(()=>{
     const b=s.boss;if(b.hp<=0)return;const x=b.x+80,y=b.y+75+Math.sin(s.time*1.6)*2,open=b.bloomOpen??.55;
     for(let i=0;i<5;i++){
       const base=x+(i-2)*43,mid=x+(i-2)*31;
-      vine(g,[[x+(i-2)*14,y+24],[mid+Math.sin(s.time*1.6+i)*7,y+66],[base,398]],'#193e45',12);
-      vine(g,[[x+(i-2)*14,y+24],[mid+Math.sin(s.time*1.6+i)*7,y+66],[base,398]],i%2?'#628d76':'#426f68',7);
+        vine(g,[[x+(i-2)*14,y+24],[mid+Math.sin(s.time*1.6+i)*7,y+66],[base,398]],'#193e45',12);
+        vine(g,[[x+(i-2)*14,y+24],[mid+Math.sin(s.time*1.6+i)*7,y+66],[base,398]],i%2?'#628d76':'#426f68',7);
       crystal(g,base,398,15+(i%2)*7,s.time+i);
     }
     // Outer petals fold during preparation and open during the recovery window.

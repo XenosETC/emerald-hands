@@ -1,0 +1,64 @@
+{
+  "games": {
+    "hub": "Boss Gauntlet and Secret Sprint have dedicated paintings. Review the phone crops again when the cabinet roster is locked.",
+    "feudalism": "Keep Crown and the original Pepe soldiers. Review all eight towns, the map and five fields. The class kits are exploratory.",
+    "oneMoreLaunch": "Keep the rocket rig and vertical realm paintings for review. Compare the new six-stage burst against flight readability.",
+    "kontra": "Review the three new panoramas under projectile and boss effects. Keep procedural scenery available offline.",
+    "soulWorld": "Check spirit silhouettes against bright portals and the mobile action labels.",
+    "templeRun": "Keep current artwork for comparison. Check late temple obstacles at full speed before sign-off.",
+    "satoshiSystem": "Review the new routing coin in busy automation screens at small sizes.",
+    "unstableLaunch": "Check flame and rocket boundaries again after any change to aspect ratio.",
+    "rocketSimulator": "Check ignition framing and exhaust at phone rotation.",
+    "pets": "Review every habitat with the largest pet and with locked portraits. Keep the pet identity sheets separate from scenery.",
+    "paradox": "New marsh wisp and corrected character crops. Check the wisp and signs in dark scenes.",
+    "pepeRun": "Review secret route cues at speed and small pickup silhouettes.",
+    "towerDefense": "Review warnings over bosses, projectile paths and wave transitions.",
+    "pepePoker": "Check rank and suit readability on the busiest tables.",
+    "pepeCheckers": "Check piece contrast and king markers on phone boards.",
+    "pepeChess": "Review board edge labels and piece contrast on compact screens.",
+    "pepeWars": "Review miners and overlapping formations during siege attacks.",
+    "spaceUnchained": "The Vault Node has its own hull. Keep the backup hull for failed downloads.",
+    "hands": "Check the new dial against room art across the full rotation.",
+    "rush": "Check hazard contrast on every track and make sure the atlases remain in the release.",
+    "galaxy": "Review projectiles and pickups during overlapping enemy waves.",
+    "rumble": "Check character feet, shadows and knockout poses near platform edges."
+  },
+  "groups": {
+    "Keep identity": [
+      "pepe-feudalism/assets/castle-troops-v1.png",
+      "pepe-feudalism/assets/environment-troops-v1.png",
+      "pepe-feudalism/assets/orders-v1.png",
+      "pepe-feudalism/assets/soldiers-v3.png",
+      "pepe-feudalism/assets/crown-base-v2.png",
+      "pepe-feudalism/assets/crown-worn-jade-v1.png",
+      "pepe-feudalism/assets/crown-worn-leather-v1.png",
+      "pepe-feudalism/assets/crown-worn-basalt-v1.png"
+    ],
+    "Class preview": [
+      "pepe-feudalism/assets/class-skills-v1.webp",
+      "pepe-feudalism/assets/class-weapons-v1.webp",
+      "pepe-feudalism/assets/class-shields-v1.webp",
+      "pepe-feudalism/assets/class-sigils-v1.webp"
+    ],
+    "Superseded": [
+      "pepe-feudalism/assets/armor-v1.png",
+      "pepe-feudalism/assets/crownhaven-v2.png",
+      "pepe-feudalism/assets/cinderford-v1.png",
+      "pepe-feudalism/assets/corrupted-citadel-v1.png",
+      "pepe-feudalism/assets/settlements-v1.png",
+      "pepe-feudalism/assets/winter-scenes-v1.png",
+      "pepe-feudalism/assets/weapons-v2.png",
+      "pepe-feudalism/assets/equipment-v1.png",
+      "pepe-feudalism/assets/shields-v1.png",
+      "pepe-feudalism/assets/residents-v1.png",
+      "pepe-feudalism/assets/mission-props-v1.png",
+      "pepe-feudalism/assets/battlefield-v2.png",
+      "pepe-feudalism/assets/forest-v1.png",
+      "pepe-feudalism/assets/moonwell-v1.png",
+      "pepe-feudalism/assets/landmarks-v1.png",
+      "pepe-feudalism/assets/regional-landmarks-v1.png",
+      "pepe-feudalism/assets/world-v1.png",
+      "pepe-one-more-launch/assets/explosion-atlas-v2.png"
+    ]
+  }
+}

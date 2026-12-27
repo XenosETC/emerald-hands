@@ -52,6 +52,7 @@ test('stationary following posts leave room for Crown at the opening position',(
 
 test('hold returns displaced soldiers to their posts and does not pursue enemies away',()=>{
  const b=regiment(['guard']),unit=allies(b)[0],enemy=b.units.find(u=>u.team===1);
+ issueOrder(b,'hold');
  const post=formationTarget(b,unit);Object.assign(unit,post);
  for(const e of b.units.filter(u=>u.team===1)){e.x=1100;e.y=250;}
  enemy.x=unit.x+30;enemy.y=unit.y;assert.equal(soldierIntent(b,unit).target,enemy);

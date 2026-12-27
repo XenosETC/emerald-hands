@@ -40,7 +40,7 @@
 
   const surface=document.querySelector('.game');let fitFrame;
   function fitBoard(){
-    const landscape=innerHeight<=520&&innerWidth>=600;
+    const landscape=matchMedia('(max-height:520px) and (min-width:510px)').matches;
     const rows=[...surface.children].filter(node=>!node.hidden&&!node.matches('.board-frame')&&getComputedStyle(node).display!=='none');
     const reserve=landscape?34:rows.reduce((height,node)=>height+node.getBoundingClientRect().height,0)+Math.max(0,rows.length)*6+34;
     const firstColumn=parseFloat(getComputedStyle(surface).gridTemplateColumns)||surface.clientWidth;

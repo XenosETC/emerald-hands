@@ -55,7 +55,30 @@ window.KekArt = (() => {
     if(pose.hurt>0){g.globalAlpha=pose.hurt*.65;box(g,-12,17,24,3,'#ee9875');}
     g.restore();
   }
-  function sky(g,s){
+  // Keep the procedural skies available while a panorama is loading or offline.
+  const skies = ['swamp', 'stormforge', 'jade-rift'].map(name => {
+    const image = new Image();
+    image.src = name + '-v1.webp';
+    return image;
+  });
+  function panorama(g,s) {
+    const image = skies[s.mission-1];
+    if (!image?.complete || !image.naturalWidth) return false;
+    // Pan through the overscan from deployment to the last checkpoint. The
+    // background always fills the view, even when the camera is held for a boss.
+    const w = Math.round(image.naturalWidth * 464 / image.naturalHeight);
+    const fraction = Math.max(0,Math.min(1,s.camera / Math.max(1,s.width-960)));
+    g.drawImage(image, -Math.round((w-960)*fraction), -16, w, 464);
+    const shade = g.createLinearGradient(0,0,0,398);
+    shade.addColorStop(0, '#03142094');
+    shade.addColorStop(.25, '#00101815');
+    shade.addColorStop(.65, '#040e2033');
+    shade.addColorStop(1, '#01111dc4');
+    g.fillStyle = shade;
+    g.fillRect(0,0,960,398);
+    return true;
+  }
+  function swampFallback(g,s){
     const fort=s.camera>2600,outpost=s.camera>1250;
     const sky=g.createLinearGradient(0,0,0,400);sky.addColorStop(0,fort?'#2d2834':outpost?'#273a43':'#142d3d');sky.addColorStop(.65,fort?'#76594b':'#52706a');sky.addColorStop(1,'#213f3d');
     g.fillStyle=sky;g.fillRect(0,0,960,480);
@@ -74,6 +97,9 @@ window.KekArt = (() => {
         box(g,x+62,base+55,3,190,'#3b6350');
       }
     }
+  }
+  function sky(g,s){
+    if (!panorama(g,s)) swampFallback(g,s);
     // Warm shafts, low mist and moving motes are deliberately behind gameplay.
     g.save();g.globalAlpha=.06;g.fillStyle='#ffe4a6';for(let i=0;i<4;i++){const x=100+i*260-s.camera*.07%260;g.beginPath();g.moveTo(x,0);g.lineTo(x+33,0);g.lineTo(x-60,398);g.lineTo(x-160,398);g.fill();}g.restore();
     for(let i=0;i<22;i++){const x=((i*83-s.camera*.4+s.time*(i%2?7:-5))%1000+1000)%1000;const y=185+(i*47%170)+Math.sin(s.time*1.5+i)*8;g.globalAlpha=.25+Math.sin(s.time*2+i)*.2;box(g,x,y,2,2,'#ffe5aa');}g.globalAlpha=1;
@@ -143,5 +169,5 @@ window.KekArt = (() => {
     if(e.recoil>.8){box(g,34,-3,12,5,'#ffd3a0');box(g,37,-1,13,2,'#fff0c4');}g.restore();
     box(g,e.x+6,e.y+7,6,4,e.cool<.35?'#ffd38a':'#c58255');
   }
-  return {actor,sky,effects,projectiles,boss,turret};
+  return {actor,sky,panorama,effects,projectiles,boss,turret};
 })();

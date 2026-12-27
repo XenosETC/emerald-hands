@@ -66,12 +66,21 @@ const art = {
   bg: new Image(),
   ship: new Image(),
   enemy: new Image(),
+  boss: document.querySelector("#vaultNode"),
   wingman: new Image(),
 };
 art.bg.src = "assets/pepe-space-unchained/space-bg.jpg";
 art.ship.src = "assets/pepe-space-unchained/pepe-ship.png";
 art.wingman.src = "assets/pepe-space-unchained/pepe-wingman-v1.png";
 art.enemy.src = "assets/pepe-space-unchained/corrupt-ship.png";
+// Reuse the briefing portrait during combat. A failed download falls back
+// to the original cruiser so the encounter always has a visible target.
+function useCruiser() {
+  art.boss.hidden = true;
+  art.boss = art.enemy;
+}
+art.boss.addEventListener("error", useCruiser, { once: true });
+if (art.boss.complete && !art.boss.naturalWidth) useCruiser();
 
 const player = {
   x: 190,
@@ -575,7 +584,8 @@ function drawWingmen() {
     ctx.shadowColor = "#79eaff";
     ctx.shadowBlur = 10;
     if (art.wingman.complete && art.wingman.naturalWidth) {
-      ctx.drawImage(art.wingman, -88, -44, 176, 88);
+      // Trim the atlas margin so the turquoise exhaust stays distinct.
+      ctx.drawImage(art.wingman, 348, 182, 1080, 520, -59, -28.5, 118, 57);
     } else {
       ctx.fillStyle = "#79eaff";
       ctx.beginPath();
@@ -609,9 +619,9 @@ function drawPlayer() {
   ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation = "screen";
-  ctx.fillStyle = "rgba(116,255,197,0.25)";
+  ctx.fillStyle = "rgba(116,255,197,0.15)";
   ctx.beginPath();
-  ctx.ellipse(player.x - 98, player.y, 82, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(player.x - 104, player.y, 34, 11, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -642,20 +652,14 @@ function drawEnemies() {
     ctx.rotate(-Math.PI / 2);
     ctx.shadowColor = e.boss ? "#d8b45f" : "#ff4f70";
     ctx.shadowBlur = e.boss ? 22 : 14;
-    const w = e.boss ? 190 : 104;
-    const h = e.boss ? 190 : 104;
-    if (art.enemy.complete && art.enemy.naturalWidth) ctx.drawImage(art.enemy, -w / 2, -h / 2, w, h);
+    const hull = e.boss && art.boss.complete && art.boss.naturalWidth ? art.boss : art.enemy;
+    const size = e.boss ? 176 : 114;
+    if (hull.complete && hull.naturalWidth) ctx.drawImage(hull, -size / 2, -size / 2, size, size);
     else {
       ctx.fillStyle = "#ff4f70";
       ctx.fillRect(-36, -28, 72, 56);
     }
     ctx.restore();
-    if (e.boss) {
-      ctx.fillStyle = "rgba(0,0,0,0.58)";
-      ctx.fillRect(W - 330, 78, 260, 10);
-      ctx.fillStyle = "#d8b45f";
-      ctx.fillRect(W - 330, 78, 260 * clamp(e.hp / e.maxHp, 0, 1), 10);
-    }
   });
 }
 

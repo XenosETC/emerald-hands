@@ -1,41 +1,11 @@
-/* The carousel and challenge board use the same in-game scenes. */
-.challenge-art {
-  position:relative; overflow:hidden; isolation:isolate; background:#061619;
-  --split:polygon(13% 0,100% 0,87% 100%,0 100%);
-}
-.challenge-art i {
-  position:absolute; inset:0 auto 0 -8%; width:43%;
-  background:var(--first) 50% 30% / cover;
-  transform:scaleX(1.01);
-}
-.challenge-art i:nth-child(2) {
-  left:28.5%; background-image:var(--second); clip-path:var(--split); z-index:1;
-}
-.challenge-art i:nth-child(3) { left:65%; background-image:var(--third); }
-.gauntlet-art {
-  --first:url("assets/pepe-tower-defense/warboss-trial-v1.webp");
-  --second:url("assets/pepe-tower-defense/tyrant-trial-v1.webp");
-  --third:url("assets/pepe-tower-defense/sovereign-trial-v1.webp");
-}
-.sprint-art {
-  --first:url("assets/pepecoin-run/stormwire-v1.webp");
-  --second:url("assets/pepecoin-run/moonwell-v1.webp");
-  --third:url("assets/pepecoin-run/emberfall-v1.webp");
-}
-.sprint-art i:nth-child(2) { background-position:64% 28%; }
-.sprint-art::after {
-  content:""; position:absolute; z-index:2; left:50%; top:52%; height:57%; aspect-ratio:1;
-  background:url("assets/pepecoin-run/lineage-coin-v1.webp") center/contain no-repeat;
-  filter:drop-shadow(0 0 11px #79ffb880) drop-shadow(0 8px 10px #000b);
-  transform:translate(-50%,-50%) rotate(9deg);
-}
+/* Both challenge paintings leave space for the title on the left. */
 .spotlight[data-mode="gauntlet"] { --highlight:#ffb65b; --shade:#b94205; }
 .spotlight[data-mode="sprint"] { --highlight:#77eaff; --shade:#006499; }
 .spotlight:has(.challenge-art) { background:linear-gradient(114deg,#051a18,#103431); }
 .spotlight:has(.challenge-art) h2 { font-size:clamp(2.05rem,4.65vw,4.45rem); }
-.spotlight .challenge-art { position:absolute; inset:0 0 0 38%; z-index:-2; border-radius:0 20px 20px 0; }
+.spotlight > .challenge-art { object-position:85% 40%; }
 .spotlight:has(.challenge-art)::before {
-  background:linear-gradient(90deg,#051817 1%,#081f1f 38%,#081f1f00 56%),linear-gradient(0deg,#03121499,transparent 29%);
+  background:linear-gradient(90deg,#030f19f0,#050e1ac9 23%,transparent 51%),linear-gradient(0deg,#03121499,transparent 22%);
 }
 
 /* Direct challenge selection, including when using the keyboard. */
@@ -44,7 +14,6 @@
   background:#0c1c1f; border-radius:0 0 19px 19px;
 }
 .hub-hero .spotlight { border-radius:19px 19px 0 0; }
-.spotlight .challenge-art { border-bottom-right-radius:0; }
 .slide-picker > button { flex:none; }
 .hub-hero .slide-positions {
   padding:0; gap:8px; width:100%; height:auto; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:none;
@@ -62,16 +31,16 @@
 [data-slide="keys"] { --preview:url("assets/emerald-arcade/key-rush-896.webp"); }
 [data-slide="rift"] { --preview:url("assets/emerald-arcade/rift-run-896.webp"); }
 [data-slide="daily"] { --preview:url("assets/emerald-arcade/daily-vault-896.webp"); }
-[data-slide="gauntlet"] { --preview:url("assets/pepe-tower-defense/sovereign-trial-v1.webp"); }
-[data-slide="sprint"] { --preview:url("assets/pepecoin-run/stormwire-v1.webp"); }
-.slide-positions button[data-slide="gauntlet"]::before { background-position:50% 28%; }
+[data-slide="gauntlet"] { --preview:url("assets/emerald-arcade/boss-gauntlet-896.webp"); }
+[data-slide="sprint"] { --preview:url("assets/emerald-arcade/secret-sprint-896.webp"); }
+.slide-positions button[data-slide="gauntlet"]::before { background-position:79% 30%; }
 .slide-positions button[data-slide]:hover { background:#193637; color:white; }
 .slide-positions button[aria-pressed="true"] { background:#104033; border-color:var(--emerald); color:#8dffcc; }
 .slide-positions button[aria-pressed="true"]::before { opacity:1; }
 
 .series-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:14px; }
 .series-card.challenge-card { display:flex; }
-.series-card .challenge-art { aspect-ratio:2.7; border-radius:15px 15px 0 0; }
+.series-card .challenge-art { width:100%; height:auto; object-fit:cover; object-position:92% center; aspect-ratio:2.7; border-radius:15px 15px 0 0; }
 .challenge-dialog .series-card .challenge-art { aspect-ratio:2.35; }
 .challenge-dialog form { z-index:1; }
 .series-card .challenge-record { margin-top:auto; }
@@ -116,7 +85,6 @@
   .record-grid { grid-template-columns:1fr; }
   .slide-positions button[data-slide] { font-size:.77rem; gap:6px; }
   .hub-hero .slide-picker, .hub-hero .slide-positions { gap:5px; }
-  .spotlight .challenge-art { left:40%; }
 }
 @media (max-width:800px) {
   .hub-hero .slide-picker { padding:7px; }
@@ -125,8 +93,9 @@
   .slide-positions button[data-slide]::before { display:none; }
 }
 @media (max-width:720px) {
-  .spotlight .challenge-art { inset:0 0 auto; height:clamp(190px,48vw,270px); border-radius:14px 14px 0 0; }
+  .spotlight .challenge-art { object-position:96% center; height:clamp(190px,48vw,270px); border-radius:14px 14px 0 0; }
   .spotlight:has(.challenge-art) { background:#092220; }
+  .spotlight[data-mode="sprint"] .challenge-art { object-position:76% center; }
   .spotlight:has(.challenge-art)::before { background:linear-gradient(0deg,#092220,transparent 40%); }
   .spotlight:has(.challenge-art) h2 { font-size:clamp(1.95rem,9vw,3.45rem); }
   .hub-hero .spotlight { border-radius:14px 14px 0 0; }

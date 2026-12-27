@@ -2099,7 +2099,7 @@ function drawPlayer() {
   ctx.strokeStyle = rim;
   ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 2); ctx.stroke();
-  ctx.rotate(player.rotation);
+  if (!reducedMotion?.matches) ctx.rotate(player.rotation);
   ctx.beginPath(); ctx.arc(0, 0, player.radius + 5, 0, Math.PI * 2);
   ctx.shadowColor = player.grounded ? "rgba(84,255,164,.55)" : "rgba(154,255,205,.7)"; ctx.shadowBlur = player.grounded ? 10 : 15;
   ctx.fillStyle = "#102d1e"; ctx.fill();
@@ -2107,7 +2107,10 @@ function drawPlayer() {
   ctx.setLineDash([4, 2]); ctx.stroke(); ctx.setLineDash([]);
   ctx.shadowBlur = 0;
   ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, Math.PI * 2); ctx.clip();
-  if (coinImage.complete && coinImage.naturalWidth) ctx.drawImage(coinImage, 94, 94, 838, 838, -player.radius, -player.radius, player.radius * 2, player.radius * 2);
+  if (coinImage.complete && coinImage.naturalWidth) {
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(coinImage, 120, 120, 784, 784, -player.radius, -player.radius, player.radius * 2, player.radius * 2);
+  }
   else { ctx.fillStyle = "#46ca72"; ctx.fillRect(-player.radius, -player.radius, player.radius * 2, player.radius * 2); }
   if (state.rushTime > 0) {
     // Eye positions match the retained coin artwork and rotate with its face.
@@ -2115,8 +2118,8 @@ function drawPlayer() {
     ctx.save(); ctx.globalAlpha = glow;
     ctx.shadowColor = "#8bff41"; ctx.shadowBlur = 12;
     ctx.fillStyle = "#a4ff5c";
-    for (const x of [-.15, .18]) {
-      ctx.beginPath(); ctx.ellipse(player.radius * x, -player.radius * .17, player.radius * .09, player.radius * .055, 0, 0, Math.PI * 2); ctx.fill();
+    for (const x of [-.35, .05]) {
+      ctx.beginPath(); ctx.ellipse(player.radius * x, -player.radius * .135, player.radius * .09, player.radius * .055, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }

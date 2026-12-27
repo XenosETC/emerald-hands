@@ -2389,12 +2389,16 @@
         ctx.restore();
       }
 
-      ctx.fillStyle = tower.level >= 3 ? "#ffd86b" : "#effff7";
-      ctx.font = "900 13px Arial";
-      ctx.textAlign = "center";
-      ctx.shadowColor = tower.level >= 3 ? "#ffd86b" : tower.color;
-      ctx.shadowBlur = 8;
-      ctx.fillText(tierCode(tower), 0, 44);
+      // The inspector always lists all paths. Keep the bare pad clean until
+      // it earns an upgrade, then give the tier code its own readable plate.
+      if (PATH_KEYS.some(key => tower.tiers[key])) {
+        ctx.fillStyle = "#041311f5";
+        ctx.beginPath();ctx.roundRect(-32,33,64,18,6);ctx.fill();
+        ctx.fillStyle = tower.level >= 3 ? "#ffd86b" : "#effff7";
+        ctx.font = "900 14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(tierCode(tower), 0, 47);
+      }
       ctx.restore();
     }
   }
@@ -2823,7 +2827,8 @@
       ctx.strokeStyle = "#163328"; ctx.lineWidth = 3; ctx.beginPath();
       ctx.moveTo(5, -28); ctx.lineTo(-6, -12); ctx.lineTo(7, 0); ctx.lineTo(-3, 13); ctx.stroke();
     }
-    ctx.translate(clamp(relicBase.x,76,W-76)-relicBase.x,0);
+    // Clear the painted crown on baked maps and the larger fallback sprite.
+    ctx.translate(clamp(relicBase.x,76,W-76)-relicBase.x,-38);
     ctx.fillStyle = "rgba(3, 12, 9, .94)"; ctx.fillRect(-72, -92, 144, 39);
     ctx.textAlign = "center"; ctx.fillStyle = "#f1df9c"; ctx.font = "bold 12px Inter, sans-serif";
     ctx.fillText("RELIC BASE", 0, -77);

@@ -191,6 +191,38 @@ h1 {
   background-color: rgba(35, 240, 156, .035);
 }
 
+/* Fit the bezel, the gem and the impact ripple to the same inscribed circle.
+   The tap target stays full height on short and tall screens alike. */
+body[data-strategy-screen="hands"] #shardButton {
+  container-type: size;
+  background: transparent;
+}
+#shardButton::before {
+  content:"";
+  position:absolute;
+  width:100cqmin;
+  aspect-ratio:1;
+  border-radius:50%;
+  pointer-events:none;
+  background: radial-gradient(circle,#10df8b30,transparent 62%),
+    url("assets/emerald-hands-dial-v1.webp") center/contain no-repeat;
+  box-shadow:0 0 36px #13ffc014;
+  z-index:-2;
+}
+body[data-strategy-screen="hands"] #shardButton img {
+  width:72cqmin;
+  height:72cqmin;
+}
+#shardButton:active::before { filter:brightness(1.35); }
+#shardButton .shard-impact {
+  inset:auto;
+  width:62cqmin;
+  height:62cqmin;
+}
+body[data-strategy-screen="hands"] .empire-art[data-event=""] {
+  background-size:cover;
+}
+
 .shard-button:focus-visible {
   outline: 2px solid var(--emerald-strong);
   outline-offset: 5px;

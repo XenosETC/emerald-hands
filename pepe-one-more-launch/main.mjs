@@ -14,7 +14,7 @@ const renderer=createWorldRenderer(),actor=createActor(),fx=new Effects(),direct
 const KEY='pepe-one-more-launch-v1';
 document.querySelector('.world-route').innerHTML=[...worlds].reverse().map(w=>`<span data-world="${w.id}" title="${w.name} · ${w.at.toLocaleString()} m"><i></i><b>${w.id==='beyond'?'THE BEYOND':w.name.replace(/^THE /,'')}</b><small>${w.end===Infinity?'ENDLESS':w.at===0?'HOME':w.at.toLocaleString()+' m'}</small></span>`).join('');
 let save=fresh();try{save=sanitize(JSON.parse(localStorage.getItem(KEY)));}catch{}
-const blast=new Image();let blastLoaded=false;blast.src='assets/explosion-atlas-v2.png';
+const blast=new Image();let blastLoaded=false;blast.src='assets/ignition-v3.webp';
 const blastReady=blast.decode().then(()=>{blastLoaded=true;return true;}).catch(()=>false);
 let flight=null,last=0,time=0,W=900,H=700,boostHeld=false,boost=0,fear=0,steer=0,drift=0,viewAlt=0;
 let reward=0,death={x:0,y:0},returnAlt=0,zone='lily',zoneAge=10,paused=false,assetsReady=false,upgradeGlow=0;
@@ -140,12 +140,19 @@ function events(){
   }
 }
 
+// Trim the uneven outer margins. Each burst keeps its painted proportions.
+const blastFrames=[
+  // Source rectangle, end time, peak size. The shockwave reaches its widest at frame four.
+  [173,148,157,189,.09,.22], [576,53,342,345,.22,.48], [1026,27,439,392,.40,.73],
+  [1,453,504,466,.70,1], [509,470,490,443,1.24,.94], [1030,491,434,394,2.7,.89]
+];
 function drawBlast(age){
   const {x,y}=death;
   if(blastLoaded&&age<2.7){
-    const index=age<.12?0:age<.4?1:age<1.2?2:3,cuts=[[0,.185],[.185,.455],[.455,.765],[.765,1]];
-    const sx=cuts[index][0]*blast.width,sw=(cuts[index][1]-cuts[index][0])*blast.width,size=Math.min(W*.8,510)*(index===0?.45:index===1?.8:1);
-    ctx.save();ctx.globalAlpha=age>1.8?clamp(1-(age-1.8)/.9):1;ctx.drawImage(blast,sx,0,sw,blast.height,x-size/2,y-size*.64,size,size);ctx.restore();
+    const [sx,sy,sw,sh,,scale]=blastFrames.find(frame=>age<frame[4]);
+    const size=Math.min(W*.84,510)*scale/Math.max(sw,sh);
+    const w=sw*size,h=sh*size;
+    ctx.save();ctx.globalAlpha=age>1.8?clamp(1-(age-1.8)/.9):1;ctx.drawImage(blast,sx,sy,sw,sh,x-w/2,y-h*.52,w,h);ctx.restore();
   }
   actor.wreck(ctx,death,age*.8,save.engine);
   if(age>.35&&age<3.2){

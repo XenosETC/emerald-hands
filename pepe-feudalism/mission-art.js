@@ -1,9 +1,12 @@
 import {missionProgress,missionHint,captiveGuarded} from './missions.js';
 
 export const missionProps=new Image();
-missionProps.src='assets/mission-props-v1.png';
-// Explicit bounds keep the tall intact totem above its atlas quadrant intact.
-const FRAMES={closed:[65,10,500,545,250],open:[675,10,560,545,235],totem:[65,565,500,665,250],rubble:[640,755,595,475,295]};
+missionProps.src='assets/mission-props-v2.webp';
+// Anchor the prison to its frame, even when the door swings out to the right.
+const FRAMES={
+ closed:[82,21,448,498,224], open:[681,24,532,521,224],
+ totem:[83,554,470,676,235], rubble:[647,832,534,400,267]
+};
 function prop(g,key,x,y,scale){
  const [sx,sy,w,h,anchor]=FRAMES[key];
  if(missionProps.complete&&missionProps.naturalWidth)g.drawImage(missionProps,sx,sy,w,h,x-anchor*scale,y-h*scale,w*scale,h*scale);

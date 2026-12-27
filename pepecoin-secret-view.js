@@ -317,7 +317,10 @@
     ctx.shadowBlur = 0;
     ctx.clip();
     if (!calm.matches) ctx.rotate(distance / 42);
-    if (coin.naturalWidth) ctx.drawImage(coin, 94,94,838,838, -42,-42,84,84);
+    if (coin.naturalWidth) {
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(coin, 120,120,784,784, -42,-42,84,84);
+    }
     ctx.restore();
     if (active.feedback > 0) {
       const hit = active.last.status === "hit";

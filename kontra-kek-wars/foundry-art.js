@@ -3,7 +3,7 @@ window.KekFoundry=(()=>{
   const box=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
   function line(g,x1,y1,x2,y2,c,w=3){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
   function fan(g,x,y,r,t){g.save();g.translate(x,y);g.rotate(t);for(let i=0;i<4;i++){g.rotate(Math.PI/2);box(g,3,-3,r,6,'#698c96');}g.restore();}
-  function background(g,s){
+  function foundryFallback(g,s){
     const sky=g.createLinearGradient(0,0,0,480);sky.addColorStop(0,'#101b32');sky.addColorStop(.6,'#31495a');sky.addColorStop(1,'#1a393e');g.fillStyle=sky;g.fillRect(0,0,960,480);
     for(let layer=0;layer<3;layer++)for(let i=-1;i<9;i++){
       const x=i*160-s.camera*(.06+layer*.08)%160,y=95+layer*57+(i%3)*19;
@@ -11,9 +11,14 @@ window.KekFoundry=(()=>{
       for(let row=0;row<5;row++)for(let col=0;col<4;col++)box(g,x+12+col*23,y+18+row*30,9,5,(row+col+i)%3?'#52757d':'#a7b999');
       box(g,x-5,y-4,120,6,'#5d7475');
     }
+  }
+  function background(g,s){
+    const painted = KekArt.panorama(g,s);
+    if (!painted) foundryFallback(g,s);
     g.save();g.translate(-s.camera,0);
     for(let i=0;i<22;i++){
       const x=i*225;if(x<s.camera-250||x>s.camera+1100)continue;
+      if (painted && i%3!==0) continue;
       box(g,x,255,145,143,'#244149');box(g,x+4,258,137,8,'#66878a');
       box(g,x+15,276,42,56,'#152e3b');fan(g,x+36,304,16,s.time*4+i);
       box(g,x+73,275,57,48,'#193540');

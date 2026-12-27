@@ -323,10 +323,38 @@ body[data-strategy-screen="satoshi"] #genesisStar {
   min-height:0;
 }
 .click-stage .star-corona, .click-stage::before, .click-stage::after { max-height:98%; }
-@container router (max-height:130px) {
+/* Keep a native, usable button while the minted face loads or when art is blocked. */
+body[data-strategy-screen="satoshi"] #genesisStar {
+  width:min(194px,91cqmin) !important;
+  border:0;
+  padding:0;
+  background:radial-gradient(circle,#5d2a17 45%,#c9772c 60%,#542615 67%,transparent 69%);
+  box-shadow:0 0 28px #d87d3380,0 0 85px #ff901d36;
+}
+#genesisStar .bitcoin-mark {
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  font-size:min(4.2rem,40cqmin); color:#ffdaa2;
+}
+#genesisStar .bitcoin-mark::after {
+  content:""; position:absolute; inset:0;
+  background:center / contain no-repeat url("assets/satoshi-system/routing-coin-v1.png");
+}
+.click-stage #genesisStar strong {
+  position:absolute; bottom:4%; padding:4px min(12px,6cqmin);
+  color:#fff0c6; font-size:clamp(.55rem,6.5cqmin,.72rem);
+  background:linear-gradient(#482515,#22120a); border:1px solid #fdb061;
+  border-radius:6px; box-shadow:0 2px 5px #1b0a06a8; white-space:nowrap;
+}
+#genesisStar small {
+  position:absolute; top:calc(100% + 12px); color:#f2c18a;
+  white-space:nowrap; letter-spacing:.04em;
+}
+@container router (max-height:260px) {
   #genesisStar small { display:none; }
-  #genesisStar .bitcoin-mark { font-size:min(2.1rem,38cqh); }
-  #genesisStar strong { font-size:.55rem; }
+}
+@container router (max-height:112px) or (max-width:112px) {
+  .click-stage #genesisStar strong { padding:2px 4px; bottom:0; letter-spacing:0; }
 }
 @media (max-height:540px) and (min-width:500px) {
   body[data-strategy-screen="satoshi"] .system-shell .hero-grid {
@@ -355,6 +383,12 @@ body[data-strategy-screen="satoshi"] #genesisStar {
   body[data-strategy-screen="satoshi"] .system-header .system-nav { margin:0; }
   body[data-strategy-screen="satoshi"] .system-shell .strategy-screen-tools { flex-wrap:nowrap; }
   body[data-strategy-screen="satoshi"] .system-shell .strategy-next-step { flex:1; }
+}
+@media (max-height:355px) and (min-width:500px) {
+  .system-shell .hero-grid .quick-stats { gap:1px; line-height:1.05; }
+  .system-shell .hero-grid .quick-stats>div { padding:2px!important; }
+  .system-shell .hero-grid .primary-balance { line-height:1.05; gap:2px; }
+  .system-shell .hero-grid .primary-balance>span { font-size:1.12rem!important; }
 }
 
 .save-recovery{padding:0 18px;background:#17140e;color:#d3bfa3;border-bottom:1px solid #b88a4933;font-size:.78rem}.save-recovery summary{min-height:44px;padding:12px 0;cursor:pointer}.save-recovery p{line-height:1.5}.save-recovery button{min-height:44px;padding:10px 14px;margin-bottom:12px;border:1px solid #d2a66c;border-radius:8px;background:#2b2116;color:#f0d3aa;cursor:pointer}.save-recovery button:disabled{opacity:.4;cursor:not-allowed}

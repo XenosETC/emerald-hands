@@ -42,15 +42,17 @@ background.src = "assets/emerald-galactic-heroes/space-background.png";
 const sprites = new Image();
 sprites.src = "assets/emerald-galactic-heroes/sprite-sheet.png";
 
+// Painted bounds, including the meteor tail, shield point and engine glow.
+// The last value scales visible height. Width follows the source silhouette.
 const spriteMap = {
-  hero: { sx: 0, sy: 96, sw: 374, sh: 560, dw: 1.18, dh: 1.58 },
-  fighter: { sx: 360, sy: 140, sw: 250, sh: 500, dw: 1, dh: 1.5 },
-  boss: { sx: 628, sy: 82, sw: 312, sh: 570, dw: 1.08, dh: 1.52 },
-  meteor: { sx: 948, sy: 154, sw: 286, sh: 380, dw: 1.12, dh: 1 },
-  heroLaser: { sx: 92, sy: 712, sw: 188, sh: 408, dw: 0.48, dh: 1.75 },
-  enemyLaser: { sx: 440, sy: 716, sw: 112, sh: 376, dw: 0.55, dh: 1.85 },
-  shield: { sx: 640, sy: 740, sw: 300, sh: 304, dw: 1, dh: 1 },
-  bomb: { sx: 946, sy: 742, sw: 278, sh: 338, dw: 0.92, dh: 1.06 },
+  hero:       [10, 136, 353, 530, 1.23],
+  fighter:    [368, 232, 245, 362, 1.27],
+  boss:       [640, 118, 312, 534, 1.45],
+  meteor:     [967, 258, 261, 365, 1.18],
+  heroLaser:  [129, 705, 114, 425, 1.62],
+  enemyLaser: [424, 711, 125, 420, 1.58],
+  shield:     [606, 748, 321, 382, 1.21],
+  bomb:       [948, 755, 244, 351, 1.18],
 };
 const weaponThresholds = Object.freeze([
   {wave:2,score:5000}, {wave:3,score:16000}, {wave:4,score:36000},
@@ -920,16 +922,7 @@ function drawStars() {
 }
 
 function drawSprite(type, x, y, size, rotation) {
-  if (!sprites.complete || sprites.naturalWidth === 0) return;
-  const sprite = spriteMap[type];
-  if (!sprite) return;
-  const dw = size * (sprite.dw || 1);
-  const dh = size * (sprite.dh || 1);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-  ctx.drawImage(sprites, sprite.sx, sprite.sy, sprite.sw, sprite.sh, -dw / 2, -dh / 2, dw, dh);
-  ctx.restore();
+  drawSpriteToContext(ctx, type, x, y, size, rotation);
 }
 
 function drawEnemyShot(shot) {
@@ -947,7 +940,6 @@ function drawEnemyShot(shot) {
 }
 
 function drawAssetGuide() {
-  if (!sprites.complete || sprites.naturalWidth === 0) return;
   document.querySelectorAll("[data-sprite]").forEach((preview) => {
     const previewCtx = preview.getContext("2d");
     const type = preview.dataset.sprite;
@@ -959,7 +951,7 @@ function drawAssetGuide() {
       drawSpriteToContext(previewCtx, "hero", -18, 3, 28, 0);
       drawSpriteToContext(previewCtx, "hero", 18, 3, 28, 0);
     } else {
-      drawSpriteToContext(previewCtx, type, 0, 0, size, type === "fighter" || type === "boss" ? Math.PI : 0);
+      drawSpriteToContext(previewCtx, type, 0, 0, size, ["fighter", "boss", "meteor", "enemyLaser"].includes(type) ? Math.PI : 0);
     }
     previewCtx.restore();
   });
@@ -968,12 +960,48 @@ function drawAssetGuide() {
 function drawSpriteToContext(targetCtx, type, x, y, size, rotation) {
   const sprite = spriteMap[type];
   if (!sprite) return;
-  const dw = size * (sprite.dw || 1);
-  const dh = size * (sprite.dh || 1);
+  const [sx, sy, sw, sh, scale] = sprite;
+  const dh = size * scale;
+  const dw = dh * sw / sh;
+  const loaded = sprites.complete && sprites.naturalWidth > 0;
   targetCtx.save();
   targetCtx.translate(x, y);
   targetCtx.rotate(rotation);
-  targetCtx.drawImage(sprites, sprite.sx, sprite.sy, sprite.sw, sprite.sh, -dw / 2, -dh / 2, dw, dh);
+  if (type === "fighter" || type === "boss") {
+    targetCtx.shadowColor = type === "boss" ? "#ffab54" : "#bc83ff";
+    targetCtx.shadowBlur = 13;
+  }
+  if (loaded) targetCtx.drawImage(sprites, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
+  // The painted enemy bolt is nearly transparent on black. Give its core the
+  // same violet warning color in the guide and on the firing lane.
+  if (!loaded || type === "enemyLaser") {
+    const ship = type === "hero" || type === "fighter" || type === "boss";
+    const colors = {
+      hero:"#45ffc6", heroLaser:"#75ffc8", fighter:"#cb80ff", boss:"#ffb862",
+      meteor:"#fa4642", enemyLaser:"#bb60ff", shield:"#5ecfff", bomb:"#ffdd5b",
+    };
+    targetCtx.fillStyle = colors[type];
+    targetCtx.strokeStyle = "#fff4ff";
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, -dh * .46);
+    targetCtx.lineTo(dw * .46, ship ? dh * .40 : 0);
+    targetCtx.lineTo(0, dh * (ship ? .17 : .46));
+    targetCtx.lineTo(-dw * .46, ship ? dh * .40 : 0);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+    if (type === "enemyLaser") {
+      targetCtx.fillStyle = "#fff4ff";
+      targetCtx.fillRect(-2, -dh * .21, 4, dh * .42);
+    }
+    if (!loaded && (type === "shield" || type === "bomb")) {
+      targetCtx.fillStyle = "#052326";
+      targetCtx.textAlign = "center";
+      targetCtx.font = "900 24px system-ui";
+      targetCtx.fillText(type === "shield" ? "+" : "B", 0, 8);
+    }
+  }
   targetCtx.restore();
 }
 
@@ -1200,6 +1228,7 @@ sprites.addEventListener("load", () => {
   draw();
   drawAssetGuide();
 });
+sprites.addEventListener("error", drawAssetGuide);
 if (sprites.complete) drawAssetGuide();
 const flightParams = new URLSearchParams(window.location?.search);
 const expertLink = flightParams.get('mode') === 'expert' ||

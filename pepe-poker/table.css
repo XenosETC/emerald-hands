@@ -336,6 +336,27 @@ main {
   height: 100%;
   object-fit: contain;
 }
+/* The printed corner values shrink below 5px at the table. Use a live index
+   above the painted portrait, without adding any data to hidden cards. */
+.card[data-face] {
+  container-type:inline-size;
+  background:#f8ebcb;
+  outline:1px solid #b88e47;
+  outline-offset:-1px;
+}
+.card[data-face] img {
+  clip-path:inset(20% 8% round 4px);
+  transform:translateY(12%);
+}
+.card[data-face]::after {
+  content:attr(data-face);
+  position:absolute; inset:0 0 auto;
+  display:grid; place-items:center;
+  height:33%; color:#172822;
+  font:bold clamp(9px,39cqw,26px)/1 Georgia,serif;
+  letter-spacing:-.035em;
+}
+.card:is([data-suit=h],[data-suit=d])::after { color:#ac202b; }
 .card.empty {
   border: 1px solid #d0bd7a5c;
   background: #0d2c2173;

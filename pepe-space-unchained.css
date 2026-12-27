@@ -155,6 +155,32 @@ canvas { display: block; width: 100%; height: 100%; }
   cursor: pointer;
 }
 .overlay small { margin-top: 13px; color: #95b4a6; }
+#gameOverlay { justify-content:safe center; }
+.vault-duel, #flightReport:empty { display:none; }
+@container flight (min-height:300px) {
+  #gameOverlay:has(#flightReport:empty):has(#vaultNode:not([hidden])) .vault-duel {
+    display:flex; align-items:center; justify-content:space-between;
+    width:min(95%,600px); height:clamp(60px,22cqh,182px); margin-bottom:12px;
+    background:radial-gradient(closest-side,#31d79e38,transparent);
+  }
+  .vault-duel img:first-child { width:60%; height:100%; object-fit:contain; filter:drop-shadow(0 0 12px #37f8a75c); }
+  #vaultNode { width:38%; height:95%; object-fit:contain; transform:rotate(-90deg); filter:drop-shadow(0 0 14px #ec336780); }
+}
+@container flight (max-height:439px) {
+  #gameOverlay { padding:8px; }
+  #gameOverlay .eyebrow, #gameOverlay > small { display:none; }
+  #gameOverlay #overlayText { margin:4px 0 10px; line-height:1.28; font-size:.76rem; }
+  #gameOverlay h1 { margin:2px 0; font-size:1.22rem; }
+}
+@container flight (max-height:195px) and (min-width:500px) {
+  #gameOverlay {
+    display:grid; grid-template-columns:1fr 155px; align-content:safe center;
+    gap:4px 12px; text-align:left;
+  }
+  #gameOverlay #overlayTitle, #gameOverlay #overlayText, #gameOverlay #flightReport { grid-column:1; margin:0; }
+  #gameOverlay #startButton { grid-area:1 / 2 / 3; min-width:0; }
+}
+.stage-wrap:has(#gameOverlay:not(.is-hidden)) :is(.hud,#missionPill) { visibility:hidden; }
 
 @media (max-width: 760px) {
   .game-shell { padding-left: 0; padding-right: 0; }

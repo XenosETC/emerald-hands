@@ -82,7 +82,13 @@ export class Renderer {
     ctx.fillStyle='#0b161920';ctx.fillRect(0,GROUND,WIDTH,130);ctx.strokeStyle=w.color+'35';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,GROUND+2);ctx.lineTo(WIDTH,GROUND+2);ctx.stroke();
     if(p.domain){const elapsed=p.domain.elapsed,rise=Math.min(1,Math.max(0,(elapsed-.25)/.6)),fade=Math.min(1,(2.4-elapsed)/.65),opacity=rise*fade;ctx.save();ctx.fillStyle='#021009';ctx.globalAlpha=this.reduced?.1:.2;ctx.fillRect(this.camera,-this.floorOffset,sw,sh);ctx.restore();const spirit=this.art['kek-domain-spirit-v1'];if(spirit){ctx.save();ctx.globalAlpha=opacity*(this.reduced?.35:.58);const height=Math.min(sh*.76,520),width=height*spirit.width/spirit.height;const visual=domainVisual(elapsed,this.reduced);if(visual.fragmented){ctx.drawImage(spirit,p.x-width/2,GROUND-height,width,height);for(let row=0;row<8;row++)for(let col=0;col<6;col++){const f=domainFragment(col,row,visual.dissolve);ctx.save();ctx.globalAlpha=visual.opacity*.8;ctx.fillStyle='#b1ffcc';ctx.translate(p.x-width/2+(col+.5)*width/6+f.x,GROUND-height+(row+.5)*height/8+f.y);ctx.rotate(col*.7+row);const radius=3+(row+col)%4;ctx.beginPath();ctx.moveTo(0,-radius*2);ctx.lineTo(radius,0);ctx.lineTo(0,radius*2);ctx.lineTo(-radius,0);ctx.closePath();ctx.fill();ctx.restore();}}else ctx.drawImage(spirit,p.x-width/2,GROUND-height,width,height);ctx.restore();}ctx.save();ctx.strokeStyle='#88ffc0';ctx.globalAlpha=Math.max(.15,opacity)*.8;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,GROUND+3,420*rise,20,0,0,Math.PI*2);ctx.stroke();if(!this.reduced){for(let i=0;i<12;i++){const x=p.x+Math.sin(i*2.4)*370*rise;ctx.globalAlpha=opacity*.35;ctx.beginPath();ctx.moveTo(x,GROUND);ctx.lineTo(x,GROUND-60-(i%4)*25);ctx.stroke();}}if(impact?.alpha>0){ctx.globalAlpha=impact.alpha;ctx.strokeStyle='#d0ffe1';ctx.lineWidth=4*(1-impact.ripple)+1;ctx.beginPath();ctx.ellipse(p.x,GROUND+3,50+370*impact.ripple,5+16*impact.ripple,0,0,Math.PI*2);ctx.stroke();}ctx.restore();if(!showcase)label(ctx,'KEK DOMAIN',p.x,GROUND-Math.min(sh*.76,520)-15,'#b8ffdb',15);}
     for(let i=0;i<0;i++){const x=((i*173+t*(s.world==='frozen'?13:5))%WIDTH),y=(i*83+t*(s.world==='frozen'?19:-7))%680;ctx.globalAlpha=.14+Math.sin(t+i)*.09;ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(x,y,s.world==='frozen'?1.8:1.1,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-    if(!emptyMap){if(s.world==='academy'){this.mentor(ctx,t);this.dummy(ctx,s,t);label(ctx,'TRAINING COURT',870,GROUND+45,'#adbbab',11);label(ctx,'Practice three cuts · J',870,GROUND+65,'#809d9e',10);}
+    if(!emptyMap){if(s.world==='academy'){
+      // The short landscape HUD occupies the pavement below the dummy.
+      const compact=this.canvas.clientWidth<950||this.canvas.clientHeight<530;
+      const labelSize=compact?Math.min(28,Math.max(14,Math.round(10*sw/this.canvas.clientWidth))):12;
+      this.mentor(ctx,t,labelSize);this.dummy(ctx,s,t,labelSize);
+      if(!compact){label(ctx,'TRAINING COURT',870,GROUND+45,'#adbbab',11);label(ctx,'Practice three cuts · J',870,GROUND+65,'#809d9e',10);}
+    }
     else {if(s.zone==='arena'){if(!showcase)label(ctx,s.world==='temple'?'INNER SANCTUARY':w.boss.toUpperCase()+' · GUARDIAN ARENA',1700,GROUND-(s.world==='temple'?395:330),w.color,16);}else if(!showcase){glow(ctx,1360,GROUND-90,80,w.color,.3);drawSprite(ctx,this.art['item-atlas'],2,1,4,3,1360,GROUND-35,95);label(ctx,s.discoveries.includes(s.world)?'ECHO ATTUNED':'E · ATTUNE SHRINE',1360,GROUND-145,w.color,11);}for(const e of s.enemies)this.enemy(ctx,e,t,w);const labels=enemyLabelLayout(s.enemies,GROUND);for(const e of s.enemies)if(!e.dead&&!showcase)this.enemyReadout(ctx,e,w,labels.get(e.id));}}
     if(!emptyMap&&!showcase)for(const portal of realmPortals(s))this.gate(ctx,portal.x,t,portal.locked?'#78838a':w.color,portal.title,portal.prompt);
     for(const r of s.rifts||[])drawRift(ctx,r,GROUND,this.reduced,this.art['kek-rift-eruptions-v1']);
@@ -101,8 +107,19 @@ export class Renderer {
     ctx.restore();this.weather.draw(ctx,s,this.camera,sh*.82,sw,true,this.reduced);if(impact?.flash>0){ctx.save();ctx.globalAlpha=impact.flash;ctx.fillStyle='#baffd5';ctx.fillRect(0,0,sw,sh);ctx.restore();}if(riftView.flash){ctx.save();ctx.globalAlpha=riftView.flash;ctx.fillStyle='#d9ffe8';ctx.fillRect(0,0,sw,sh);ctx.restore();}if(this.worldFade>0){ctx.globalAlpha=this.worldFade;ctx.fillStyle='#09131c';ctx.fillRect(0,0,sw,sh);ctx.globalAlpha=1;}
     ctx.restore();
   }
-  mentor(ctx,t){const im=this.art.mentor;const size=210,width=size*im.width/im.height;ctx.save();drawSprite(ctx,im,0,0,1,1,490,GROUND,size);ctx.restore();glow(ctx,490,GROUND-170,40,'#ffcd8b',.15);label(ctx,'MASTER GORIBBIT',490,GROUND-230,'#e5d5af',12);label(ctx,'Sword sage · E to speak',490,GROUND-212,'#a6b9b4',10);}
-  dummy(ctx,s,t){const x=870,im=this.art.effigy,size=200,width=size*im.width/im.height;ctx.save();ctx.translate(x,GROUND);const flash=s.enemies[0]?.hitFlash||0;ctx.rotate(flash>0?Math.sin(t*60)*.05:0);const a=ANCHORS.effigy[0];ctx.drawImage(im,-a.x*size,-a.y*size,size,size);ctx.restore();if(flash>0)glow(ctx,x,GROUND-95,65,'#efd59b',flash);label(ctx,`${s.training} / 3 CUTS`,x,GROUND-215,'#dbcaa5',12);}
+  mentor(ctx,t,labelSize){
+    drawSprite(ctx,this.art.mentor,0,0,1,1,490,GROUND,210);
+    glow(ctx,490,GROUND-170,40,'#ffcd8b',.15);
+    label(ctx,'MASTER GORIBBIT',490,GROUND-230,'#fff0c6',labelSize);
+    if(labelSize===12)label(ctx,'Sword sage · E to speak',490,GROUND-212,'#c4d8d3',10);
+  }
+  dummy(ctx,s,t,labelSize){
+    const x=870,im=this.art.effigy,size=200,flash=s.enemies[0]?.hitFlash||0;
+    ctx.save();ctx.translate(x,GROUND);ctx.rotate(flash>0?Math.sin(t*60)*.05:0);
+    const a=ANCHORS.effigy[0];ctx.drawImage(im,-a.x*size,-a.y*size,size,size);ctx.restore();
+    if(flash>0)glow(ctx,x,GROUND-95,65,'#efd59b',flash);
+    label(ctx,`${s.training} / 3 CUTS`,x,GROUND-215,'#ffe4b0',labelSize);
+  }
   gate(ctx,x,t,color,text,prompt='E · CROSS THE VEIL'){
     const locked=color==='#78838a',active=locked?.15:1,im=this.art[PORTAL_ART];
     ctx.save();ctx.translate(x,GROUND);ctx.fillStyle='#01070b88';ctx.beginPath();ctx.ellipse(0,3,95,12,0,0,Math.PI*2);ctx.fill();

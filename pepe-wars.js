@@ -26,6 +26,10 @@
   const W = canvas.width;
   const H = canvas.height;
   const LANE_Y = 472;
+  // Combat is resolved along X. Give the miners a separate foreground strip
+  // and seat the crystal to the right of its worker, clear of the marching line.
+  const MINE_Y = LANE_Y + 130;
+  const ORE_OFFSET = 35;
   const STORAGE_KEY = "pepe-wars-best-v1";
 
   const assets = {
@@ -222,9 +226,9 @@
   function resetDeposits() {
     shardDeposits.length = 0;
     shardDeposits.push(
-      { id: "near", x: 216, y: LANE_Y + 34, amount: 170, max: 170, pulse: 0, sprite: "depositSmall", size: 112 },
-      { id: "mid", x: 318, y: LANE_Y + 26, amount: 230, max: 230, pulse: 0, sprite: "depositMedium", size: 142 },
-      { id: "deep", x: 438, y: LANE_Y + 38, amount: 310, max: 310, pulse: 0, sprite: "depositLarge", size: 168 },
+      { id: "near", x: 216, y: MINE_Y, amount: 170, max: 170, pulse: 0, sprite: "depositSmall", size: 58 },
+      { id: "mid", x: 318, y: MINE_Y, amount: 230, max: 230, pulse: 0, sprite: "depositMedium", size: 70 },
+      { id: "deep", x: 438, y: MINE_Y, amount: 310, max: 310, pulse: 0, sprite: "depositLarge", size: 80 },
     );
   }
 
@@ -301,9 +305,9 @@
       state.shards += mined;
       state.income += 0.02;
       state.score += mined * 6;
-      floaters.push({ x: deposit.x, y: deposit.y - 62, text: `+${mined}`, color: "#74ffc5", life: 0.65 });
+      floaters.push({ x: deposit.x + ORE_OFFSET, y: deposit.y - 62, text: `+${mined}`, color: "#74ffc5", life: 0.65 });
       projectiles.push({
-        x: deposit.x,
+        x: deposit.x + ORE_OFFSET,
         y: deposit.y - 40,
         tx: unit.x,
         ty: unit.y - 48,
@@ -546,12 +550,16 @@
   function drawBackground() {
     ctx.fillStyle = "#03100c";
     ctx.fillRect(0, 0, W, H);
-    if (assets.arena.complete) {
+    if (assets.arena.complete && assets.arena.naturalWidth) {
       ctx.drawImage(assets.arena, 0, 0, W, H);
     }
     ctx.save();
-    ctx.fillStyle = "rgba(1, 6, 5, 0.22)";
-    ctx.fillRect(0, LANE_Y + 54, W, H - LANE_Y);
+    const shade = ctx.createLinearGradient(0, LANE_Y - 210, 0, MINE_Y + 30);
+    shade.addColorStop(0, "rgba(2,8,8,0)");
+    shade.addColorStop(.55, "rgba(2,8,8,.6)");
+    shade.addColorStop(1, "rgba(2,8,8,.18)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, LANE_Y - 210, W, H - LANE_Y + 210);
     ctx.strokeStyle = "rgba(216, 180, 95, 0.34)";
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -585,14 +593,16 @@
     ctx.fill();
     }
     ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(1,8,6,.9)";
+    ctx.fillRect(-60, 72, 120, 38);
     ctx.fillStyle = "#effff7";
-    ctx.font = "900 14px Arial";
+    ctx.font = "900 16px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(label, 0, 92);
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.fillRect(-54, 76, 108, 8);
+    ctx.fillText(label, 0, 91);
+    ctx.fillStyle = "#26352d";
+    ctx.fillRect(-54, 97, 108, 7);
     ctx.fillStyle = color;
-    ctx.fillRect(-54, 76, 108 * clamp(hp / 1000, 0, 1), 8);
+    ctx.fillRect(-54, 97, 108 * clamp(hp / 1000, 0, 1), 7);
     ctx.restore();
   }
 
@@ -601,20 +611,22 @@
     for (const deposit of shardDeposits) {
       const ratio = clamp(deposit.amount / deposit.max, 0, 1);
       const sprite = assets[deposit.sprite];
-      const glow = 10 + ratio * 22 + deposit.pulse * 26;
+      const glow = ratio * 12 + deposit.pulse * 14;
       ctx.save();
-      ctx.translate(deposit.x, deposit.y);
+      ctx.translate(deposit.x + ORE_OFFSET, deposit.y);
       ctx.globalAlpha = 0.38 + ratio * 0.62;
       ctx.shadowColor = "#74ffc5";
       ctx.shadowBlur = glow;
-      const scale = 0.78 + ratio * 0.28 + deposit.pulse * 0.12;
+      ctx.save();
+      const scale = 0.78 + ratio * 0.22 + deposit.pulse * 0.08;
       ctx.scale(scale, scale);
-      if (sprite?.complete) {
+      if (sprite?.complete && sprite.naturalWidth) {
         const aspect = sprite.naturalWidth / sprite.naturalHeight || 1;
         const h = deposit.size;
         const w = h * aspect;
-        ctx.drawImage(sprite, -w / 2, -h + 38, w, h);
+        ctx.drawImage(sprite, -w / 2, -h + 3, w, h);
       } else {
+        ctx.translate(0,-32);
         ctx.fillStyle = ratio > 0 ? "#74ffc5" : "#384b42";
         ctx.beginPath();
         ctx.moveTo(0, -42);
@@ -625,11 +637,12 @@
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
       ctx.shadowBlur = 0;
       ctx.fillStyle = "rgba(1, 8, 6, 0.72)";
-      ctx.fillRect(-38, 42, 76, 7);
+      ctx.fillRect(-29, 7, 58, 6);
       ctx.fillStyle = "#74ffc5";
-      ctx.fillRect(-38, 42, 76 * ratio, 7);
+      ctx.fillRect(-29, 7, 58 * ratio, 6);
       ctx.restore();
     }
     ctx.restore();
@@ -639,7 +652,7 @@
     const spec = unit.side === "friendly" ? unitTypes[unit.type] : enemyTypes[unit.type];
     const sprite = unit.side === "friendly" ? assets[unit.type] : assets[spec.sprite];
     const dir = unit.side === "friendly" ? 1 : -1;
-    const size = unit.side === "friendly" ? (unit.type === "miner" ? 96 : unit.type === "brawler" ? 104 : 108) : unit.type === "brute" ? 136 : unit.type === "runner" ? 104 : 96;
+    const size = unit.side === "friendly" ? (unit.type === "miner" ? 78 : unit.type === "brawler" ? 104 : 108) : unit.type === "brute" ? 136 : unit.type === "runner" ? 104 : 96;
     const walk = Math.sin(unit.stepTimer);
     const runBob = unit.action === "run" ? walk * 5 : 0;
     const gatherBob = unit.action === "gather" ? Math.sin(state.elapsed * 8 + unit.x) * 4 : 0;
@@ -648,6 +661,8 @@
     const squash = unit.action === "run" ? 1 + Math.abs(walk) * 0.035 : unit.action === "attack" ? 1.06 : 1;
     const stretch = unit.action === "run" ? 1 - Math.abs(walk) * 0.025 : unit.action === "attack" ? 0.96 : 1;
     ctx.save();
+    ctx.fillStyle = "#020906bb";
+    ctx.beginPath();ctx.ellipse(unit.x,unit.y+3,size*.36,8,0,0,Math.PI*2);ctx.fill();
     ctx.translate(unit.x + dir * attackLunge + hitKick, unit.y + runBob + gatherBob);
     if (dir < 0) ctx.scale(-1, 1);
     ctx.rotate(unit.action === "run" ? walk * 0.035 : unit.action === "attack" ? -0.08 : 0);
@@ -655,7 +670,7 @@
     ctx.globalAlpha = unit.hp > 0 ? 1 : 0.5;
     ctx.shadowColor = unit.side === "friendly" ? "#39ff9a" : "#ff4d6d";
     ctx.shadowBlur = 10 + unit.hitFlash * 18;
-    if (sprite?.complete) {
+    if (sprite?.complete && sprite.naturalWidth) {
       const aspect = sprite.naturalWidth / sprite.naturalHeight || 1;
       const drawW = size * aspect;
       ctx.drawImage(sprite, -drawW / 2, -size * 0.92, drawW, size);

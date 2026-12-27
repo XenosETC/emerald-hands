@@ -7,12 +7,16 @@ window.KekScenery=(g,s)=>{
     if(x<1650){
       // Broad swamp ferns, hanging vines and wet roots.
       box(x,345,5,53,'#668850');for(let j=0;j<5;j++){box(x-32+j*6,354+j*7,35-j*4,4,'#749158');box(x+4,354+j*7,32-j*4,4,'#4c744c');}
-      const sway=Math.sin(s.time*1.6+i)*3;
-      box(x+53+sway,70,3,150+i%4*22,'#496a40');for(let j=0;j<4;j++)box(x+49+sway,95+j*28,10,5,'#66804a');
-      // Small waterfalls and reflected light break up the swamp's flat ground.
-      if(i%4===1){box(x+83,185,19,213,'#315e5b');for(let j=0;j<5;j++)box(x+85+j*3,185+(s.time*85+j*31)%190,2,22,'#81ad9c');}
+      // Hanging tendrils originate at the canopy instead of mid-air.
+      if(i%4===1) {
+        const sway=Math.sin(s.time*1.6+i)*2;
+        const length=72+((i*23)%86);
+        box(x+53,0,3,length,'#264c40');
+        for(let j=12;j<length;j+=20)box(x+49+sway,j,10,4,'#3b6954');
+      }
     }else if(x<3200){
       // Occupied outpost: ruined windows, broken roofs and warning stripes.
+      if(i%3===1)continue;
       box(x,225,104,173,'#354c47');box(x+7,233,90,155,'#40564c');
       for(let j=0;j<3;j++){box(x+16+j*28,251,17,38,'#172f2e');box(x+16+j*28,250,17,3,'#839275');}
       box(x-8,219,120,9,'#7d8770');box(x+22,325,30,73,'#203731');box(x+64,329,24,18,'#af9b5b');

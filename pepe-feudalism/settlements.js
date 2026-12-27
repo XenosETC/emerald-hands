@@ -8,8 +8,32 @@ export function settlementTheme(node){
   if(['castle','fortress'].includes(node?.kind))return 'castle';
   return node?.id==='home'?'capital':'village';
 }
+// Painted thresholds in 1200 x 640 world units. Keep them independent of CSS scaling.
+// Rows contain the hall, barracks, smithy hearth, quest board and exit in that order.
+const entrances = {
+  capital:       [[600,150],[272,310],[1020,275],[568,405],[1010,528]],
+  port:          [[648,140],[344,316],[970,288],[530,470],[1008,520]],
+  village:       [[603,165],[275,316],[998,298],[505,451],[996,526]],
+  castle:        [[607,174],[275,306],[990,302],[510,460],[1023,532]],
+  frontier:      [[607,173],[186,336],[1019,304],[532,440],[1023,526]],
+  winterCastle:  [[607,175],[281,300],[964,274],[540,447],[1048,512]],
+  winterVillage: [[611,165],[260,340],[982,290],[504,460],[1020,512]],
+  corrupted:     [[601,162],[255,304],[950,297],[548,442],[1006,524]]
+};
+
 export function settlementLandmarks(node){
   const theme=settlementTheme(node);
   const names={frontier:['Frontier Hall','Ashroad Barracks','Emberworks Forge','Scout Quest Board','Basalt Gate'],winterVillage:['Frostford Hall','Northern Barracks','Hearth Smithy','Winter Quest Board','Pine Gate'],winterCastle:['Wintercrown Hall','Snowguard Barracks','Royal Forge','Castle Quest Board','Mountain Gate'],corrupted:['Ashfang Citadel','Basalt Barracks','Cinder Forge','Citadel Quest Board','Blackstone Gate'],capital:['Crown Hall','Reed Barracks','Ember Forge','Quest Board','March Gate'],port:['Harbormaster','Marine Barracks','Shipwright Forge','Dockside Quest Board','Coastal Gate'],village:['Village Hall','Militia Barracks','Village Smithy','Village Quest Board','Forest Gate'],castle:['Royal Keep','Castle Barracks','Castle Forge','Courtyard Quest Board','Great Gate']}[theme];
-  return ['castle','barracks','forge','market','gate'].map((id,i)=>({id,name:names[i],x:[600,300,864,564,996][i],y:[147,314,320,461,531][i]}));
+  return ['castle','barracks','forge','market','gate'].map((id,i)=>({id,name:names[i],x:entrances[theme][i][0],y:entrances[theme][i][1]}));
+}
+
+// Both the painted entrance and the entire caption are clickable.
+export function landmarkAt(node,p) {
+  return settlementLandmarks(node).find(({x,y}) =>
+    Math.abs(x-p.x) <= 89 && p.y >= y-63 && p.y <= y+86);
+}
+
+export function serviceDestination(place) {
+  const offset = place.id === 'questgiver' ? 0 : 60;
+  return {x:Math.min(1040,place.x), y:Math.max(275,Math.min(555,place.y+offset))};
 }

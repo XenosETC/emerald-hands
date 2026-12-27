@@ -114,6 +114,12 @@
   // retains its authored ratio, with letterboxing outside that box.
   document.querySelectorAll('main canvas').forEach(canvas => {
     const slot = document.createElement('div'); slot.className = 'strategy-canvas-slot'; canvas.before(slot); slot.append(canvas);
+    // The expedition adapts its camera to the slot. Keep sector names anchored
+    // inside this view, even with the instrument panel to its right.
+    if (kind === 'rocket') {
+      slot.append(document.querySelector('#sectorTransition'));
+      return;
+    }
     if (kind === 'wars') {
       const field = document.createElement('div'); field.className = 'strategy-war-field'; slot.before(field);
       field.append(document.querySelector('.hud'),slot,document.querySelector('#gameOverlay'));

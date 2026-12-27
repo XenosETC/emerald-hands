@@ -50,6 +50,32 @@ body:not(:has(.studio)){height:100dvh;min-height:0}.stage-shell>.controls,.stage
 
 .stage-top{height:44px}.stage-top #pause,.masthead #sound{min-height:44px}.veil button{min-height:44px}.journal-launch button{min-width:44px;min-height:44px}
 
+/* The loading and title screens share the original academy illustration. The
+   first in-game frame, including labels and touch controls, starts after entry. */
+#intro {
+  background:linear-gradient(90deg,#071018ef,#071018ab 35%,#0710180d 76%),
+    #071018 url("assets/academy.webp") center 14% / cover no-repeat;
+  padding:24px 8%;
+}
+#intro h2 { text-shadow:0 2px 12px #070c12; }
+#intro:not([hidden]) > a { color:#b0ffdd; }
+.stage-shell:has(#intro:not([hidden])) > :is(.controls,.touch) { display:none; }
+@media (orientation:portrait) {
+  #intro {
+    justify-content:safe flex-end;
+    padding:20px 7% 8%;
+    background-image:linear-gradient(0deg,#040c13 0%,#071018cd 38%,transparent 75%),url("assets/academy.webp");
+    background-position:75% top;
+  }
+  #intro #begin { width:min(100%,320px); }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  #intro { padding:10px 5%; background-position:50% 0; }
+  #intro .eyebrow,#intro p { margin-block:4px; }
+  #intro h2 { margin-block:4px; }
+  #intro a { margin-top:8px; }
+}
+
 /* Keep the oath, actions and talk prompt on separate rows on narrow screens. */
 .viewport:has(.veil:not([hidden])) :is(.hud,.quest-strip,.interaction,.journal-launch,.domain-action,.guard-action,.warp-status,.combat-readout,#toast) {
   visibility:hidden;

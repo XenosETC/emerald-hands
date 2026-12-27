@@ -211,16 +211,19 @@
     premiumSpriteStates.forEach((state) => ensureCustomSprite(id, state));
   }
   let spriteDrawCache = {};
+  const crownArt = new Image();
+  crownArt.src = "assets/pepecoin-run/celestial-crown-v1.webp";
+  // Ground contact and crown anchors in the original 1254px poses. The KO
+  // illustration has much more space under the feet than the standing poses.
   const spriteProfiles = {
-    idle: { w: 218, h: 218, y: 8 },
-    walk: { w: 218, h: 218, y: 8 },
-    jump: { w: 224, h: 224, y: 6 },
-    punch: { w: 236, h: 236, y: 10 },
-    kick: { w: 254, h: 254, y: 20 },
-    block: { w: 226, h: 226, y: 10 },
-    hurt: { w: 242, h: 242, y: 18 },
-    special: { w: 264, h: 264, y: 22 },
-    ko: { w: 268, h: 268, y: 34 },
+    idle: { w: 218, h: 218, floor: 1187, crown: [650,112,.05] },
+    jump: { w: 224, h: 224, floor: 1187, crown: [650,112,.05] },
+    punch: { w: 236, h: 236, floor: 1136, crown: [535,172,.08] },
+    kick: { w: 254, h: 254, floor: 1167, crown: [448,146,.05] },
+    block: { w: 226, h: 226, floor: 1182, crown: [648,154,.10] },
+    hurt: { w: 242, h: 242, floor: 1162, crown: [404,145,-.28] },
+    special: { w: 264, h: 264, floor: 1141, crown: [471,183,.09] },
+    ko: { w: 268, h: 268, floor: 910 },
   };
   const actionDurations = { punch: 0.3, kick: 0.44, special: 0.58 };
   const animationProfiles = {
@@ -505,16 +508,14 @@
   }
 
   function buildSpriteDrawCache() {
-    const nextCache = {};
     for (const [state, image] of Object.entries(pepeSprites)) {
       const profile = spriteProfiles[state] || spriteProfiles.idle;
-      if (!image.complete || !image.naturalWidth) return;
-      nextCache[state] = {
+      if (spriteDrawCache[state] || !image.complete || !image.naturalWidth) continue;
+      spriteDrawCache[state] = {
         normal: makeSizedSprite(image, profile.w, profile.h, null),
         corrupt: makeSizedSprite(image, profile.w, profile.h, "hue-rotate(250deg) saturate(2.05) brightness(1.08) contrast(1.06)"),
       };
     }
-    spriteDrawCache = nextCache;
   }
 
   function makeSizedSprite(image, width, height, filter) {
@@ -522,6 +523,7 @@
     buffer.width = width;
     buffer.height = height;
     const bctx = buffer.getContext("2d");
+    bctx.imageSmoothingQuality = "high";
     if (filter) bctx.filter = filter;
     bctx.drawImage(image, 0, 0, width, height);
     if (filter) {
@@ -1738,7 +1740,7 @@
     const customHeight = (rosterProfile.renderHeight || 198) * stateRenderScale * (action === "ko" ? 0.52 : 1);
     const height = customSprite ? customHeight : profile.h * (rosterProfile.renderScaleY || 1);
     const width = customSprite ? height * (customSprite.width / customSprite.height) : profile.w * (rosterProfile.renderScaleX || 1);
-    const verticalOffset = customSprite ? (action === "ko" ? 8 : 4) : profile.y;
+    const verticalOffset = customSprite ? (action === "ko" ? 8 : 4) : height * (1 - profile.floor / 1254);
 
     ctx.save();
     ctx.translate(f.x + motionX * (f.facing || 1), f.y + verticalOffset + bob + jumpLift + motionY);
@@ -1752,6 +1754,14 @@
     ctx.shadowBlur = f.energy >= 100 && !isGhost ? 8 : 0;
     if (!isGhost && (auraQaMode || f.energy >= 75 || f.charging || action === "special" || f.domainEmpowered)) drawShardAura(f, action);
     ctx.drawImage(sprite, -width / 2, -height, width, height);
+    if (f.characterId === "crown" && profile.crown && crownArt.complete && crownArt.naturalWidth) {
+      const [x, y, tilt] = profile.crown;
+      ctx.save();
+      ctx.translate(width * (x / 1254 - .5), height * (y / 1254 - 1));
+      ctx.rotate(tilt);
+      ctx.drawImage(crownArt, -22, -32, 44, 36);
+      ctx.restore();
+    }
 
     if (!isGhost && f.block && !customSprite) drawShardShield(f);
 
@@ -2469,6 +2479,14 @@
     ctx.save();
     if (shake) ctx.translate(Math.sin(kekDomainClock * 63) * shake, Math.cos(kekDomainClock * 47) * shake * 0.55);
     drawBackground();
+    // Both players cast onto the floor, even when one fighter is airborne.
+    for (const f of fighters) {
+      const lift = clamp((floorY - f.y) / 235, 0, 1);
+      ctx.fillStyle = `rgba(0,10,6,${.56 - lift * .34})`;
+      ctx.beginPath();
+      ctx.ellipse(f.x, floorY + 3, (f.health <= 0 ? 112 : 81) * (1 - lift * .28), 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     afterImages.forEach((ghost) => drawPepe(ghost, clamp(ghost.ttl / ghost.maxTtl, 0, 1) * 0.22));
     drawPepe(fighters[0]);
     drawPepe(fighters[1]);

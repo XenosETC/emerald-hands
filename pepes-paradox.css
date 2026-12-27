@@ -96,3 +96,9 @@ body[data-game="paradox"] #recoveryStatus{margin:8px 0;padding:10px 16px;min-hei
 .journey-region button[aria-current=step]{box-shadow:0 0 0 2px #fff0b2,0 4px 12px #0008}
 @media(max-width:600px){.journey-encounter{bottom:54px;right:6px;width:min(240px,72%);padding:6px 8px}.journey-encounter strong{font-size:11px}.journey-encounter p{font-size:10px}}
 @media(max-height:450px) and (min-width:600px){.journey-encounter{bottom:44px;width:250px;padding:5px 8px}.journey-encounter p{font-size:10px;margin-top:2px}}
+/* In landscape the right gutter can hold the encounter without concealing
+   incoming wisps, sentinels and landing platforms. */
+.canvas-screen .paradox-stage { container-type:size; }
+@container (min-aspect-ratio: 5 / 2) {
+  .journey-encounter { width:clamp(120px,calc(50cqw - 88.89cqh - 16px),260px); bottom:12px; }
+}

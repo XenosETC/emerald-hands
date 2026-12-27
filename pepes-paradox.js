@@ -22,11 +22,21 @@
     bambooTemple:loadImage("assets/pepes-paradox/bamboo-temple-path.png"),
     bambooForeground:loadImage("assets/pepes-paradox/bamboo-foreground.png"),
     marsh:loadImage("assets/pepes-paradox/corrupt-marsh-v1.webp"),
+    wisp:loadImage("assets/pepes-paradox/marsh-wisp-v2.png"),
     sentinel:loadImage("assets/pepes-paradox/marsh-sentinel-v1.webp"),
     fallen:loadImage("assets/pepe-relic-rumble/fallen-idle.png")
   };
   const parallaxRates = { distant:.055, temple:.16, foreground:.32 };
-  const spriteAtlas = { idle:[0,0],runA:[1,0],runB:[2,0],rise:[0,1],apex:[1,1],fall:[2,1],dash:[0,2],hurt:[1,2],victory:[2,2] };
+  // Measured source rectangles. The raised victory gem extends into the
+  // middle row and the punch reaches past the first nominal column.
+  const spriteAtlas = {
+    idle:[92,82,264,327], runA:[491,101,288,305], runB:[877,99,294,311],
+    rise:[78,449,280,356], apex:[491,445,216,287], fall:[846,495,247,281],
+    dash:[28,891,401,259], hurt:[520,862,257,283], victory:[895,776,222,406]
+  };
+  const itemAtlas = {
+    shard:[151,69,256,397], relic:[610,59,296,403], frog:[1111,130,267,308]
+  };
   const keys = new Set();
   const touchPointers = new Map();
   const controlButtons = new Map();
@@ -249,13 +259,18 @@
     ctx.fillStyle="#d9edc1";ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.fillText(open?"ANCIENT TEMPLE →":"FOLLOW THE TRAIL",5240,284);ctx.restore();
   }
   function drawLandmarks(){
+    // Keep directions above the moving platforms and collectible routes.
+    ctx.save();
     for(const s of signs){
-      ctx.fillStyle="#624d30";ctx.fillRect(s.x-3,s.y-110,6,110);
-      ctx.fillStyle="rgba(8,23,17,.94)";ctx.fillRect(s.x-105,s.y-126,210,51);
-      ctx.strokeStyle="#a28c5b";ctx.lineWidth=1;ctx.strokeRect(s.x-105,s.y-126,210,51);
-      ctx.textAlign="center";ctx.fillStyle="#dfd6ac";ctx.font="bold 12px system-ui";ctx.fillText(s.title,s.x,s.y-106);
-      ctx.fillStyle="#c0d1be";ctx.font="11px system-ui";ctx.fillText(s.hint,s.x,s.y-88);
+      const margin=Math.min(s.x-state.camera,W+state.camera-s.x)-178;
+      if(margin<=0)continue;
+      ctx.globalAlpha=Math.min(1,margin/70);
+      ctx.fillStyle="rgba(5,23,18,.86)";ctx.strokeStyle="#ad9358";ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(s.x-175,108,350,74,12);ctx.fill();ctx.stroke();
+      ctx.textAlign="center";ctx.fillStyle="#ffe4a3";ctx.font="bold 20px system-ui";ctx.fillText(s.title,s.x,137,330);
+      ctx.fillStyle="#dbf9e8";ctx.font="18px system-ui";ctx.fillText(s.hint,s.x,164,330);
     }
+    ctx.restore();
     for(const shrine of shrines){
       const x=shrine.x,y=shrine.y;
       ctx.save();ctx.fillStyle="#2c4538";ctx.fillRect(x-14,y-14,28,14);ctx.fillRect(x-6,y-49,12,35);
@@ -289,8 +304,22 @@
     ctx.fillRect(195,H-60,72*(1-ability.dashCooldown/(campaignAPI&&journey.owned.includes("dash")?.7:.9)),7);
   }
   function diamond(x,y,size,color){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4+state.time);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.fillRect(-size/2,-size/2,size,size);ctx.restore();}
-  function drawAtlasItem(cellX,cellY,x,y,size){if(!sprites.collectibles.complete)return;const cw=sprites.collectibles.naturalWidth/3,ch=sprites.collectibles.naturalHeight/2;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(state.time*2+x)*.05);ctx.shadowColor="#74ff9d";ctx.shadowBlur=16;ctx.drawImage(sprites.collectibles,cellX*cw,cellY*ch,cw,ch,-size/2,-size/2,size,size);ctx.restore();}
-  function drawItems(){for(const s of shards)if(!s.got)drawAtlasItem(0,0,s.x,s.y+Math.sin(state.time*3+s.x)*8,76);for(const r of relics)if(!r.got)drawAtlasItem(1,0,r.x,r.y,92);for(const f of frogs)if(!f.got)drawAtlasItem(2,0,f.x,f.y,82);}
+  function drawAtlasItem(type,x,y,size){
+    const color=type==="shard"?"#74ff9d":type==="relic"?"#ffd86c":"#51fff3";
+    if(!sprites.collectibles.complete||!sprites.collectibles.naturalWidth){
+      diamond(x,y,size*.53,color);
+      return;
+    }
+    const rect=itemAtlas[type],width=size*rect[2]/rect[3];
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(state.time*2+x)*.05);
+    ctx.shadowColor=color;ctx.shadowBlur=14;
+    ctx.drawImage(sprites.collectibles,...rect,-width/2,-size/2,width,size);ctx.restore();
+  }
+  function drawItems(){
+    for(const s of shards)if(!s.got)drawAtlasItem("shard",s.x,s.y+Math.sin(state.time*3+s.x)*8,60);
+    for(const r of relics)if(!r.got)drawAtlasItem("relic",r.x,r.y,72);
+    for(const f of frogs)if(!f.got)drawAtlasItem("frog",f.x,f.y,56);
+  }
   function drawWisps(){
     for(const w of wisps){
       const y=wispY(w);
@@ -301,20 +330,35 @@
       }
       ctx.scale(Math.cos(state.platformTime*w.speed+w.phase)>=0?1:-1,1);
       ctx.shadowColor="#c365ff";ctx.shadowBlur=18;
-      for(let i=0;i<5;i++){
-        ctx.globalAlpha=.32-i*.05;ctx.fillStyle="#b151ea";
-        ctx.beginPath();ctx.ellipse(-18-i*11,Math.sin(state.time*6+i)*9,20-i*2,15-i*2,0,0,Math.PI*2);ctx.fill();
+      if(sprites.wisp.complete&&sprites.wisp.naturalWidth){
+        // Center the face at the collision point, leaving the flame trailing.
+        ctx.drawImage(sprites.wisp,-54,-50,82,82);
+      }else{
+        ctx.fillStyle="#7e38aa";ctx.beginPath();
+        ctx.moveTo(-25,8);ctx.quadraticCurveTo(-29,-30,0,-35);ctx.quadraticCurveTo(31,-27,25,8);
+        ctx.lineTo(14,20);ctx.lineTo(4,13);ctx.lineTo(-6,23);ctx.closePath();ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#fff0af";ctx.fillRect(-12,-12,8,5);ctx.fillRect(6,-12,8,5);
       }
-      ctx.globalAlpha=1;ctx.fillStyle="#7e38aa";ctx.beginPath();
-      ctx.moveTo(-25,8);ctx.quadraticCurveTo(-29,-30,0,-35);ctx.quadraticCurveTo(31,-27,25,8);
-      ctx.lineTo(14,20);ctx.lineTo(4,13);ctx.lineTo(-6,23);ctx.closePath();ctx.fill();
-      ctx.shadowBlur=0;ctx.fillStyle="#fff0af";ctx.fillRect(-12,-12,8,5);ctx.fillRect(6,-12,8,5);
-      ctx.strokeStyle="#e5a6ff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-24,5);ctx.quadraticCurveTo(-31,-26,0,-35);ctx.quadraticCurveTo(30,-26,25,6);ctx.stroke();
-      ctx.restore();ctx.save();ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillStyle="#f3ceff";ctx.fillText("WISP · JUMP / DASH",w.x,y-50);ctx.restore();
+      ctx.restore();
     }
   }
-  function drawSprite(image,x,y,w,h,facing=1,alpha=1){if(!image.complete)return;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x+(facing<0?w:0),y);ctx.scale(facing,1);ctx.drawImage(image,0,0,w,h);ctx.restore();}
-  function drawPlayerFrame(frame){if(!sprites.sheet.complete)return;const [cx,cy]=spriteAtlas[frame];const sw=sprites.sheet.naturalWidth/3,sh=sprites.sheet.naturalHeight/3;const dw=148,dh=148;ctx.save();ctx.translate(player.x+(player.facing<0?dw:0)-22,player.y+player.h-dh);ctx.scale(player.facing,1);ctx.drawImage(sprites.sheet,cx*sw,cy*sh,sw,sh,0,0,dw,dh);ctx.restore();}
+  function drawSprite(image,x,y,w,h,facing=1,alpha=1){if(!image.complete||!image.naturalWidth)return;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x+(facing<0?w:0),y);ctx.scale(facing,1);ctx.drawImage(image,0,0,w,h);ctx.restore();}
+  function drawPlayerFrame(frame){
+    const rect=spriteAtlas[frame],dw=rect[2]*.414,dh=rect[3]*.414;
+    ctx.save();
+    ctx.translate(player.x+player.w/2,player.y+player.h);
+    ctx.scale(player.facing,1);
+    if(player.grounded){
+      ctx.fillStyle="#00120dc9";ctx.beginPath();ctx.ellipse(0,0,49,7,0,0,Math.PI*2);ctx.fill();
+    }
+    if(sprites.sheet.complete&&sprites.sheet.naturalWidth){
+      ctx.shadowColor="#021b15";ctx.shadowBlur=6;
+      ctx.drawImage(sprites.sheet,...rect,-dw/2,-dh+1,dw,dh);
+    }else{
+      diamond(0,-70,70,"#94ffa6");
+    }
+    ctx.restore();
+  }
   function drawPlayer(){ctx.save();if(ability.hurt>0)ctx.globalAlpha=.5+Math.sin(state.time*35)*.25;const moving=Math.abs(player.vx)>40;let frame="idle";if(player.dash)frame="dash";else if(!player.grounded)frame=player.vy<-120?"rise":player.vy>120?"fall":"apex";else if(moving)frame=Math.floor(state.time*9)%2?"runA":"runB";else if(state.mode==="won")frame="victory";drawPlayerFrame(frame);if(player.dash){ctx.strokeStyle="rgba(123,255,159,.55)";ctx.lineWidth=5;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(player.x-player.facing*i*30,player.y+70+i*6);ctx.lineTo(player.x-player.facing*(i+2)*30,player.y+80+i*6);ctx.stroke();} }ctx.restore();}
   function drawRival(){if(rival.alpha<=0&&state.mode!=="cutscene")return;drawSprite(sprites.fallen,rival.x,rival.y,rival.w,rival.h,rival.facing,rival.alpha);ctx.fillStyle=`rgba(255,45,70,${rival.alpha*.22})`;ctx.beginPath();ctx.arc(rival.x+55,rival.y+85,100,0,Math.PI*2);ctx.fill();}
   function drawParticles(){for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,5,5);}ctx.globalAlpha=1;}

@@ -81,8 +81,27 @@ html,body[data-game="pets"]{height:100%;min-height:0;margin:0;overflow:hidden;ba
 .muted,.shop-note{color:var(--muted)}
 #panelStatus{margin:0;font-size:.8rem;line-height:1.4;color:#ffe1a0;min-height:1.4em}
 [data-game="pets"] .pet-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-[data-game="pets"] .pet-roster .pet-card{min-width:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;padding:7px;text-align:center}
-[data-game="pets"] .pet-roster .pet-card.is-selected{border-bottom-color:var(--gold);background:none}
+[data-game="pets"] .pet-roster .pet-card {
+  display:flex;flex-direction:column;align-items:stretch;min-width:0;
+  border:1px solid #4c5845;border-radius:11px;background:#11241d;
+  padding:6px 6px 10px;text-align:center;opacity:1;
+}
+.pet-roster .pet-card::before {
+  content:"";aspect-ratio:1;border-radius:7px;margin-bottom:-100%;
+  background:linear-gradient(#03202326,#05120fab),var(--portrait, url('assets/etc-pets/pet-sanctuary.png')) center/cover;
+}
+body:has(.sanctuary[data-habitat="sunset"]) .pet-roster { --portrait:url('assets/etc-pets/habitat-sunset-v1.webp'); }
+body:has(.sanctuary[data-habitat="moonlit"]) .pet-roster { --portrait:url('assets/etc-pets/habitat-moonlit-v1.webp'); }
+[data-game="pets"] .pet-roster .pet-card.is-selected { border-color:var(--gold);background:#243c2b;box-shadow:inset 0 0 0 1px #fbd1844a; }
+[data-game="pets"] .pet-roster .pet-card:enabled:hover { border-color:#adffda; }
+.pet-roster .pet-card strong { padding-top:8px; }
+.pet-roster .pet-card .pet-cost { margin-top:auto;padding-top:5px; }
+[data-game="pets"] .pet-roster .is-locked:disabled { background:#101c18; }
+[data-game="pets"] .pet-roster .is-locked:disabled i { filter:saturate(.68) drop-shadow(0 4px 4px #000a);opacity:1; }
+.pet-roster .is-locked .pet-cost::before {
+  content:"";display:inline-block;width:9px;height:11px;margin-right:4px;vertical-align:-1px;
+  background:currentColor;clip-path:polygon(0 100%,0 40%,15% 40%,15% 18%,30% 0,70% 0,85% 18%,85% 40%,100% 40%,100% 100%,70% 100%,70% 23%,60% 15%,40% 15%,30% 23%,30% 40%,70% 40%,70% 100%);
+}
 [data-game="pets"] .pet-card i{display:block;width:100%;aspect-ratio:1;background-size:400% 200%;background-repeat:no-repeat;filter:drop-shadow(0 5px 4px #0006)}
 [data-game="pets"] .pet-card strong,[data-game="pets"] .pet-card small{display:block;font-size:.72rem;line-height:1.35;white-space:normal}.pet-card small{color:var(--muted)}.pet-card.is-locked i{filter:grayscale(.6);opacity:.65}.pet-cost{color:var(--gold)!important;margin-top:5px}
 .habitat-shop,.decoration-shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
