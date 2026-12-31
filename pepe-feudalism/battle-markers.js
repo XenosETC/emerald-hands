@@ -13,5 +13,17 @@ export function drawBattleMarkers(g,b){
  g.restore();
 }
 
-export function selectedEnemyInfo(b){const target=b.units.find(u=>u.id===b.targetId&&u.team===1&&u.hp>0);return target?{name:target.name??target.captain??troopIdentity(target.type,target.origin).troopName,hp:Math.ceil(target.hp),max:target.max,damage:target.damage,structure:target.structure??null}:null;}
-export function drawSelectedEnemy(g,b){const target=selectedEnemyInfo(b);if(!target)return;g.save();g.fillStyle='#172c24eb';g.strokeStyle='#d6a477';g.lineWidth=1;g.fillRect(440,14,320,60);g.strokeRect(440,14,320,60);g.font='bold 17px Georgia';g.textAlign='center';g.fillStyle='#ffe3b4';g.fillText(target.name,600,37);g.font='13px Georgia';g.fillStyle='#ead3ad';g.fillText(`${target.hp}/${target.max} health / ${target.structure?'heals nearby raiders':target.damage+' attack'}`,600,57);g.fillStyle='#633c30';g.fillRect(455,65,290,3);g.fillStyle='#eda06f';g.fillRect(455,65,290*target.hp/target.max,3);g.restore();}
+export function selectedEnemyInfo(b){const target=b.units.find(u=>u.id===b.targetId&&u.team===1&&u.hp>0);return target?{name:target.name??target.captain??target.summonName??troopIdentity(target.type,target.origin).troopName,hp:Math.ceil(target.hp),max:target.max,damage:target.damage,structure:target.structure??null}:null;}
+const structures={emberTotem:'heals nearby raiders',gatehouse:'breach to enter',ballista:'bombards Crown',ram:'breaks your gate'};
+export function drawSelectedEnemy(g,b){
+ if(b.throne&&!b.siege&&b.targetId===b.throne.caster)return;
+ const target=selectedEnemyInfo(b);
+ if(!target)return;
+ const detail=structures[target.structure]??target.damage+' attack';
+ g.save();g.fillStyle='#172c24eb';g.strokeStyle='#d6a477';g.lineWidth=1;
+ g.fillRect(440,14,320,60);g.strokeRect(440,14,320,60);
+ g.font='bold 17px Georgia';g.textAlign='center';g.fillStyle='#ffe3b4';g.fillText(target.name,600,37);
+ g.font='13px Georgia';g.fillStyle='#ead3ad';g.fillText(`${target.hp}/${target.max} health / ${detail}`,600,57);
+ g.fillStyle='#633c30';g.fillRect(455,65,290,3);g.fillStyle='#eda06f';g.fillRect(455,65,290*target.hp/target.max,3);
+ g.restore();
+}

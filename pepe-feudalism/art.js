@@ -1,3 +1,5 @@
+import {crest} from './war-art.js';
+import {CAPITALS} from './capitals.js';
 import {drawSprite,loadArt} from './atlas.js';
 import {CROWN_POSES} from './crown-poses.js';
 export {drawSoldier} from './troop-art.js';
@@ -10,6 +12,10 @@ export const shieldImage=loadArt('armory-shields-v3.webp');
 export const equipmentImage=loadArt('armory-weapons-v3.webp');
 const scenes = new Map();
 export function townScene(node) {
+  if(node?.id==='outpost'||node?.id==='thornhold'){
+    if(!scenes.has('courts'))scenes.set('courts',loadArt('capital-courts-v1.webp'));
+    return scenes.get('courts');
+  }
   const theme = settlementTheme(node);
   if (!scenes.has(theme)) scenes.set(theme, loadArt('town-' + theme + '-v3.webp'));
   return scenes.get(theme);
@@ -18,10 +24,16 @@ export function drawTown(g,hover,selected,time,node={id:'home',kind:'town'},stat
   g.fillStyle='#283c2e';g.fillRect(0,0,1200,640);
   const theme=settlementTheme(node);
   const scene = townScene(node);
-  if (scene.complete && scene.naturalWidth) g.drawImage(scene,0,0,1200,640);
+  if (scene.complete && scene.naturalWidth) {
+    if(scene===scenes.get('courts'))g.drawImage(scene,0,node.id==='outpost'?0:629,1254,625,0,0,1200,640);
+    else g.drawImage(scene,0,0,1200,640);
+  }
+  if(CAPITALS[node.id]){
+    for(const x of [486,714])crest(g,node.id,x,118,78);
+  }
   const vignette=g.createRadialGradient(600,320,170,600,320,720);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#071b2666');g.fillStyle=vignette;g.fillRect(0,0,1200,640);
   if(theme.startsWith('winter'))drawSnow(g,time);
-  drawTownLife(g,node,time,state,crown,townHero,(g,index,pose)=>{const sockets=pose??CROWN_POSES[[0,1,3][index]];if(state?.shield)drawShield(g,state.shield,...sockets.shield,.8);if(state?.weapon)drawHeldWeapon(g,state.weapon,...sockets.hand,.65);});
+  drawTownLife(g,node,time,state,crown,townHero,(g,index,pose)=>{const sockets=pose??CROWN_POSES[[0,1,3][index]];if(state?.shield&&!crown.relics?.shield)drawShield(g,state.shield,...sockets.shield,.8);if(state?.weapon&&!crown.relics?.weapon)drawHeldWeapon(g,state.weapon,...sockets.hand,.65);});
   // Use short service names when the original lettering would be under 9px.
   const compact = Math.min(g.canvas.clientWidth,g.canvas.clientHeight*1200/640) < 720;
   const services = {castle:'Hall',barracks:'Barracks',forge:'Forge',market:'Quests',gate:'Gate'};

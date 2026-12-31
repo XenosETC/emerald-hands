@@ -1,0 +1,18 @@
+.capital-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.capital-grid article{border-radius:8px;overflow:hidden;border:1px solid #997448;background:#fff4d08c;display:flex;flex-direction:column;box-shadow:0 2px 3px #66350030}
+.capital-grid .capital-chosen{outline:3px solid #387451;outline-offset:1px}
+.capital-grid header{position:relative;min-height:151px;background:#163d34 center 31% / cover;color:#ffefc3;display:flex;gap:5px;align-items:flex-end;padding:10px;border-bottom:2px solid #b88c47}
+.capital-grid header:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 22%,#09181084 53%,#07180ffa)}
+.capital-grid header>*{position:relative;text-shadow:0 2px 3px #08150f}
+.capital-grid [data-capital=outpost] header,.capital-grid [data-capital=thornhold] header{background-image:url(assets/capital-courts-v1.webp);background-size:100% auto;background-position:center top}
+.capital-grid [data-capital=thornhold] header{background-position:center calc(50% - 75px)}
+.capital-grid [data-capital=rimewall] header{background-image:url(assets/town-winterCastle-v3.webp)}
+.capital-grid [data-capital=keep] header{background-image:url(assets/town-corrupted-v3.webp)}
+.capital-grid canvas{width:55px;height:63px}
+.capital-grid h3{font:bold 24px Georgia;margin:2px 0 4px;color:#fff2c0}
+.capital-grid small{display:block;font:bold 13px/1.3 Georgia}
+.capital-grid section{padding:14px;flex:1;display:flex;flex-direction:column;gap:8px}
+.capital-grid section p{margin:0 0 auto;line-height:1.35}
+.capital-grid section strong{color:#21513e}
+.war-council #actions .court-alert{background:#882e19;color:#ffe6af}
+@media(max-width:690px){.capital-grid{grid-template-columns:minmax(0,1fr)}.capital-grid header{min-height:112px}.capital-grid [data-capital=thornhold] header{background-position:center calc(50% - 56px)}}

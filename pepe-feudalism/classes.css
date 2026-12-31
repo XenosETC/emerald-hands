@@ -1,0 +1,183 @@
+/* Class training uses the same parchment, controls and sprite sheets as
+   the character scroll. Connectors follow both columns as the tree wraps. */
+#scroll-panel.equipment-scroll:has(.path-body) {
+  width:min(844px,calc(100% - 56px));
+  left:0;right:0;margin-inline:auto;
+  top:clamp(14px,4vh,50px);
+  bottom:clamp(14px,4vh,50px);
+  padding:22px 26px;
+  overscroll-behavior:contain;
+}
+#scroll-panel:has(.path-body) h2 { margin:5px 0; font-size:25px; }
+#scroll-panel:has(.path-body) #description { margin:4px 0 10px; line-height:1.4; }
+#scroll-panel:has(.path-body) #panel-body { margin-top:12px; }
+@media(min-width:701px){
+  #scroll-panel:has(.path-body) #actions { position:absolute; right:64px; top:22px; }
+  #scroll-panel:has(.path-body) h2 { padding-right:165px; }
+}
+.path-tabs button { position:relative; padding:4px; }
+.path-tabs button[data-active=true]::after {
+  content:'✓'; position:absolute; top:4px; right:6px; color:#ffdf92; font-weight:bold;
+}
+.path-training {
+  display:flex; justify-content:space-between; align-items:center; gap:10px;
+  padding:10px 0; border-bottom:1px solid #a8844d;
+}
+.path-training strong { color:#224434; }
+.path-training p { margin:3px 0 0; color:#503a1f; line-height:1.4; }
+.path-training button { flex-shrink:0; min-height:40px; }
+.path-training button:disabled { opacity:1; background:#d9c593; color:#433015; box-shadow:none; }
+.path-body {
+  --edge:#986324;
+  --glow:#bd6831;
+  --metal:#51271b;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);
+  gap:18px;
+  margin:14px 0 2px;
+}
+.path-body[data-class=tideblade] { --glow:#28799a; --metal:#11334b; }
+.path-body[data-class=warden] { --glow:#4f963d; --metal:#143d30; }
+.path-body .path-hero {
+  display:block;
+  background:radial-gradient(ellipse at center,var(--glow),var(--metal) 65%,#0d1e19);
+  box-shadow:inset 0 0 0 4px #d6ba7055,0 3px 5px #43270d44;
+}
+.path-body .pose-tabs { margin-top:8px; gap:4px; }
+.path-body .pose-tabs button { min-height:35px; }
+.path-portrait .path-role { font:bold 16px/1.4 Georgia,serif; color:#422d12; }
+.path-portrait .path-kit { font-size:12px; margin-bottom:0; }
+.path-trunk { margin:0; }
+.path-trunk button { width:max(47%,124px); }
+.path-trunk::after {
+  display:block; content:''; margin:0 auto; width:2px; height:9px; background:var(--edge);
+}
+.path-forks,.path-branch,.path-mastery {
+  position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+.path-forks { padding-top:10px; }
+.path-forks::before {
+  content:''; position:absolute; inset:0 calc(25% - 2px) auto; height:10px;
+  border:solid var(--edge); border-width:2px 2px 0; border-radius:7px 7px 0 0;
+}
+.path-skills button {
+  position:relative; font-size:14px; padding:6px 3px;
+  background:linear-gradient(var(--metal),#10201d);
+}
+.path-skills button span { width:47px; height:47px; }
+.path-skills button[aria-pressed=true] {
+  background:linear-gradient(var(--glow),var(--metal) 70%);
+}
+.path-skills button[data-learned=true]::after {
+  content:'✓'; position:absolute; top:6px; right:8px; font-weight:bold; color:#ffe494;
+}
+.path-skills small { display:block; font:600 10px system-ui; color:#ffe298; margin-top:3px; }
+.path-branch { margin-top:4px; }
+.path-tree :is(.path-branch,.path-mastery) button {
+  font-size:13px; min-height:35px; background:linear-gradient(#365940,#1b392b);
+}
+.path-tree button:disabled { opacity:1; background:#decc9f; color:#58462b; }
+.path-tree button:disabled[aria-pressed=true] {
+  background:#23543d; color:#fff5c3; box-shadow:none;
+}
+.path-detail {
+  margin:10px 0; padding:10px; background:#fff4cd80;
+  border:1px solid #aa864c; border-left:4px solid var(--metal);
+  border-radius:4px; text-align:left;
+}
+.path-detail strong { color:var(--metal); font-size:15px; }
+.path-detail p { margin:4px 0 0; line-height:1.4; color:#453722; }
+.path-detail .path-boost { color:#274631; font-weight:600; }
+.path-tree .path-cap { font:bold 14px Georgia,serif; color:#684314; margin:8px 0; }
+.path-mastery small { display:block; margin-top:2px; font:11px system-ui; }
+.path-tree button:not(:disabled):hover { border-color:#fada88; filter:brightness(1.12); }
+#panel-body :is(.path-tabs,.path-training,.path-body) button:focus-visible {
+  outline:3px solid #773805; outline-offset:1px;
+}
+@media(max-width:700px) {
+  #scroll-panel.equipment-scroll:has(.path-body) {
+    inset:9px 10px; width:auto; padding:15px 14px;
+  }
+  .path-body { gap:10px; }
+  .path-tabs button { font-size:12px; }
+  .path-training { flex-wrap:wrap; gap:6px; }
+  .path-training div { flex:1 1 210px; }
+  .path-training button { flex:1 0 auto; }
+  .path-skills button { font-size:13px; }
+  .path-tree :is(.path-branch,.path-mastery) button { min-height:40px; }
+}
+@media(max-width:560px) {
+  .path-body { grid-template-columns:1fr; }
+  .path-portrait {
+    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+    gap:6px 10px; align-items:center;
+  }
+  .path-portrait .path-hero { grid-row:1/3; }
+  .path-portrait .pose-tabs { display:grid; grid-template-columns:1fr 1fr; margin:0; }
+  .path-portrait .path-role { font-size:13px; margin:0; }
+  .path-portrait .path-kit { grid-column:1/-1; margin:0; }
+  .path-tabs button { flex-direction:column; }
+  .path-tabs span { width:38px; height:38px; }
+}
+@media(max-height:460px) and (orientation:landscape) {
+  #scroll-panel.equipment-scroll:has(.path-body) { inset:8px 13px; width:auto; padding:12px 16px; }
+  #scroll-panel:has(.path-body) #actions { top:12px; }
+  .path-hero { max-width:290px; margin:0 auto; }
+}
+
+.path-outfit, .practice-box { grid-column:1/-1; }
+.path-outfit button { padding:9px 14px; }
+.path-outfit button[aria-pressed=true] { background:#724516; }
+.practice-box {
+  margin-top:12px; padding:12px; background:#f9ebbd8a;
+  border:1px solid #a7824b; border-radius:6px; color:#294634;
+}
+.path-portrait .practice-box p { margin:5px 0 10px; font:12px/1.4 system-ui; }
+.practice-choices { display:flex; gap:6px; }
+.practice-choices button { min-height:38px; }
+
+.path-tree [hidden] {display:none!important}
+.tier-tabs,.ascension-nodes,.augment-nodes {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 9px}
+.tier-tabs button,.ascension-nodes button,.augment-nodes button {position:relative;min-height:36px}
+.tier-tabs button[aria-pressed=true],.ascension-nodes button[aria-pressed=true] {background:#6c421a;box-shadow:inset 0 0 0 2px #ffdf8e}
+.ascension-nodes button {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.ascension-nodes button[data-learned=true]::after {content:"✓";color:#ffe392;position:absolute;top:6px;right:7px}
+.ascension-nodes canvas {width:60px;height:54px}
+.augment-nodes button {display:flex;flex-direction:column;justify-content:flex-start;padding:9px 7px}
+.augment-nodes small {display:block;margin-top:5px;font:12px/1.3 system-ui}
+.augment-nodes button:disabled[aria-pressed=true]{background:#70421b;box-shadow:inset 0 0 0 2px #ffdf8e;color:#fff3c4}
+.ascension-tree .learn-v,.ascension-tree .try-v{width:100%;min-height:36px}
+.path-body :is(.v-note,.v-requirement){margin:5px 0 12px;font:12px/1.4 system-ui}
+.ascension-tree .try-v {background:linear-gradient(#88633a,#543719)}
+
+.trial-box[hidden],.base-practice[hidden]{display:none!important}
+.trial-opponents{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
+.trial-opponents button{padding:2px;background:linear-gradient(#35271b,#835327);min-width:0;min-height:42px}
+.trial-opponents button[aria-pressed=true]{outline:3px solid #1d613a;background:#2d6240}
+.trial-opponents canvas{width:100%;display:block}
+.trial-rules{min-height:34px}
+.trial-mode{border-top:1px solid #af8756;padding-top:8px;color:#41260e}
+.trial-mode strong{display:block;margin-bottom:6px}
+.commander-intel{display:flow-root}
+.commander-intel .commander-portrait{float:left;width:clamp(60px,18%,110px);margin:0 12px 4px 0;background:#192725;border:2px solid #936633;border-radius:8px}
+
+.tier-tabs,.loan-ranks {grid-template-columns:repeat(3,minmax(0,1fr))}
+.tier-tabs button {font-size:13px;padding:6px 2px}
+.trial-phases:not([hidden]),.loan-ranks:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.trial-phases:has(button[hidden]):not([hidden]){grid-template-columns:1fr 1fr}
+.trial-phases button[hidden]{display:none!important}
+:is(.loan-ranks,.trial-phases) button {font-size:12px;padding:7px 3px}
+:is(.loan-ranks,.trial-phases) button[aria-pressed=true]{background:#714019;box-shadow:inset 0 0 0 2px #ffdc81}
+.ultimate-title {
+  background:linear-gradient(115deg,var(--metal),#10211c);color:#fdf2d4;display:flex;
+  align-items:center;padding:11px 14px;gap:12px;border-radius:8px;text-align:left
+}
+.ultimate-title canvas{width:30%;height:auto}
+.ultimate-title strong{display:block;font:700 clamp(17px,2vw,23px)/1.3 Georgia; color:#ffeba6;margin:3px auto}
+.ultimate-title small,.ultimate-title span{font:12px system-ui;color:#f3e4cb}
+.ultimate-tree p {font:14px/1.45 Georgia;color:#352715;margin:10px auto}
+.charge-table {display:grid;grid-template-columns:1fr auto;margin:0 auto 13px;padding:7px 12px;background:#ffeccb80;color:#352818;border-radius:6px;text-align:left}
+.charge-table dt,.charge-table dd{font:13px/1.72 system-ui}
+.charge-table dd{color:#185032;margin:0;font-weight:700}
+.ultimate-tree .path-detail{font:14px/1.34 Georgia}
+.try-ultimate {width:100%;min-height:40px;background:linear-gradient(#80552c,#4b3116)}
+@media(max-width:710px){.tier-tabs button{font-size:12px}}

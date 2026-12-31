@@ -1,0 +1,163 @@
+#stage #controls:has(.battle-spells) {
+  display:flex;align-items:stretch;justify-content:center;gap:12px;
+  background:linear-gradient(#1f392e,#0d231c);border-top:1px solid #a48b53;
+  padding:8px;max-width:100%;width:100%;margin:0;
+}
+#controls :is(.battle-orders,.battle-other) {display:grid;gap:3px;grid-auto-flow:column;grid-template-rows:1fr 1fr}
+#controls :is(.battle-orders,.battle-other) button {font-size:12px;padding:4px 9px;text-transform:capitalize}
+#controls .battle-other button:last-child {color:#ffd2af;background:#512d24;border-color:#916044}
+#controls .battle-other:has(#objective-action) #objective-action {grid-area:1/2/3/3;max-width:90px}
+#controls :is(.battle-spells,.battle-bag) {display:flex;gap:5px}
+#stage #controls .hotkey {
+  display:grid;position:relative;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;
+  align-items:center;justify-items:start;gap:0 6px;min-width:90px;padding:5px 10px;
+  background:linear-gradient(#344f40,#193124);color:#fff3ce;border:1px solid #aa925c;box-shadow:inset 0 0 0 2px #131f1880;
+}
+#controls .hotkey kbd {display:block;grid-area:1/1/3/2;justify-self:center;font:bold 13px Georgia;color:#ffe298;
+  border:1px solid #c29d54;border-radius:5px;background:#18251e;padding:4px 5px;z-index:1}
+#controls .hotkey strong {font:600 13px Georgia;grid-column:2;align-self:end;white-space:nowrap}
+#controls .hotkey small {grid-column:2;align-self:start;color:#a0dbff;font:600 11px/1.65 system-ui}
+#controls .hotkey i {grid-area:1/1/3/2;display:block;width:39px;height:39px;background:url(assets/class-skills-v1.webp) 0 0 / 300% 300%}
+#controls .hotkey i+kbd {align-self:end;justify-self:start;font:700 10px system-ui;padding:0 3px;margin:0 0 -3px -5px}
+#stage #controls .battle-bag .hotkey {min-width:72px}
+#controls .battle-bag i {background:url(assets/potions-v1.webp) left center / 200% 100%}
+#controls #quick-mana i {background-position:right center}
+#controls .battle-bag small {color:#fff4cc}
+#stage #controls .hotkey.mastered {border-color:#ffe6a5;box-shadow:inset 0 0 8px #ebaa4055}
+#stage #controls .hotkey.needs-target {border-color:#6d806b;background:#1a3028}
+#stage #controls .hotkey.needs-target i {filter:saturate(.5)}
+#stage #controls .hotkey:disabled {opacity:.63;filter:saturate(.55)}
+#stage #controls .hotkey:enabled:hover {border-color:#fff0a6;background:#475739}
+@media(max-width:1100px){
+  #stage #controls:has(.battle-spells){gap:6px;padding:4px}
+  #stage #controls .hotkey,#stage #controls .battle-bag .hotkey {min-width:0;padding:4px 6px;column-gap:3px}
+  #controls .hotkey i {width:29px;height:29px}
+  #controls .hotkey strong {font-size:11px}
+  #controls :is(.battle-orders,.battle-other) button {font-size:11px;padding:3px 5px}
+}
+@media(max-width:960px){
+  #stage #controls .hotkey {display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:53px;height:55px;padding:2px 4px}
+  #stage #controls .hotkey :is(strong,small){font-size:10px;align-self:center;line-height:1.2}
+  #stage #controls .hotkey kbd {font:700 10px system-ui;margin:0;padding:0 3px;align-self:center}
+  #stage #controls .hotkey i {height:25px;width:25px}
+  #stage #controls .hotkey i+kbd {position:absolute;left:2px;top:2px}
+  #controls :is(.battle-spells,.battle-bag){gap:3px}
+  #stage #controls .battle-bag .hotkey {min-width:39px}
+}
+@media(max-width:710px){
+  #stage #controls:has(.battle-spells){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+  #controls .battle-orders {grid-area:2/1/3/2;grid-template-rows:auto}
+  #controls .battle-other {grid-area:2/2/3/3}
+  #controls .battle-other:has(#objective-action) #objective-action {max-width:72px}
+  #controls .battle-spells {grid-area:1/1/2/2}
+  #controls .battle-bag {grid-area:1/2/2/3}
+  #stage #controls .hotkey {flex:1;min-width:0;height:47px}
+  #stage #controls .hotkey strong {white-space:normal;line-height:1.05}
+  #stage #controls .battle-spells .hotkey:has(i) strong {display:none}
+  #stage #controls .hotkey i {height:28px;width:28px}
+  #stage #controls .battle-bag .hotkey strong {display:none}
+  #stage #controls .battle-bag .hotkey {min-width:42px}
+  #controls :is(.battle-orders,.battle-other) button {padding:3px;font-size:10px}
+  #stage:has(.battle-spells) #toast {bottom:115px}
+}
+@media(orientation:landscape) and (max-width:710px){
+  #stage #controls:has(.battle-spells){display:flex}
+  #controls .battle-orders {grid-template-rows:1fr 1fr}
+  #controls .battle-spells {flex:1}
+  #stage #controls .hotkey {height:52px}
+  #stage #controls .battle-bag .hotkey {min-width:34px}
+  #controls :is(.battle-orders,.battle-other) button {padding:2px 3px}
+}
+
+@media (orientation:portrait) and (max-width:710px){
+  #stage #controls:has(.battle-spells){grid-template-columns:minmax(0,1fr) 90px}
+  #controls .battle-orders {grid-column:1/-1; min-height:33px;}
+  #controls .battle-other {grid-area:3/1/4/-1;grid-template-rows:auto;min-height:34px}
+  #controls .battle-other:has(#objective-action) #objective-action {grid-area:auto;max-width:none}
+  #stage #controls .hotkey {height:56px;padding:2px}
+  #stage #controls .hotkey small {white-space:nowrap}
+  #stage #controls .hotkey i {height:32px;width:32px}
+  #stage #controls .hotkey:has(i) kbd {left:0;top:0}
+  #stage:has(.battle-spells) #toast {bottom:145px}
+}
+
+#stage #controls .hotkey i canvas {display:block;width:100%;height:100%;border-radius:5px}
+@media(max-width:1200px){
+  #stage #controls:has(#ability-v) {gap:4px;padding:4px}
+  #stage #controls:has(#ability-v) .hotkey {padding:3px;column-gap:2px;min-width:0}
+  #stage #controls:has(#ability-v) .hotkey strong {font-size:11px}
+}
+@media(max-width:1020px){
+  #stage #controls:has(#ability-v) .battle-spells {flex:1}
+  #stage #controls:has(#ability-v) .battle-spells .hotkey {flex:1;min-width:0}
+  #stage #controls:has(#ability-v) .battle-spells .hotkey:has(i) strong {display:none}
+  #stage #controls:has(#ability-v) .hotkey kbd {font-size:10px}
+}
+@media(max-width:700px){
+  #stage #controls:has(#ability-v) .battle-bag .hotkey {min-width:34px}
+  #stage #controls:has(#ability-v) .battle-spells .hotkey {padding:2px 0}
+  #stage #controls:has(#ability-v) .hotkey small {font-size:9px;white-space:nowrap}
+  #stage #controls:has(#ability-v) .hotkey i {width:26px;height:26px}
+}
+
+#battle-pad {display:none}
+@media(orientation:portrait) and (max-aspect-ratio:2/3) and (min-height:630px) {
+  #stage:has(#battle-pad:not([hidden])) {
+    grid-template-rows:auto minmax(min-content,1fr) auto minmax(min-content,1.2fr) auto;
+  }
+  #stage:has(#battle-pad:not([hidden])) .hud {min-height:54px;padding:5px 8px}
+  #stage:has(#battle-pad:not([hidden])) .hud small {display:none}
+  #battle-pad:not([hidden]){
+    display:flex;grid-area:4/1/5/-1;align-self:center;justify-self:center;
+    align-items:center;width:min(100%,475px);padding:5px 10px;gap:clamp(10px,4vw,24px)
+  }
+  .walk-buttons {display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+  .walk-buttons button{
+    padding:0;width:clamp(40px,11vw,51px);height:clamp(34px,5.5dvh,47px);
+    border-radius:7px;color:#f8de9b;font:700 22px/1 system-ui;touch-action:manipulation;
+  }
+  .walk-buttons button:nth-child(5){font-size:15px;background:#362820}
+  .walk-buttons button:active{background:#795023}
+  .walk-prompt {
+    --accent:#efd592;flex:1;display:grid;gap:6px;border:1px solid var(--accent);
+    background:#12261fef;border-radius:8px;padding:10px 12px;font:13px/1.25 system-ui;color:#fff3d7;
+  }
+  .walk-prompt strong {color:var(--accent);font:bold 16px Georgia}
+  .walk-prompt[data-tone=danger]{--accent:#ffaf91;background:#401e18ed}
+  .walk-prompt[data-tone=safe]{--accent:#8ce5bb}
+  .walk-prompt progress {width:100%;height:10px;accent-color:var(--accent)}
+}
+
+#stage #controls #ability-g {
+  --hue:#ffc073;--fill:#744228;
+  background:linear-gradient(90deg,var(--fill) var(--charge),#19251f var(--charge));
+  border-color:var(--hue);color:#fff3cf;isolation:isolate
+}
+#stage #controls #ability-g[data-path=tideblade]{--hue:#89e8ff;--fill:#184b67}
+#stage #controls #ability-g[data-path=warden]{--hue:#b4f68f;--fill:#25532c}
+#stage #controls #ability-g i {background:#11221d;border-radius:5px}
+#stage #controls #ability-g small{color:var(--hue)}
+#stage #controls #ability-g[data-state=ready]{box-shadow:0 0 11px #ffcd7280,inset 0 0 0 1px var(--hue)}
+#stage #controls #ability-g[data-state=spent] {box-shadow:none;opacity:.65}
+@media(min-width:961px) and (max-width:1360px){
+  #stage #controls:has(#ability-g){gap:5px;padding:6px}
+  #stage #controls:has(#ability-g) .hotkey {padding:4px;gap:0 4px;min-width:0}
+  #stage #controls:has(#ability-g) .hotkey strong{font-size:11px}
+  #stage #controls:has(#ability-g) .hotkey i {width:28px;height:28px}
+}
+@media(max-width:1160px){
+  #stage #controls:has(#ability-g) .battle-spells .hotkey:has(i) strong {display:none}
+  #stage #controls:has(#ability-g) .battle-spells .hotkey {flex:1;min-width:0}
+  #stage #controls:has(#ability-g) .battle-spells {flex:1}
+}
+@media(max-width:710px){
+  #stage #controls:has(#ability-g) .battle-spells{gap:2px}
+  #stage #controls:has(#ability-g) .battle-spells .hotkey {padding:1px 0}
+  #stage #controls:has(#ability-g) .hotkey small {font-size:9px}
+  #stage #controls:has(#ability-g) .battle-bag .hotkey {min-width:34px}
+}
+@media(max-width:359px){
+  #stage #controls:has(#ability-g){grid-template-columns:minmax(0,1fr) 76px}
+  #stage #controls:has(#ability-g) .hotkey strong{font-size:9px}
+  #stage #controls:has(#ability-g) .hotkey i{width:23px;height:23px}
+}

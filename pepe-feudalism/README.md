@@ -8,10 +8,54 @@ Open http://127.0.0.1:4173/pepe-feudalism/index.html while the arcade server run
 
 Start in Crownhaven. Open its quest board, accept Raiders in the Briar, recruit at the barracks, then open the world map. Select Briar Forest, travel, and enter the encounter. Win, collect loot, travel back, and claim the local contract reward.
 
+## War council
+
+Open **War council → Siege drills** in Crownhaven to try a fortress immediately. Choose a class, regiment and allied commander. Practice lends Rank III equipment and leaves the campaign untouched. Escort the ram or target the gate, dodge the tower's marked shots and break through to defeat the garrison. Destroying the tower ends its barrage.
+
+To try a defensive siege, change **Battle** to **Defend the walls** or **Defend against veterans**. Target the rams and interrupt their windups. Clear three waves with Crown and the gate still standing.
+
+After a conquest, open **Fronts** or select the marching army on the map. Intercept it early or defend the fort. Campaign battles and **Advance turn** move the invaders. Travel, drills and time away are free. Losing a fort closes its shortcut and captures its garrison. Retake it to free the soldier.
+
+Use **Territories** to scout forts, post soldiers and switch a garrison between battlefield support and tribute. Hire defeated rivals under **Commanders**. One commander fights alongside Crown. Each casts automatically, and fielding three favored soldiers accelerates casting. Victories build loyalty. Losing a commander’s homeland weakens their allegiance. Spend gold in **Kingdom** to reinforce gates, train troops, increase trade or extend future invasion warnings.
+
+Open **Treaties** to send envoys, sign truces and form an alliance. An ally adds 15 HP to your soldiers and sends a relief squad during the second wave of a defensive siege. Open **Border wars** or select a camp to see rival armies fight over four borderlands. Intervene for either side, negotiate a ceasefire, or let the forecast resolve.
+
+Accept a hired commander’s three chapters under **Oaths**. Assign that commander before fighting their battles. Claim the reward to unlock elite recruitment. Try the four new regiments at any level under **Siege drills → Specialists → All four oath regiments**.
+
+In **Inventory → Legendary gear**, equip the mantle unlocked with your class weapon. Win two and five battles while wearing it to advance independently of the weapon. See [the campaign guide](../docs/arcade-art-and-feudalism.md) for the full rules and tuning assumptions.
+
+### Crown a capital and delegate command
+
+Capture a fort, then enter any friendly settlement. Open **War council → Capitals** to establish a seat for free. Only one city grants its capital bonus. Reedwatch pays gold, Thornhold heals a wounded ally, Rimewall reinforces gates and Ashfang Keep strengthens your soldiers. A gold crown marks the active city on the map.
+
+Under **Commanders**, hire a commander and choose **Stand down**. Open **Royal court**, choose an empty seat and appoint the reserve officer. Try Walls for defense, Levy for income or Embassy to improve relations. Check **Intrigue** when a plot is reported. You have two campaign turns to intervene.
+
+Under **Generals**, choose a reserve commander and 2–6 soldiers. The forecast lists potential losses before you spend 20 gold. Raid enemy supplies, break an invasion before its final turn or liberate a previously conquered fortress. Choose **Show campaign** to find the army on the map. Tap its portrait to reopen orders. Its field report lists casualties and promotions. The same officer cannot govern, march independently and accompany Crown at once.
+
+## Kingdom economy and hired swords
+
+Open **War council → Ledger** to track eight turns of spending and harvests, see deadlines and open active orders. Each fort supplies a regional good. In **Economy**, trade against rotating demand and build Works, Markets or Ramparts. A first building takes two turns. Upgrading it takes three. Occupation pauses production and construction.
+
+In **Caravans**, send three crates to Crownhaven or another castle. Read the arrival forecast before committing. An escort protects cargo from raids. Select the wagon on the map to return to its route.
+
+In **Mercenaries**, hire Brann, Vesper, Orchid or Nyx with gold or supplies. Field one at a time alongside your regular army. Real battles consume a charge even when you withdraw. Victory earns renown. Choose Steel or Focus at two wins and unlock mastery at five.
+
+After coronation, check **Incursions** for foreign attacks. Prepare a defense or evacuate your stores, then hold the gate through three waves. Each first victory over a foreign host grants a permanent trophy.
+
+## The Emerald Throne
+
+**Civil war** tracks disloyal reserves and disgraced governors. Select **Show rebels** to find the marching host. Its red shield counts down the three turns until occupation. Tap it to return to the council. Fight the commander, offer amnesty, or spend local standing to negotiate. A captured garrison returns when you free the fort.
+
+**Succession** opens a three-turn vote after every second border clash while a founding ruler remains. Read the three electors’ reasons. Support a candidate for 35 gold or let the majority decide. A marshal fields veterans in future invasions. An envoy makes future diplomacy with that house more effective.
+
+**Throne** leads to three battles with persistent checkpoints. Capture Ashfang Keep, hold a capital, end any revolt and rally two houses. Return to a friendly settlement to march. The ford fixes your supporters for the campaign. Bring three seals for extra soldier health or four for two allied volunteers as well. Each battle advances the war. Losses cost troops, and you can retry the current act.
+
+After defeating Regent Malach, choose a permanent law. **Concord of the Marches** grants 10 more standing per envoy. **The Iron Compact** adds 100 HP to defensive gates. Your reign continues with the same warband, towns and unfinished contracts.
+
 ## World and controls
 
-- 3000 x 1800 world space, 18 connected destinations, twelve local contracts.
-- Towns: Crownhaven, Mossford, Frostford. Castles: Sunspire, Reedwatch, Ashfang Keep. Ports: Tideharbor, Eastwatch. Encounters: Briar Forest, Elderwood, Jadefall, Moonwell Ruins.
+- The 3000 × 1800 map connects 20 destinations and 14 local contracts.
+- Capture Reedwatch and Ashfang Keep on the main campaign road. Thornhold and Rimewall are optional sieges with separate contracts.
 - Drag to pan; wheel or + / - to zoom. Overview shows the region. Find Crown recenters the map.
 - Select a landmark, then Travel. Crown follows the connected road network; location saves on arrival. Reloading while traveling returns to the last arrived stop.
 - C opens Crown's attribute scroll; I opens inventory on the right; J opens quests; M opens the map outside battle. Escape closes a scroll.
@@ -92,7 +136,7 @@ Verification: 69 domain checks cover post stability through casualties/reinforce
 
 Independent save key: `pepe-feudalism-campaign-v1`. Old saves retain territory, gold, equipment and roster; missing adventure fields initialize safely. Reset affects only this game. Battle reload restores the last campaign roster; quests, inventory, skill allocations and arrived position persist. The battle report is temporary UI.
 
-This is one authored region, not an unlimited continent. The twelve contracts reuse the base encounter templates. Crownhaven retains its capital scene; ports, villages and castles now use distinct painted service interiors, shared within each settlement category; map landmark designs differ for towns, castles, ports, forests, ruins and enemy fortresses. Towns support walking and service interactions. There is no naval travel, dynamic NPC schedule, multiplayer, taxes or backend.
+This prototype has one authored region. The fourteen contracts reuse the base encounter templates. Crownhaven retains its capital scene; ports, villages and castles now use distinct painted service interiors, shared within each settlement category; map landmark designs differ for towns, castles, ports, forests, ruins and enemy fortresses. Towns support walking and service interactions. There is no naval travel, dynamic NPC schedule, multiplayer, taxes or backend.
 
 Soldiers use illustrated sprite regions with leg motion and attack tilt. Crown uses four armored poses; neither is a finished smooth animation system. Human likeness, readability and balance review remain open. Asset reuse/generation does not imply commercial rights clearance.
 
@@ -173,9 +217,9 @@ Town character polish: Crown and residents are drawn in ground-depth order, rath
 
 Warband formation: `formation.js` allocates guarded front, spear middle and archer rear slots for Follow/Hold, mirrored to facing and clamped inside the battlefield. Hold anchors facing at order time and shows individual slots. Combat engagement/range rules remain unchanged; formations are soft movement targets, not rigid collision walls. Formation tests cover role order, lane separation, mirroring and bounds. World QA exercises actual Hold key input; conquest QA checks real outpost/keep fights.
 
-Final defender: Lord Ashfang leads the keep’s existing eleven-enemy roster (140 HP, 13 damage, 69 speed). He is a larger armored guard with mantle, nameplate and crown marker; scouting derives his stats from the same encounter setup. Defeating every defender, including the lord, remains necessary for conquest. Rewards and capture gates are unchanged. Stats are provisional balance values. Conquest browser QA verifies scouting, lord spawn, actual victory and captured services; screenshot: `docs/lord-ashfang-v26.png`.
+Keep defender: Lord Ashfang leads the keep’s existing eleven-enemy roster (140 HP, 13 damage, 69 speed). He is a larger armored guard with mantle, nameplate and crown marker; scouting derives his stats from the same encounter setup. Defeating every defender, including the lord, remains necessary for conquest. Rewards and capture gates are unchanged. Stats are provisional balance values. Conquest browser QA verifies scouting, lord spawn, actual victory and captured services; screenshot: `docs/lord-ashfang-v26.png`.
 
-Campaign chronicle: settlement halls offer an internal scroll recording the three conquest territories, battle wins, current roster and paid contracts from the actual save. Before victory it names the next conquest; after capturing the keep it presents the Emerald Crown restored finale. The keep victory report announces this milestone while retaining exploration and remaining contracts. No bonus reward or new save schema is introduced. Conquest QA checks the finale chronicle after actual victory and reload; screenshot: `docs/campaign-chronicle-v27.png`.
+The campaign chronicle in settlement halls records forts, battle wins, the current roster and paid contracts. Capturing Ashfang Keep opens the path to the Emerald Throne. After the third act the record shows the coronation turn, sworn houses and first law. The earlier keep-only ending is archived in `docs/campaign-chronicle-v27.png`.
 
 Post-conquest quest repair: capture contracts accepted after Reedwatch/Ashfang are already owned become ready rather than impossible to finish. Existing active capture contracts normalize to ready on load when ownership proves the objective. Repeatable forest/recovery objectives still require their own encounter. Payment remains once-only at the issuing town. Unit and browser checks verify late acceptance, location restriction, saved completion and no duplicate reward; receipt: `docs/post-conquest-verification-v28.json`.
 

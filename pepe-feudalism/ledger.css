@@ -1,0 +1,30 @@
+.royal-banner:is(.economy-banner,.caravans-banner,.incursions-banner)::before{
+ background-image:url(assets/kingdom-horizons-v1.webp);
+ background-size:max(100%,760px) auto;
+ background-position:right 3%;
+}
+.royal-banner.caravans-banner::before{background-position:right 50%}
+.royal-banner.incursions-banner::before{background-position:right 97%}
+.realm-ledger{font:14px/1.45 system-ui}
+.realm-ledger h3{margin:18px 0 6px;font:bold 19px Georgia}
+.realm-ledger p{margin:4px 0 12px}
+.ledger-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.ledger-summary div{display:grid;gap:4px;padding:10px;background:#16362a;color:#fff1c3;border-radius:6px}
+.ledger-summary small{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#ffc963}
+.ledger-summary strong{font:bold 18px Georgia}
+.ledger-summary span{font-size:12px}
+.ledger-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.realm-ledger button.ledger-order{display:block;text-align:left;width:100%;margin:5px 0}
+.realm-ledger table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.realm-ledger thead{background:#57371f;color:#fff4cd}
+.realm-ledger tbody tr:nth-child(odd){background:#ba8b4230}
+.realm-ledger :is(td,th){padding:6px}
+.realm-ledger .credit{color:#054d32;font-weight:bold}
+.realm-ledger .debit{color:#8a2410;font-weight:bold}
+@media(max-width:690px){
+ .ledger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ledger-summary div:first-child{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ .realm-ledger :is(td,th){font-size:clamp(10px,2.8vw,13px);padding:6px 2px}
+ .royal-banner:is(.economy-banner,.caravans-banner,.incursions-banner)::before{background-size:max(100%,540px) auto}
+ .war-council #actions button:nth-last-child(-n+2){grid-column:span 3}
+}

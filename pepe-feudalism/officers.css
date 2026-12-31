@@ -1,0 +1,75 @@
+.officer-council {color:#3a301c;line-height:1.4}
+.officer-brief {padding:4px 0 12px;font:13px/1.45 system-ui;color:#49412d}
+.officer-grid,.officer-list {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(288px,100%),1fr));gap:10px;
+}
+.officer-card {
+  display:flex;flex-direction:column;border:1px solid #aa905e;border-radius:8px;
+  background:#fcf1cd96;overflow:hidden;
+}
+.officer-card[data-serving=true] {box-shadow:0 0 0 2px #186348}
+.officer-card header {
+  display:flex;align-items:center;gap:11px;padding:7px 11px;
+  color:#ffeeae;background:linear-gradient(120deg,#182e25,#365041);
+}
+.officer-card header strong {font:bold 18px/1.1 Georgia}
+.officer-card header small {display:block;font:12px/1.4 system-ui;color:#f7ebc7}
+.officer-card header .commander-portrait {
+  width:61px;height:61px;border-radius:6px;border:1px solid #b89e62;background:#11251e;
+}
+.officer-card[data-officer=outpost] header {background:radial-gradient(circle at left,#965a29,#402817 80%)}
+.officer-card[data-officer=highpass] header {background:radial-gradient(circle at left,#477e8e,#162d46 80%)}
+.officer-card[data-officer=jadeforest] header {background:radial-gradient(circle at left,#5b7141,#193528 80%)}
+.officer-card[data-officer=keep] header {background:radial-gradient(circle at left,#64447e,#2a1837 80%)}
+.officer-card[data-locked=true] header {filter:saturate(.7)}
+.officer-card[data-serving=true] header {background:linear-gradient(120deg,#173327,#196045)}
+.officer-card[data-serving=true] header small {color:#ceffd8}
+.officer-detail {display:flex;flex-direction:column;flex:1;padding:10px 12px 12px}
+.officer-detail>strong {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:16px}
+.officer-detail>strong span {font:600 12px system-ui;color:#765025}
+.officer-detail p {margin:5px 0 9px;color:#49391f;font:12px/1.45 system-ui}
+.officer-detail .officer-match {
+  margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding-top:7px;border-top:1px solid #b69b5d85;
+}
+.officer-match b {flex-shrink:0;color:#25583c}
+.officer-card .officer-detail button {width:100%;min-height:40px;box-shadow:none;font-size:14px}
+.officer-loyalty {
+  --pledge:#28604c;display:flex;flex-wrap:wrap;justify-content:space-between;
+  gap:4px;margin:0 0 10px;color:var(--pledge);font:600 12px/1.4 system-ui;
+}
+.officer-loyalty[data-tier=Shaken]{--pledge:#8d301b}
+.officer-loyalty[data-tier=Sworn]{--pledge:#795511}
+.officer-loyalty progress {
+  width:100%;height:7px;border:none;border-radius:6px;overflow:hidden;
+  accent-color:var(--pledge);background:#d1bd88;
+}
+.officer-loyalty progress::-webkit-progress-bar{background:#d1bd88}
+.officer-loyalty progress::-webkit-progress-value{background:var(--pledge)}
+.officer-loyalty progress::-moz-progress-bar{background:var(--pledge)}
+.officer-commendation {
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:10px 12px;margin-bottom:12px;background:#fcf1cd96;
+  border-radius:7px;border:1px solid #ac945a;
+}
+.officer-commendation>div{flex:1 1 280px}
+.loyalty-status{color:#62411c;font:600 12px/1.5 system-ui}
+.officer-commendation p{margin:3px 0 0;font:12px/1.4 system-ui}
+.officer-commendation button{flex:1 1 166px;min-height:38px;white-space:normal;background:#704416}
+.officer-detail button:disabled,.officer-commendation button:disabled {
+  color:#5b4a30;background:#c7ab7533;border-color:#b39966;opacity:1;
+}
+.officer-council :is(summary,button):focus-visible {outline:3px solid #96541f;outline-offset:2px}
+.officer-council .officer-rules {font:12px/1.5 system-ui}
+.officer-roster {border-top:1px solid #aa905e}
+.officer-roster summary {padding:12px 0;font-weight:bold;cursor:pointer}
+.officer-regiment {display:flex;align-items:center;gap:8px;padding:4px}
+.officer-regiment canvas {width:54px;height:55px}
+.officer-regiment span,.officer-regiment small {display:block;font:12px/1.5 system-ui}
+.officer-regiment small {color:#584320}
+.officer-regiment[data-favored=true] {box-shadow:0 0 0 1px #577744;border-radius:6px;background:#67a45d22}
+.officer-regiment b {color:#164628;font:600 12px system-ui}
+@media(max-width:480px){
+  .officer-card header .commander-portrait {width:50px;height:50px}
+  .officer-card header strong {font-size:16px}
+}

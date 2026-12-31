@@ -1,0 +1,46 @@
+.kingdom-summary{
+  display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin:0 0 12px;
+  color:#4a3922;font:13px/1.4 system-ui;
+}
+.kingdom-summary strong{margin-left:auto;color:#184328}
+.kingdom-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(288px,100%),1fr));gap:12px;
+}
+.kingdom-grid article{
+  display:flex;flex-direction:column;overflow:hidden;border:1px solid #957349;
+  background:#fff4d08c;border-radius:8px;box-shadow:0 2px 3px #66350030;
+}
+.kingdom-grid header{
+  display:flex;align-items:center;gap:12px;padding:9px 14px 9px 6px;
+  background:radial-gradient(circle at left,#958156,#3e281b 76%);color:#ffefc3;
+  border-bottom:2px solid #bb9154;flex:1;
+}
+.kingdom-grid [data-project=masonry] header{background:radial-gradient(circle at left,#7693aa,#162836 76%)}
+.kingdom-grid [data-project=barracks] header{background:radial-gradient(circle at left,#687948,#123323 76%)}
+.kingdom-grid [data-project=beacons] header{background:radial-gradient(circle at left,#965632,#341512 76%)}
+.kingdom-grid canvas{width:31%;max-width:118px;aspect-ratio:1;flex:none}
+.kingdom-grid header small{color:#f1d59c;letter-spacing:.13em;text-transform:uppercase;font:11px system-ui}
+.kingdom-grid header h3{margin:3px 0;color:#fff5de;font-size:23px}
+.kingdom-grid header p{margin:0;color:#f4e8ca;font:13px/1.37 system-ui}
+.kingdom-grid ol{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  list-style:none;padding:0;margin:10px 12px;
+}
+.kingdom-grid li{
+  display:grid;align-content:center;gap:2px;text-align:center;padding:5px 0;
+  border-top:3px solid #aa8b5e;color:#604d32;font:12px system-ui;
+}
+.kingdom-grid li b{font:bold 15px Georgia}
+.kingdom-grid li[data-built=true]{border-color:#3d734b;color:#1a472a}
+.kingdom-grid li[aria-current=step]{border-color:#e1b655;background:#1c4731;color:#fff5d2;border-radius:0 0 5px 5px}
+.kingdom-grid article button{margin:0 12px 12px;white-space:normal;min-height:39px}
+.kingdom-grid article button:disabled{
+  opacity:1;color:#553a18;background:#dbc4937a;box-shadow:none;border-color:#b99e69;
+}
+@media(max-width:690px){
+  .kingdom-summary strong{width:100%}
+  .kingdom-grid header{gap:8px;padding:10px 8px}
+  .kingdom-grid header h3{font-size:20px}
+  .kingdom-grid header p{font-size:12px}
+  .kingdom-grid li{font-size:11px}
+}

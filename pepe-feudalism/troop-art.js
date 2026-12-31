@@ -1,3 +1,8 @@
+import {companyImage,companyFrames} from './mercenary-art.js';
+import {guardFrames,guardImage} from './throne-guard.js';
+import {eliteId,ELITES} from './elite-regiments.js';
+import {eliteImage} from './elites.js';
+import {commanderImage,commanderFrames} from './commander-portraits.js';
 import {loadArt} from './atlas.js';
 import {troopIdentity} from './regional-troops.js';
 import {drawTroopFrame} from './troop-motion.js';
@@ -8,7 +13,9 @@ export const soldiers=loadArt('soldiers-v3.png');
 export const castleSoldiers=loadArt('castle-troops-v1.png');
 export const environmentSoldiers=loadArt('environment-troops-v1.png');
 export const orderSoldiers=loadArt('orders-v1.png');
-export const troopImages=[soldiers,castleSoldiers,environmentSoldiers,orderSoldiers];
+export const summonImage=loadArt('summons-v1.webp');
+const summonFrames={outpost:[72,0,460,602],highpass:[668,64,473,539],jadeforest:[55,617,511,627],keep:[640,623,517,621]};
+export const troopImages=[companyImage,guardImage,eliteImage,summonImage,soldiers,castleSoldiers,environmentSoldiers,orderSoldiers,commanderImage];
 const sheets={
   guard:{image:soldiers,frames:[
     [54,7,367,505],[570,61,422,451],[1056,63,419,449],
@@ -55,14 +62,20 @@ export function drawSoldier(g,u,time,scale=1,motion=null) {
   const rank = elite[u.type];
   const region = regiments[troopIdentity(u.type,u.origin).regiment];
   const [name,row] = region ?? ['guard',u.team ? 3 : 0];
-  const {image,frames} = sheets[rank===undefined ? name : 'orders'];
+  const sheet = sheets[rank===undefined ? name : 'orders'];
+  const hired=u.team===0&&companyImage.naturalWidth&&companyFrames[u.mercenary];
+  const royal=u.team===1&&u.pretender&&guardImage.naturalWidth&&guardFrames[u.guardStage];
+  const boss=u.team===1&&commanderImage.naturalWidth&&commanderFrames[u.commanderId];
+  const summon=u.team===1&&summonImage.naturalWidth&&summonFrames[u.summonId];
+  const oath=u.team===0&&ELITES[eliteId(u.type,u.origin)];
+  const image=hired?companyImage:royal?guardImage:oath?eliteImage:boss?commanderImage:summon?summonImage:sheet.image;
   if (!image.complete || !image.naturalWidth) return;
-  const frame = frames[rank ?? (row+(roles[u.type]??0))];
+  const frame = hired || royal || oath?.frame || boss || summon || sheet.frames[rank ?? (row+(roles[u.type]??0))];
   const [source,sx,sy,w,h] = frameSource(image,frame);
   const phase = motion?.phase ?? time*9+u.id;
   const bob = motion?.bob ?? (u.moving ? Math.abs(Math.sin(phase))*2 : Math.sin(time*2+u.id)*.6);
-  const height = rank===undefined ? 106 : 119;
-  const fit = Math.min(100/w,height/h);
+  const height = hired ? 122 : royal ? 114 : oath ? 116 : boss ? 114 : summon ? 110 : rank===undefined ? 106 : 119;
+  const fit = Math.min((hired?116:boss?106:100)/w,height/h);
   g.save();
   g.translate(u.x,u.y+bob);
   g.scale((u.facing??1)*scale,scale);
@@ -73,8 +86,8 @@ export function drawSoldier(g,u,time,scale=1,motion=null) {
   drawTroopFrame(g,source,sx,sy,w,h,u,time,w*fit,h*fit,motion);
   // Regional troops can fight on either side. Put their allegiance on the
   // shield side so the marker leaves their face and weapon readable.
-  if (u.team && region && rank===undefined) {
-    g.fillStyle='#b82926';
+  if (u.volunteer || summon || (!royal && !boss && u.team && region && rank===undefined)) {
+    g.fillStyle=hired?'#c38c17':u.volunteer?'#167886':summon?'#8c1849':'#b82926';
     g.strokeStyle='#ffe4ae';
     g.lineWidth=1.5;
     g.beginPath();

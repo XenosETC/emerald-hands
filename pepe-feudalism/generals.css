@@ -1,0 +1,45 @@
+.march-ledger{color:#342314;line-height:1.35}
+.march-ledger p,.march-ledger small,.march-ledger span{display:block;font:13px/1.42 system-ui;margin:5px 0}
+.march-ledger .commander-portrait{width:56px;height:56px;flex:none;border-radius:50%;border:2px solid #d0ac63;background:#11271e}
+.march-summary,.march-active,.march-plan{display:grid;gap:12px;margin-bottom:15px}
+.march-summary{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.march-summary>strong{grid-column:1;color:#7d2a14;font-size:14px}
+.march-summary>button{grid-column:2;grid-row:1/span 2}
+.march-active,.march-plan{grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr))}
+.march-active>article,.march-preview,.march-fields{
+ min-width:0;border:1px solid #937338;border-radius:8px;overflow:hidden;background:#fff6df87;
+ box-shadow:0 2px 3px #5436191a
+}
+.march-ledger header{display:flex;gap:12px;align-items:center;color:#fff2d0;
+ background:linear-gradient(120deg,#183a32,#14201d);border-bottom:2px solid #b99c5e;padding:12px}
+.march-active header{background:linear-gradient(120deg,#65351e,#351b12)}
+.march-ledger header h3{font:bold 19px/1.1 Georgia;margin:0;color:#fff1d0}
+.march-ledger header small{color:#f4ce87;margin:0 0 4px;font-size:12px}
+.march-card>section,.march-preview>section,.march-fields{padding:14px}
+.march-fields>label{display:block;margin-top:12px;font-weight:bold}
+.march-fields select{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:8px;
+ border:1px solid #9a7742;border-radius:6px;background:#fff1ce;color:#2d2716;font:15px Georgia;color-scheme:light}
+.march-ledger details{margin-top:12px}
+.march-ledger summary{cursor:pointer;color:#17503b;font-weight:bold;font-size:15px;padding:6px 0}
+.march-pick label{display:flex;gap:8px;align-items:center;cursor:pointer;border-bottom:1px solid #a17b3f42;min-height:38px}
+.march-pick input{width:18px;height:18px;flex:none;accent-color:#19543f;color-scheme:light}
+.march-preview button{width:100%;margin-top:9px}
+.march-steps{display:flex;gap:4px;margin-top:6px}
+.march-steps i{background:#ceb783;flex:1;border-radius:5px;height:5px}
+.march-steps i.reached{background:#956123}
+.march-outlook{background:#d6dbac;margin-top:10px;padding:10px;border-left:4px solid #446536;border-radius:4px}
+.march-outlook.at-risk{background:#f0d0ab;border-color:#843426}
+.march-outlook small{font-size:12px;margin:0}
+.march-block{color:#813521;display:block;font-size:14px;margin-top:8px}
+.march-card footer{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.march-card footer button{flex:1 1 140px}
+.march-ledger button{white-space:normal;min-height:38px}
+.march-history{margin-top:14px;padding-top:14px;border-top:1px solid #9c7941}
+@media(max-width:560px){
+ .march-summary{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+ .march-card>section,.march-preview>section,.march-fields{padding:11px}
+ .march-ledger header{padding:10px;gap:8px}
+ .march-ledger .commander-portrait{width:44px;height:44px}
+}
+
+#panel-body .march-recent{background:#1a4034;color:#fff1c9;padding:10px 13px;border-left:4px solid #c08b39;border-radius:5px;margin:0 0 12px}

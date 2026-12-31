@@ -38,7 +38,7 @@ test('Every painted town has a working phone entrance and a working caption',asy
     await page.locator('#close-scroll').tap();
     await tap('gate',-72,72);
     await page.waitForFunction(()=>!window.feudalismDiagnostics().townMode);
-    await expect(page.locator('#destinations option')).toHaveCount(18);
+    await expect(page.locator('#destinations option')).toHaveCount(20);
   }
   expect(errors).toEqual([]);
 });

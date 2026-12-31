@@ -1,16 +1,31 @@
+import {trainRegiment} from './regional-troops.js';
+import {FORTS} from './forts.js';
 import {configureMission} from './missions.js';
+import {configureCommander} from './commanders.js';
 import {TROOPS} from './campaign.js';
 export const ENCOUNTERS={
+ rimewall:{name:'Winter Watch',roster:['holyKnight','guard','guard','spearman','archer','archer','archer','archer'],captain:'Sir Hailstone'},
+ thornhold:{name:'Jade March',roster:['frogGuardian','guard','guard','spearman','spearman','archer','archer','holyMage'],captain:'Lady Bramble'},
+ scouts:{name:'Marsh Scouts',roster:['spearman','archer','spearman','archer','spearman']},
+ raiders:{name:'Roadside Raiders',roster:['guard','spearman','spearman','archer','spearman']},
+ willow:{name:'Willow Ford',roster:['guard','spearman','guard','archer','spearman','archer'],captain:'Warden Reedlock'},
  hunt:{name:'Briar Raider Camp',roster:['spearman','spearman','spearman','archer','spearman']},
  elderwood:{name:'Elderwood Watch Camp',roster:['guard','spearman','archer','archer','spearman']},
  jadeforest:{name:'Jadefall War Camp',roster:['guard','spearman','spearman','archer','archer','spearman'],captain:'Varric the Thorn'}
 };
 export function configureEncounter(b,destination){
- const origin={hunt:'mossford',elderwood:'mossford',jadeforest:'greenmere',highpass:'frostford',ashgrove:'cinderford',keep:'keep',outpost:'outpost',ruins:'port'}[destination];
+ configureRoster(b,destination);
+ if(['rimewall','thornhold'].includes(destination)){
+  for(const u of [...b.units,...b.enemyReserves])if(u.team===1)trainRegiment(u,true);
+ }
+ configureCommander(b,destination);
+}
+function configureRoster(b,destination){
+ const origin={rimewall:'rimewall',thornhold:'thornhold',willow:'port',scouts:'mossford',raiders:'outpost',hunt:'mossford',elderwood:'mossford',jadeforest:'greenmere',highpass:'frostford',ashgrove:'cinderford',keep:'keep',outpost:'outpost',ruins:'port'}[destination];
  for(const u of b.units.filter(u=>u.team===1))u.origin=origin;
  b.enemyOrigin=origin;
  b.enemyReserves=[];
- const extra={outpost:8,keep:13}[destination]??0;
+ const extra={rimewall:5,thornhold:4,outpost:8,keep:13}[destination]??0;
  for(let i=0;i<extra;i++){const type=destination==='keep'&&i===0?'shadowKnight':destination==='keep'&&i===5?'shadowMage':i%4===3?'archer':destination==='keep'&&i%3===0?'guard':'spearman',t=TROOPS[type];b.enemyReserves.push({team:1,type,origin,hp:t.hp,max:t.hp,damage:t.damage,range:t.range,speed:t.speed,cd:0,flash:0,swing:0,moving:false,facing:-1});}
  b.enemyReinforcementCd=3;
 
@@ -26,10 +41,11 @@ export function configureEncounter(b,destination){
   const t=TROOPS[type],captain=!!spec.captain&&i===0;
   return {id:firstId+i,team:1,origin,type,x:850+i%3*80,y:245+Math.floor(i/3)*85,hp:t.hp+(captain?55:0),max:t.hp+(captain?55:0),damage:t.damage+(captain?3:0),range:t.range,speed:t.speed,cd:0,flash:0,swing:0,moving:false,facing:-1,captain:captain?spec.captain:null};
  })];
+ if(destination==='willow')b.volley={warden:firstId,next:2.25,target:null};
  configureMission(b,destination);
 }
 export function drawCamp(g,b){
- if(!ENCOUNTERS[b.destination])return;
+ if(b.practice||b.fieldEvent||FORTS[b.destination]||!ENCOUNTERS[b.destination])return;
  const jade=b.destination==='jadeforest';g.save();
  for(const [x,y]of [[830,220],[1050,205]]){
   g.fillStyle='#17251d44';g.beginPath();g.ellipse(x,y+13,58,12,0,0,Math.PI*2);g.fill();

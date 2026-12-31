@@ -5,7 +5,7 @@ const preference = type => ['guard','holyKnight','shadowKnight','frogGuardian'].
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function assignFormationPosts(b) {
-  const soldiers = b.units.filter(u => u.team === 0 && !u.hero && u.hp > 0);
+  const soldiers = b.units.filter(u => u.team === 0 && !u.hero && !u.volunteer && u.hp > 0);
   const occupied = new Set();
   for (const unit of soldiers) {
     if (Number.isInteger(unit.formationPost) && unit.formationPost >= 0 && unit.formationPost < 12 && !occupied.has(unit.formationPost)) occupied.add(unit.formationPost);
@@ -44,6 +44,10 @@ export function updateFollowHeading(b) {
 }
 
 export function formationTarget(b, u) {
+  if(u.volunteer){
+    const anchor=b.order==='hold'?b.hold:b.hero;
+    return {x:clamp(anchor.x-220*(anchor.facing||1),b.defense?220:50,1150),y:clamp(anchor.y+(u.volunteer-2)*130,b.defense?300:245,580)};
+  }
   if (!Number.isInteger(u.formationPost)) assignFormationPosts(b);
   const post = u.formationPost ?? 4, row = Math.floor(post / 4), lane = post % 4;
   const origin = b.order === 'hold' ? b.hold : b.hero;

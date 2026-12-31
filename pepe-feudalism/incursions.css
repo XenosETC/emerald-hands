@@ -1,0 +1,32 @@
+.incursions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:#39291a}
+.incursions :is(article,section){border:1px solid #957448;border-radius:8px;background:#fff4dd80;overflow:hidden}
+.incursions :is(section,header),.incursion-siege>div{padding:14px 16px}
+.incursions h3{font:bold 21px/1.25 Georgia;margin:0}
+.incursions p,.incursions span{font:13px/1.45 system-ui;margin:7px 0}
+.incursions small{display:block;font:bold 11px/1.4 system-ui;letter-spacing:.09em;text-transform:uppercase;margin:0 0 4px}
+.incursions button{min-height:40px;white-space:normal;overflow-wrap:anywhere}
+.incursion-siege header{display:flex;align-items:center;gap:14px;color:#fff0c7;background:linear-gradient(120deg,#68291f,#2b1b20)}
+.incursion-siege header>div{flex:1}
+.incursion-siege canvas{width:54px;height:auto}
+.incursion-siege small{color:#ffd193}
+.incursion-siege nav button:first-child{background:#862f20}
+.incursion-clock{display:flex;gap:4px;margin-top:9px}
+.incursion-clock i{height:6px;border-radius:2px;flex:1;background:#ffb564}
+.incursion-clock .spent{background:#7d5c49}
+.incursions nav,.incursion-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.incursion-options{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+.incursion-options>div{border:1px solid #af895680;padding:11px;display:flex;flex-direction:column;border-radius:6px;background:#fff4d573}
+.incursion-options p{margin-bottom:12px}
+.incursion-options :is(button,span){margin-top:auto}
+.incursion-options .claimed{background:#173f34;color:#ffefbf}
+.incursion-options .invading{border-color:#8c2a1e}
+.incursions .incursion-order{padding:12px;border-left:4px solid #974526;background:#fff3cd;margin:0}
+.incursions .incursion-stock{font-weight:bold;color:#664424}
+@media(max-width:820px){
+ .incursion-options{grid-template-columns:minmax(0,1fr)}
+ .incursions :is(section,header),.incursion-siege>div{padding:10px 12px}
+ .incursion-siege canvas{width:42px}
+ .incursion-siege header{gap:8px}
+ .incursions h3{font-size:18px}
+}
+@media(max-width:480px){.incursions nav{grid-template-columns:minmax(0,1fr)}}

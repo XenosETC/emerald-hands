@@ -1,0 +1,89 @@
+.border-war,.border-houses article {
+  overflow:hidden;
+  background:#fff4d878;
+  border:1px solid #9c7941;
+  border-radius:8px;
+  box-shadow:0 2px 4px #46280724;
+}
+.border-war header {
+  background-color:#29241d;
+  background-size:cover;
+  background-position:center 38%;
+  color:#ffe8bd;
+  border-bottom:2px solid #ae8547;
+  padding:17px 20px;
+  text-shadow:1px 1px 2px #15100c;
+}
+.border-war header small,.border-force small {
+  display:block;
+  color:#ffcf79;
+  font:600 11px/1.4 system-ui;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+}
+.border-war h3 {font-size:25px;margin:14px 16px 4px}
+.border-war header h3 {margin:4px 0;color:#fff4d8}
+.border-war header span {font:13px/1.45 system-ui}
+.border-houses,.border-forces,.border-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.border-forces {margin:14px 16px}
+.border-force>div,.border-houses article {display:flex;align-items:center;gap:11px}
+.border-force canvas,.border-houses canvas {flex:none;width:52px}
+.border-force strong,.border-houses strong {font-size:17px;line-height:1.16}
+.border-force small {color:#85502d}
+.border-force:nth-child(2) small {color:#255754}
+.border-force b {
+  display:grid;
+  place-items:center;
+  margin-left:auto;
+  background:#763325;
+  width:37px;
+  height:37px;
+  flex:none;
+  border-radius:50%;
+  box-shadow:0 0 0 2px #b9904d;
+  color:#fff1d2;
+  font:bold 19px Georgia;
+}
+.border-force:nth-child(2) b {background:#214d47}
+.border-force button {width:100%;margin-top:6px}
+.border-force span,.border-houses :is(span,small) {
+  display:block;
+  color:#563820;
+  font:13px/1.38 system-ui;
+  margin-top:3px;
+}
+.border-houses small {font-weight:600;color:#245038}
+.border-war>p,.border-rule,.border-records p {font:13px/1.45 system-ui;color:#49301d}
+.border-war>p {margin:8px 16px 12px}
+.border-war .border-warning {color:#7c2418;font-weight:650}
+.border-actions {margin:10px 16px 16px}
+.border-actions button {background:#744628}
+.border-actions button:only-child {grid-column:1/-1}
+.border-houses article {padding:12px 14px}
+.border-records {padding:8px 0}
+.border-records p {margin:6px 0}
+@media(max-width:620px){
+  .border-houses,.border-forces {grid-template-columns:minmax(0,1fr)}
+  .border-force strong,.border-houses strong {font-size:16px}
+  .border-forces,.border-actions {margin:12px}
+  .border-war header,.border-houses article {padding:12px}
+  .border-force canvas,.border-houses canvas {width:40px}
+  .border-force b {width:32px;height:32px;font-size:17px}
+  .border-actions button {padding-inline:3px}
+  .border-war>p {margin-inline:12px}
+}
+
+.border-war header canvas{float:right;width:132px;height:96px;margin:-9px 0 0 10px}
+.border-war header{background-position:center 24%;display:flow-root}
+.border-peace{border-block:1px solid #b3955b99;padding:12px 0;margin:8px 16px;display:flex;gap:15px;align-items:center}
+.border-peace button{flex-shrink:0}
+.border-peace span,.border-peace small{display:block;font:13px/1.4 system-ui}
+.border-peace small{font-weight:600;color:#813321}
+@media(max-width:590px){
+ .border-war header canvas{width:80px;height:78px}
+ .border-peace{display:grid;gap:8px}
+}

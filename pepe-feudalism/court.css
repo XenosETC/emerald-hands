@@ -1,0 +1,57 @@
+.royal-hall{
+ background:linear-gradient(90deg,#0b211ff5,#0e211ddd 37%,#171e190d 75%),#102823 url('assets/royal-hall-v1.webp') center 44% / cover;
+ color:#fff0c9;border:1px solid #9a7541;border-radius:9px;
+ padding:17px 20px;box-shadow:inset 0 0 0 3px #13090152,0 2px 4px #40230133;
+}
+.royal-hall small,.court-grid header small{
+ color:#f2cd80;letter-spacing:.13em;text-transform:uppercase;font:600 11px/1.4 system-ui;
+}
+.royal-hall h3{margin:4px 0;font:bold 25px/1.16 Georgia}
+#panel-body .royal-hall p{color:#f8edcd;text-shadow:0 1px 3px #071813;max-width:min(360px,60%);margin:5px 0 0;font:13px/1.45 system-ui}
+.court-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:10px 0}
+.court-tools summary{cursor:pointer;color:#204c37;padding:10px 0;font:bold 15px Georgia}
+.court-tools p,.court-grid p{font:13px/1.42 system-ui;margin:0;color:#49351c}
+.court-tools button{flex:none}
+.court-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(316px,100%),1fr));gap:12px}
+.court-grid article{
+ display:flex;flex-direction:column;min-width:0;overflow:hidden;
+ border:1px solid #927144;border-radius:8px;box-shadow:0 2px 4px #48210b26;background:#fff4d483;
+}
+.court-grid header{
+ display:flex;align-items:center;gap:11px;padding:10px 13px;border-bottom:2px solid #b89151;
+ background:radial-gradient(ellipse at top left,#5c8057,#123021 82%);color:#ffeed6;
+}
+.court-grid [data-seat=outpost] header{background:radial-gradient(ellipse at top left,#387173,#102826 82%)}
+.court-grid [data-seat=rimewall] header{background:radial-gradient(ellipse at top left,#4a708a,#19253b 82%)}
+.court-grid [data-seat=keep] header{background:radial-gradient(ellipse at top left,#904836,#331510 82%)}
+.court-grid [data-held=false] header{background:#504127}
+.court-grid header canvas{width:54px;flex:none}
+.court-grid .commander-portrait{border-radius:50%;border:2px solid #d0a04f;background:#122b2a}
+.court-grid header h3{font:bold 20px/1.1 Georgia;margin:2px 0}
+.court-grid header span{font:13px/1.4 system-ui;color:#ffe2a5}
+.court-grid section{display:flex;flex-direction:column;gap:8px;padding:12px;flex:1}
+.court-grid section>button{margin-top:auto}
+.court-grid select{
+ width:100%;padding:7px;border:1px solid #946635;border-radius:5px;
+ font:15px Georgia;color:#362411;background:#fff0cd;min-height:40px;
+}
+.court-grid .seat-summary{display:flex;gap:5px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.court-grid .seat-summary span{font:12px system-ui}
+.court-grid .court-risk{color:#872a22;font-weight:600}
+.court-grid .edict-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.court-grid button{padding:8px 3px;min-height:38px;white-space:normal}
+.court-grid [aria-pressed=true]{background:#7d461b;outline:1px solid #99602b;outline-offset:1px}
+.court-grid [aria-pressed=false]:disabled{background:#dac69c;color:#604629;opacity:1}
+.court-grid button:focus-visible,.court-grid select:focus-visible{outline:3px solid #111;outline-offset:1px}
+@media(max-width:500px){
+ .royal-hall{padding:50px 12px 12px;background-image:linear-gradient(0deg,#081d19 0%,#102420d9 54%,#10242022),url('assets/royal-hall-v1.webp')}
+ .royal-hall h3{font-size:20px}
+ #panel-body .royal-hall p{max-width:none}
+ .court-tools{flex-wrap:wrap;align-items:center;gap:5px}
+ .court-tools summary{font-size:13px}
+ .court-tools button{font-size:12px;padding:8px 6px}
+ .court-grid section{padding:10px}
+ .court-grid header{padding:9px}
+ .court-grid header canvas{width:45px}
+ .court-grid button{font-size:12px}
+}

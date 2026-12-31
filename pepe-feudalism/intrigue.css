@@ -1,0 +1,38 @@
+.intrigue-board{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:14px;color:#3e2c1b;
+}
+.intrigue-board h3{font:bold 19px/1.18 Georgia;margin:0 0 6px}
+.intrigue-board :is(p,span,small){margin:4px 0;font:13px/1.46 system-ui}
+.intrigue-board :is(.plot-case,.plot-intro,.plot-pardon,.watch-grid article){
+ border:1px solid #967240;border-radius:8px;overflow:hidden;background:#fff3d580;
+}
+.intrigue-board :is(.plot-case header,.plot-intro){
+ padding:15px 19px;color:#ffeed1;background:radial-gradient(ellipse at top left,#435f4c,#152923 84%);
+}
+.plot-case header,.plot-pardon,.watch-grid article{display:flex;align-items:center;gap:14px}
+.intrigue-board .plot-case header{
+ background:radial-gradient(ellipse at top left,#853724,#35171b 82%);border-bottom:2px solid #cca452;
+}
+.intrigue-board :is(.plot-case header,.plot-intro) h3{font-size:24px;color:#fff0c6}
+.intrigue-board :is(.plot-case header,.plot-intro) p{color:#ffeed1}
+.plot-case header small{letter-spacing:.1em;text-transform:uppercase;color:#ffdb8b;font-weight:600}
+.intrigue-board canvas{width:55px;flex:none}
+.intrigue-board .commander-portrait{border-radius:50%;border:2px solid #bb9756;background:#173632}
+.plot-case header canvas{width:78px}
+.plot-case section,.plot-pardon{padding:12px 16px}
+.plot-case blockquote{margin:0 0 10px;color:#693826;font:italic 16px/1.35 Georgia}
+.plot-actions,.watch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.plot-actions{margin:12px 0 4px}
+.intrigue-board button{white-space:normal;min-height:38px}
+.plot-case button:nth-child(2),.plot-watch button{background:#70401e}
+.watch-grid article{padding:9px 12px;gap:10px}
+.watch-grid :is(span,small){display:block}
+.watch-grid small{color:#892916;font-weight:bold}
+.plot-log p{padding:5px 0;border-bottom:1px solid #90622b46}
+@media(max-width:570px){
+ .plot-actions,.watch-grid{grid-template-columns:minmax(0,1fr)}
+ .intrigue-board :is(.plot-case header,.plot-intro,.plot-case section,.plot-pardon){padding:11px;gap:10px}
+ .intrigue-board :is(.plot-case header,.plot-intro) h3{font-size:19px}
+ .intrigue-board canvas{width:46px}
+ .plot-case header small{font-size:11px}
+}

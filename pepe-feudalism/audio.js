@@ -17,7 +17,11 @@ export function createAudio(){
  function cue(name){
   if(!enabled||context?.state!=='running'||document.hidden)return;
   played++;lastCue=name;
-  if(name==='victory'){[392,494,587,784].forEach((f,i)=>tone(f,.25,.15,'triangle',i*.12));}
+  if(name==='breach'){
+    tone(146,.69,.31,'triangle',0,31);
+    for(let i=0;i<6;i++)tone(480+i*43,.14,.05,'sawtooth',i*.048,39);
+  }
+  else if(name==='victory'){[392,494,587,784].forEach((f,i)=>tone(f,.25,.15,'triangle',i*.12));}
   else if(name==='defeat'){tone(196,.3,.15,'triangle',0,98);}
   else if(name==='arrival'||name==='reward'){[392,523,659].forEach((f,i)=>tone(f,.16,.12,'sine',i*.09));}
   else if(name==='forge'||name==='strike'){tone(800,.08,.07,'triangle',0,160);tone(1370,.055,.045,'sine',.012,540);}
@@ -32,7 +36,12 @@ export function createAudio(){
   if(paused||document.hidden){lastStep=time;return;}
   if((travel||b?.hero.moving)&&time-lastStep>.32){cue('step');lastStep=time;}
   let strikes=0;
-  for(const effect of b?.effects??[]){if(seen.has(effect))continue;seen.add(effect);if(effect.ring)cue(effect.text==='SWEEP'?'sweep':'rally');else if(effect.arrow&&strikes++<2)cue('arrow');else if((effect.slash||effect.thrust||effect.crush)&&strikes++<2)cue(effect.crush?'crush':'strike');}
+  for(const effect of b?.effects??[]){if(seen.has(effect))continue;seen.add(effect);if(effect.siegeBreak)cue('breach');else if(effect.ultimateFx){
+    if(effect.phase==='arc')tone(1620,.18,.09,'triangle',0,105);
+    else if(effect.phase==='pulse')tone(318,.55,.11,'sine',0,906);
+    else if(effect.phase==='windup')tone(65,.4,.1,'triangle',0,520);
+    else if(effect.phase!=='tree'){tone(160,.42,.22,'triangle',0,32);tone(710,.11,.10,'triangle',.04,57);}
+  }else if(effect.classFx!==undefined)cue(['crush','forge','rally','sweep','strike','sweep','arrow','rally','crush','crush','forge','strike','sweep','strike','rally'][effect.classFx]);else if(effect.ring)cue(effect.text==='SWEEP'?'sweep':'rally');else if(effect.arrow&&strikes++<2)cue('arrow');else if((effect.slash||effect.thrust||effect.crush)&&strikes++<2)cue(effect.crush?'crush':'strike');}
  }
  return {unlock,cue,update,toggle(){enabled=!enabled;try{localStorage.setItem(key,enabled?'on':'off');}catch{}if(master)master.gain.value=enabled?.22:0;if(enabled){unlock();cue('arrival');}return enabled;},snapshot:()=>({enabled,state:context?.state??'locked',played,lastCue})};
 }

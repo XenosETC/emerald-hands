@@ -18,5 +18,7 @@ export const NODES=[
  {id:'snowcastle',name:'Wintercrown Castle',x:1170,y:320,kind:'castle',art:1,regionalArt:1},
  {id:'cinderford',name:'Cinderford',x:2350,y:650,kind:'town',art:0,regionalArt:2},
  {id:'ashgrove',name:'Ashveil Grove',x:2250,y:940,kind:'forest',art:3,battle:'hunt'},
+ {id:'rimewall',name:'Rimewall',x:2010,y:345,kind:'castle',art:1,battle:'rimewall'},
+ {id:'thornhold',name:'Thornhold',x:1420,y:1220,kind:'castle',art:1,battle:'thornhold'},
  {id:'keep',name:'Ashfang Keep',x:2740,y:630,kind:'fortress',art:5,battle:'keep',corrupted:true}
 ];

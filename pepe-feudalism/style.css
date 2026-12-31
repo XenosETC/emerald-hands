@@ -168,3 +168,14 @@
   .path-body p { margin:5px 0 9px; }
   .pose-tabs button { min-height:36px; }
 }
+
+#explore { background:linear-gradient(#437c52,#19422c); border-color:#abd08a; }
+#explore[aria-pressed="true"] { background:#624023; border-color:#efbc63; }
+@media (max-width:700px) {
+  #stage #map-tools { padding:0 2px; gap:3px; }
+  #stage #map-tools button { font-size:11px; padding:8px 5px; }
+  #follow span { display:none; }
+}
+@media (orientation:landscape) and (max-width:540px) {
+  #stage #map-tools { max-width:41%; flex-wrap:wrap; }
+}

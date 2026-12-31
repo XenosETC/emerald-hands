@@ -1,0 +1,55 @@
+.oath-guide{font:13px/1.5 system-ui;margin:0 0 12px}
+.oath-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(298px,100%),1fr));gap:13px;
+}
+.oath-card{
+ --ink:#61351a;--light:#98552a;--deep:#371b14;
+ display:flex;flex-direction:column;min-width:0;overflow:hidden;
+ border:1px solid #9e8053;border-radius:9px;box-shadow:0 2px 3px #58230424;
+ background:#fff3d583;color:#382711;
+}
+.oath-card[data-oath=highpass]{--ink:#214462;--light:#447395;--deep:#0e2943}
+.oath-card[data-oath=jadeforest]{--ink:#235340;--light:#54744b;--deep:#102c25}
+.oath-card[data-oath=keep]{--ink:#553263;--light:#724c81;--deep:#27132f}
+.oath-card header{
+ display:flex;align-items:center;gap:12px;padding:10px 12px;
+ color:#fff2c9;background:radial-gradient(ellipse at top left,var(--light),var(--deep) 84%);
+ border-bottom:2px solid #b58b47;
+}
+.oath-card .commander-portrait{
+ width:55px;height:55px;border-radius:50%;border:2px solid #d7ad62;background:var(--deep);
+}
+.oath-card h3{font:bold 20px/1.08 Georgia;margin:4px 0}
+.oath-card small{display:block;font:12px/1.4 system-ui}
+.oath-card header small{color:#f7dfa7}
+.oath-card p{font:13px/1.46 system-ui;margin:4px 0}
+.oath-card .oath-vow{font:italic 15px/1.3 Georgia;margin:0 0 8px}
+.oath-story strong+.oath-vow{margin:6px 0}
+.oath-card .oath-hint{font-size:12px;color:#634622}
+.oath-story{flex:1;padding:13px 15px}
+.oath-story strong,.oath-prize strong{color:var(--ink);font:bold 16px/1.3 Georgia}
+.oath-track{display:flex;gap:4px;margin-bottom:9px}
+.oath-track i{flex:1;height:5px;border-radius:3px;background:#c7b27e}
+.oath-track .done{background:#1f603d}
+.oath-track .active{background:#b06317}
+.oath-prize{
+ display:flex;align-items:center;gap:9px;padding:8px 11px;
+ border-top:1px solid #9f7b465e;background:#b3964d21;
+}
+.oath-prize small{color:#624420;font-weight:600}
+.oath-prize canvas{width:28%;max-width:98px;height:auto;flex:none}
+.oath-prize p{font-size:12px;margin:1px 0}
+.oath-card footer{padding:5px 13px 12px;background:#b3964d21}
+.oath-card footer small{color:#613f18;margin:0 0 7px}
+.oath-card button{width:100%;min-height:42px;box-shadow:none;white-space:normal;font-size:14px}
+.oath-card button+button{margin-top:6px;background:#663522}
+.oath-card button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.oath-card button:disabled{background:#dcc79c;color:#594322;opacity:1;border-color:#a58346}
+.oath-card[data-stage="4"] button:enabled{background:linear-gradient(#8b5721,#65370c)}
+@media(max-width:460px){
+ .oath-card header{gap:9px}
+ .oath-card .commander-portrait{width:45px;height:45px}
+ .oath-card h3{font-size:18px}
+ .oath-card small{font-size:11px}
+ .oath-prize{gap:6px;padding-inline:9px}
+}

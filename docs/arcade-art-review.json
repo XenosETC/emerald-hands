@@ -1,7 +1,7 @@
 {
   "games": {
     "hub": "Boss Gauntlet and Secret Sprint have dedicated paintings. Review the phone crops again when the cabinet roster is locked.",
-    "feudalism": "Keep Crown and the original Pepe soldiers. Review all eight towns, the map and five fields. The class kits are exploratory.",
+    "feudalism": "Keep Crown and the original Pepe soldiers. Review all ten town paintings, the map and seven fields. Check the Willow Ford marker at low zoom and tower warnings on small screens. Check class outfits and legendary grips in every pose. Review all four commander silhouettes, all 18 spell patterns, phase wards, reinforcement silhouettes, V and G animations, evolved weapon grips and potion contrast in busy battles on phones. Verify the two new forts and ownership banners at all zoom levels. Check the nine mantle silhouettes in every pose, ram recoil, tower targeting, gate debris, officer charge and reduced motion across all four sieges. Check the four invasion crests against map labels at minimum and maximum zoom. Test tapping moving armies, interrupting a ram and reading gate HP in portrait. Compare the four Kingdom icons on narrow screens. Inspect the four oath soldiers on both sides of the formation and in Warband after an elite garrison recall. Check all four border camps at overview zoom and after a change of owner. Test the teal volunteer marker against the red enemy marker in a mixed battle. Review the royal hall text on phones, the two painted crops for Reedwatch and Thornhold, and the winter and volcanic crests against the hall entrances. Check the gold capital marker, two general portraits and their campaign lines near other map markers. Check the red rebel shield at all four seats, both council banner crops and the three throne commanders at battle and portrait scale. Verify Malach’s safe ring and phase indicators against the throne room floor. Check all four mercenaries in the roster and combat, the three seasonal and invasion banners and the four convoy markers at overview zoom.",
     "oneMoreLaunch": "Keep the rocket rig and vertical realm paintings for review. Compare the new six-stage burst against flight readability.",
     "kontra": "Review the three new panoramas under projectile and boss effects. Keep procedural scenery available offline.",
     "soulWorld": "Check spirit silhouettes against bright portals and the mobile action labels.",
@@ -34,7 +34,7 @@
       "pepe-feudalism/assets/crown-worn-leather-v1.png",
       "pepe-feudalism/assets/crown-worn-basalt-v1.png"
     ],
-    "Class preview": [
+    "Class artwork": [
       "pepe-feudalism/assets/class-skills-v1.webp",
       "pepe-feudalism/assets/class-weapons-v1.webp",
       "pepe-feudalism/assets/class-shields-v1.webp",

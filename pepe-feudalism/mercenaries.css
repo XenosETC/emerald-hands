@@ -1,0 +1,51 @@
+.merc-guide{margin:0 0 12px}
+.merc-guide h3{font:bold 21px/1.1 Georgia;margin:0 0 6px;color:#583510}
+.merc-guide p,.merc-story p{font:13px/1.45 system-ui;margin:4px 0}
+.merc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:14px}
+.merc-card{
+ --ink:#722f1d;--light:#a05d37;--deep:#311a17;
+ display:flex;flex-direction:column;min-width:0;overflow:hidden;
+ border:1px solid #9c7b47;border-radius:9px;background:#fff4d987;
+ box-shadow:0 2px 4px #521d0924;color:#322012;
+}
+.merc-card[data-mercenary=vesper]{--ink:#154f54;--light:#31878a;--deep:#09262d}
+.merc-card[data-mercenary=orchid]{--ink:#762f4d;--light:#ab5d70;--deep:#3b172e}
+.merc-card[data-mercenary=nyx]{--ink:#562a70;--light:#7c5095;--deep:#21132c}
+.merc-card[data-active=true]{outline:2px solid #94591f;outline-offset:1px}
+.merc-card header{
+ display:flex;gap:11px;align-items:center;padding:7px 12px 4px;
+ background:radial-gradient(ellipse at 15% 68%,var(--light),var(--deep) 83%);
+ border-bottom:2px solid #b88c45;color:#ffedc4;
+}
+.merc-card header canvas{width:34%;height:auto;max-width:119px;flex:none;filter:drop-shadow(0 4px 3px #130c1099)}
+.merc-card h3{font:bold 21px/1.05 Georgia;color:inherit;margin:4px 0 6px}
+.merc-card header small{font:700 11px/1.35 system-ui;text-transform:uppercase;letter-spacing:.08em;color:#f5d395}
+.merc-card header span{font:600 12px/1.3 system-ui}
+.merc-card[data-active=true] header span{color:#faffb7}
+.merc-story{flex:1;padding:8px 13px 11px}
+.merc-stat,.merc-renown{display:flex;align-items:center;gap:7px;color:var(--ink)}
+.merc-stat{justify-content:space-between;font:700 12px/1.4 system-ui;margin:0 0 9px;border-bottom:1px solid #956c4059;padding-bottom:7px}
+.merc-story strong{font:bold 16px/1.3 Georgia;color:var(--ink)}
+.merc-renown{margin:9px 0 4px}
+.merc-renown strong{font:700 12px/1.45 system-ui}
+.merc-renown i{height:6px;flex:1;background:#cdb88e;border-radius:3px}
+.merc-renown i.won{background:var(--ink)}
+.merc-story .merc-perk,.merc-card small{display:block;font:12px/1.45 system-ui;color:#634123}
+.merc-card footer{background:#b4965529;padding:9px 12px;border-top:1px solid #b38c5066}
+.merc-card button{white-space:normal;min-width:0;min-height:38px;width:100%;padding:7px 6px;font-size:13px;box-shadow:none}
+.merc-card button:disabled{background:#dbcba8;color:#594528;opacity:1;box-shadow:none}
+.merc-card footer>button{margin:0 0 6px}
+.merc-offers,.merc-focus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.merc-offers :is(:nth-child(3),small){grid-column:1/-1;text-align:center}
+.merc-offers button:nth-last-child(2),.merc-focus button{background:#704728;color:#fff3ce}
+.merc-offers button:nth-last-child(2):disabled{background:#dbcba8;color:#594528}
+.merc-focus{margin:7px 0}
+.merc-focus button[aria-pressed=true]{background:var(--ink);box-shadow:inset 0 0 0 2px #eac479}
+@media(max-width:420px){
+ .merc-card header{padding:6px 8px;gap:7px}
+ .merc-card h3{font-size:18px}
+ .merc-card header small{font-size:10px}
+ .merc-stat{font-size:11px}
+ .merc-card button{min-height:44px}
+ .merc-offers{grid-template-columns:minmax(0,1fr)}
+}

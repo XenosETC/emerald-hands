@@ -1,0 +1,42 @@
+#controls .under-attack, #panel-body .front-alert{
+ background:linear-gradient(#934428,#592015);border-color:#efaa64;color:#ffedc2;
+}
+#panel-body .front-alert{width:100%;margin-bottom:12px;white-space:normal;height:auto;min-height:42px}
+.campaign-front,.faction-grid article{
+ background:#fff2d18c;border:1px solid #a48450;overflow:hidden;border-radius:9px;
+}
+.campaign-front{margin-bottom:16px;box-shadow:0 1px 4px #3c220927}
+.campaign-front header{
+ display:flex;gap:14px;align-items:center;
+ padding:14px 20px;border-bottom:2px solid #b3894b;
+ color:#fff0ca;background:radial-gradient(ellipse at bottom left,#66332d,#361d21 70%);
+}
+.campaign-front canvas{width:74px;flex-shrink:0}
+.campaign-front small{font:11px system-ui;letter-spacing:.13em;text-transform:uppercase;color:#ffd489}
+.campaign-front h3{font:700 23px/1.2 Georgia;margin:4px 0;color:#fff0ca}
+.campaign-front header p{font:13px/1.45 system-ui;margin:0;color:#ffedbe}
+.march-track{display:flex;gap:3px;background:#281a12}
+.march-track span{height:6px;background:#896048;flex:1}
+.march-track span.advanced{background:#ed8e38}
+.front-options,.faction-grid,.front-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.front-options{padding:14px 16px 4px}
+.front-options>div{display:flex;flex-direction:column}
+.front-options button{margin-top:auto}
+.campaign-front>p,.front-options p,.war-log p{font:13px/1.42 system-ui;color:#523923;margin:5px 0 10px}
+.campaign-front>p{margin:10px 16px}
+.front-actions{margin:0 16px 14px}
+.front-actions button{background:#76482a}
+.campaign-front>button{margin:0 16px 14px}
+.faction-grid article{display:flex;gap:14px;align-items:center;padding:12px 15px}
+.faction-grid canvas{width:60px;flex-shrink:0}
+.faction-grid strong{display:block;font-size:17px}
+.faction-grid span{display:block;font:13px/1.4 system-ui;color:#573d28;margin-top:4px}
+.faction-grid button{font-size:13px;padding:6px 10px;margin-top:6px}
+.war-log{padding-top:16px}
+@media(max-width:640px){
+ .front-options,.faction-grid{grid-template-columns:minmax(0,1fr)}
+ .campaign-front header,.faction-grid article{padding:12px;gap:9px}
+ .campaign-front h3{font-size:18px}
+ .campaign-front canvas,.faction-grid canvas{width:48px}
+ .front-actions button{padding:8px 3px;font-size:12px}
+}

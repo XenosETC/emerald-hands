@@ -1,3 +1,5 @@
+import {drawEquippedLegends,drawMantle} from './legend-art.js';
+import {drawRegalia} from './class-kit.js';
 import {CROWN_POSES} from './crown-poses.js';
 const SCOUT_FRAMES=[{x:65,y:60,w:582,h:545,anchor:330},{x:746,y:70,w:508,h:548,anchor:1000},{x:30,y:730,w:728,h:454,anchor:475,clip:true},{x:755,y:682,w:499,h:523,anchor:995}];
 const JADE_FRAMES=[{x:65,y:55,w:575,h:575,anchor:330},{x:705,y:70,w:535,h:575,anchor:1000},{x:45,y:716,w:758,h:475,anchor:475,clip:true,clipHeight:185},{x:767,y:676,w:475,h:550,anchor:995,clipLeft:true}];
@@ -12,9 +14,20 @@ export const WORN_LOOKS={
 };
 export function crownAppearance(state){if(WORN_LOOKS[state.armor])return {key:'worn-'+state.armor,src:WORN_LOOKS[state.armor].src,baked:false,worn:true};return {key:null,src:'assets/crown-base-v2.png',baked:false,worn:false};}
 export function equippedPose(index,key='scout'){const look=key.startsWith('worn-')?WORN_LOOKS[key.slice(5)]:EQUIPPED_LOOKS[key];return {...CROWN_POSES[index],...look.frames[index]};}
-export function drawCrownFrame(g,image,p,scale,bob=0){
+export function drawCrownFrame(g,image,p,scale,bob=0,angle=.53){
+ if(image.mantle){
+   g.save();g.translate(0,bob);g.scale(scale/.25,scale/.25);
+   drawMantle(g,image.mantle,p);
+   g.restore();
+ }
  g.save();const left=-(p.anchor-p.x)*scale,top=-p.h*scale+bob;
  if(p.clip){g.beginPath();g.moveTo(left,top);g.lineTo(left+p.w*scale,top);g.lineTo(left+p.w*scale,top+(p.clipHeight??200)*scale);g.lineTo(left+530*scale,top+(p.clipHeight??200)*scale);g.lineTo(left+530*scale,top+p.h*scale);g.lineTo(left,top+p.h*scale);g.closePath();g.clip();}
  if(p.clipLeft){g.beginPath();g.moveTo(left+50*scale,top);g.lineTo(left+p.w*scale,top);g.lineTo(left+p.w*scale,top+p.h*scale);g.lineTo(left,top+p.h*scale);g.lineTo(left,top+160*scale);g.lineTo(left+50*scale,top+160*scale);g.closePath();g.clip();}
  g.drawImage(image,p.x,p.y,p.w,p.h,left,top,p.w*scale,p.h*scale);g.restore();
+ if(image.regalia||image.relics){
+   g.save();g.translate(0,bob);g.scale(scale/.25,scale/.25);
+   if(image.regalia)drawRegalia(g,image.regalia,p,angle,image.relics);
+   if(image.relics)drawEquippedLegends(g,image.relics,p,angle,image.weaponRank);
+   g.restore();
+ }
 }

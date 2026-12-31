@@ -1,0 +1,46 @@
+.treaty-brief{margin-bottom:12px}
+.treaty-brief p{margin:3px 0;color:#483522;font:13px/1.45 system-ui}
+.treaty-brief summary{cursor:pointer;font:bold 14px Georgia;color:#1a452b;padding:6px 0}
+.treaty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:12px}
+.treaty-grid article{
+ border:1px solid #997649;border-radius:8px;background:#fff2d293;
+ box-shadow:0 2px 3px #66350030;overflow:hidden;
+}
+.treaty-grid header{
+ padding:9px 12px;display:flex;align-items:center;gap:13px;
+ border-bottom:2px solid #b88c47;color:#fff0ca;
+ background:radial-gradient(circle at left,#735f3d,#322217 68%);
+}
+.treaty-grid [data-faction=outpost] header{background:radial-gradient(circle at left,#3e8080,#102c32 68%)}
+.treaty-grid [data-faction=thornhold] header{background:radial-gradient(circle at left,#73864a,#1a311c 68%)}
+.treaty-grid [data-faction=rimewall] header{background:radial-gradient(circle at left,#6a90a4,#14293a 68%)}
+.treaty-grid [data-faction=keep] header{background:radial-gradient(circle at left,#9a5534,#3d1b14 68%)}
+.treaty-grid canvas{width:22%;max-width:67px;flex:none}
+.treaty-grid header small{font:10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#ecd297}
+.treaty-grid header h3{margin:2px 0;color:#fff6d6;font:700 21px/1.1 Georgia}
+.treaty-grid header span{font:13px system-ui}
+.treaty-grid section{padding:12px}
+.treaty-grid .standing{display:flex;align-items:center;gap:16px;font-size:14px}
+.treaty-grid .standing div{
+ position:relative;flex:1;height:5px;border-radius:3px;margin-right:5px;
+ background:linear-gradient(to right,#a44b28 40%,#ad915c 40% 70%,#357444 70%);
+}
+.treaty-grid .standing div::before{
+ content:'';position:absolute;top:50%;left:var(--rank);
+ width:8px;height:8px;border:2px solid #312415;background:#ffe8ae;
+ transform:translate(-50%,-50%) rotate(45deg);
+}
+.treaty-offers{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.treaty-offers button{white-space:normal;min-height:41px;padding:8px 4px;font-size:13px}
+.treaty-offers button[data-proposal=envoy]:enabled{background:linear-gradient(#855326,#5c3514)}
+.treaty-offers button[data-proposal=break]{grid-column:1/-1;background:#732e1b}
+.treaty-offers button:disabled{color:#5b4529;background:#daca9b7a;border-color:#ba9b61;box-shadow:none;opacity:1}
+.treaty-offers button small{display:block;font:12px/1.3 system-ui;margin-top:3px}
+.treaty-offers strong{font:600 13px/1.35 system-ui;color:#205033;align-self:center;text-align:center}
+@media(max-width:520px){
+ .treaty-grid header{gap:9px}
+ .treaty-grid header h3{font-size:18px}
+ .treaty-grid section{padding:10px}
+ .treaty-grid .standing{gap:10px}
+ .treaty-brief p{font-size:12px}
+}

@@ -1,0 +1,51 @@
+#scroll-panel.war-council{
+ width:min(890px,calc(100% - 40px));left:50%;right:auto;transform:translateX(-50%);
+ top:4%;bottom:4%;padding:25px 28px;scrollbar-color:#876633 #efdbac;
+}
+.war-council #actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.war-council #actions button[aria-pressed=true]{background:#714317;outline:1px solid #99602b;outline-offset:2px}
+.fort-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+:is(.fort-grid,.drill-panel) article{border-radius:8px;overflow:hidden;border:1px solid #997448;background:#fff4d08c;display:flex;flex-direction:column;box-shadow:0 2px 3px #66350030}
+:is(.fort-grid,.drill-panel) header{display:flex;gap:8px;align-items:center;background:radial-gradient(circle at left,#597b57,#102f23 60%);color:#ffefc3;border-bottom:2px solid #b88c47}
+:is(.fort-grid,.drill-panel) [data-fort=rimewall] header{background:radial-gradient(circle at left,#578093,#10283d 60%)}
+:is(.fort-grid,.drill-panel) [data-fort=keep] header{background:radial-gradient(circle at left,#85483c,#331813 60%)}
+:is(.fort-grid,.drill-panel) [data-fort=outpost] header{background:radial-gradient(circle at left,#ab8645,#3c2817 60%)}
+:is(.fort-grid,.drill-panel) canvas{width:33%;max-width:128px}
+:is(.fort-grid,.drill-panel) header small{color:#f2d693;letter-spacing:.16em;text-transform:uppercase;font:10px system-ui}
+:is(.fort-grid,.drill-panel) header h3{margin:4px 0;color:#fff5d7;font:700 23px Georgia}
+:is(.fort-grid,.drill-panel) header span{font:12px system-ui;color:#ffdf97}
+:is(.fort-grid,.drill-panel) section{display:flex;flex-direction:column;flex:1;gap:6px;padding:14px}
+:is(.fort-grid,.drill-panel) section strong{font-size:15px}
+:is(.fort-grid,.drill-panel) p,.post-controls p{font:13px/1.42 system-ui;color:#45321e;margin:0 0 6px}
+:is(.fort-grid,.drill-panel) button.fort-track{margin-top:auto}
+.post-controls{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:6px}
+.post-controls :is(p,strong,select),.post-controls select+button{grid-column:1/-1}
+.post-controls select{max-width:100%;padding:8px;color:#34220a;background:#ffefca;border:1px solid #98672c;border-radius:5px}
+.post-controls button{background:#713f13;padding-inline:6px}
+@media(max-width:690px){
+ #scroll-panel.war-council{width:calc(100% - 20px);padding:22px 14px}
+ .war-council #actions button{padding:10px 3px}
+ .fort-grid{grid-template-columns:1fr}
+ :is(.fort-grid,.drill-panel) header h3{font-size:19px}
+ :is(.fort-grid,.drill-panel) header small{letter-spacing:.06em}
+}
+
+.drill-panel{display:grid;grid-template-columns:1fr 1.15fr;gap:20px}
+.drill-panel>section{padding-inline:0;justify-content:center}
+.drill-panel label{font-weight:bold}
+.drill-panel select{display:block;margin:6px 0 10px;width:100%;padding:9px;border:1px solid #936738;border-radius:5px;background:#fff0cc;color:#332413;font:15px Georgia}
+.drill-panel section div{display:flex;align-items:center;gap:10px}
+.drill-panel .commander-portrait{width:52px;height:52px;border-radius:50%;background:#153528;border:2px solid #aa8147}
+.drill-result{font:14px/1.5 system-ui;color:#123821;padding:12px;background:#bed8a6;border-radius:6px}
+@media(max-width:690px){
+ .drill-panel{grid-template-columns:minmax(0,1fr);gap:8px}
+ .drill-panel>section{padding-block:0}
+ .war-council #actions{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .war-council #actions button{grid-column:span 2}
+ .war-council #actions button{font-size:12px;white-space:normal}
+}
+
+.war-council .council-receipt{
+  padding:9px 14px;background:#173e35;color:#fff0c9;
+  font:600 13px/1.4 system-ui;border-top:1px solid #947336;
+}
